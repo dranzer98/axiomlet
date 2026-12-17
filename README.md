@@ -2,61 +2,50 @@
 
 **Engineering rules. Enforced deterministically.**
 
-Axiomlet is an open-source, local-first engineering policy checker. Teams define explicit engineering rules; Axiomlet enforces them consistently against code changes—without LLMs, network calls, or automatic source edits.
+Axiomlet is an open-source, local-first engineering policy checker. Your team writes explicit rules in `.axiomlet.yml`; Axiomlet evaluates them against Git changes and reports clear, structured findings—without LLMs, network calls, or automatic source edits.
 
-> **Status:** Milestone 5 (reporting and usability). The CLI scaffolds config with `init`, evaluates the five builtin policy rules, and reports findings as human terminal output or JSON with optional severity filtering.
+It complements ESLint, Semgrep, and your test suite. It does not replace them.
 
-## Principles
+> **Status:** MVP complete (Milestones 1–6). Ready for an initial `0.1.0` release candidate. **Not published to npm yet** — install from source until a release is cut.
 
-- Deterministic results for the same repository state and configuration
-- Local-first; no network required for the core engine
-- No LLM dependency
-- Language-agnostic core with pluggable analyzers
-- Explainable findings; read-only analysis
+## Quick start
 
-## Requirements
-
-- Node.js 20+
-- pnpm 10+
-- Git (on `PATH`) for change detection
-
-## Install (development)
+**Requirements:** Node.js 20+, pnpm 10+, Git on `PATH`.
 
 ```bash
+git clone https://github.com/dranzer98/axiomlet.git
+cd axiomlet
 pnpm install
 pnpm run build
+
+# Try the CLI
 pnpm axiomlet --help
+pnpm axiomlet init          # in a Git repository
+pnpm axiomlet check         # or: node dist/cli/bin.js check
+pnpm axiomlet rules
 ```
 
-After build, the `axiomlet` binary is available at `dist/cli/bin.js` (also wired via `package.json` `bin`).
+Point the built binary at another repo:
 
-## CLI
+```bash
+node /path/to/axiomlet/dist/cli/bin.js check --base main
+```
 
-| Command | Status |
+See a worked example under [`examples/basic-project/`](./examples/basic-project/).
+
+## What you can enforce today
+
+| Rule | Purpose |
 | --- | --- |
-| `axiomlet --help` | Implemented |
-| `axiomlet --version` | Implemented |
-| `axiomlet init` | Scaffolds starter `.axiomlet.yml` (`--force` to overwrite) |
-| `axiomlet check` | Config + Git + analysis + policy evaluation |
-| `axiomlet check --staged` | Staged change detection |
-| `axiomlet check --base <ref>` | Base-ref change detection |
-| `axiomlet check --format human\|json` | Terminal (default) or JSON reporter |
-| `axiomlet check --severity <level>` | Minimum severity to report (`error`\|`warning`\|`info`) |
-| `axiomlet rules` | Lists builtin rules |
+| `no-forbidden-imports` | Block prohibited import specifiers/paths |
+| `architecture-boundaries` | Enforce allowed layer dependency directions |
+| `protected-paths` | Flag changes under protected globs |
+| `required-tests` | Require mapped tests when sources change |
+| `file-scope` | Restrict which paths may change (`allow` / `deny`) |
 
-`check` exit codes: `0` no error findings (after severity filter), `1` error-severity violations, `2` configuration/execution errors. Warnings alone do not fail the process.
+Analyzers ship for **TypeScript** and **JavaScript** (including TSX/JSX). Path-based rules apply to any changed file.
 
-## Builtin rules
-
-- `no-forbidden-imports` — block prohibited import specifiers/paths
-- `architecture-boundaries` — enforce allowed layer dependency directions
-- `protected-paths` — flag changes under protected globs
-- `required-tests` — require mapped tests when sources change
-- `file-scope` — restrict which paths may change (`allow` / `deny` policies)
-
-## Configuration
-
-Place `.axiomlet.yml` at the repository root:
+## Configuration (minimal)
 
 ```yaml
 version: 1
@@ -66,48 +55,44 @@ rules:
     severity: error
     options:
       forbidden:
-        - "@app/infrastructure/*"
-
-  architecture-boundaries:
-    severity: error
-    options:
-      layers:
-        - name: domain
-          paths:
-            - "src/domain/**"
-          mayImport:
-            - domain
-        - name: application
-          paths:
-            - "src/application/**"
-          mayImport:
-            - domain
-            - application
+        - lodash
 
   protected-paths:
     severity: warning
     options:
       paths:
         - "src/generated/**"
-
-  required-tests:
-    severity: error
-    options:
-      mappings:
-        - source: "src/**/*.ts"
-          test: "tests/**/*.test.ts"
-
-  file-scope:
-    severity: error
-    options:
-      allow:
-        - "src/**"
-        - "tests/**"
-      deny:
-        - "src/generated/**"
 ```
 
-## Scripts
+Full schema and rule options: [docs/configuration.md](./docs/configuration.md), [docs/rules.md](./docs/rules.md).
+
+## CLI
+
+| Command | Description |
+| --- | --- |
+| `axiomlet init` | Scaffold `.axiomlet.yml` (`--force` to overwrite) |
+| `axiomlet check` | Evaluate policies against Git changes |
+| `axiomlet check --staged` | Staged changes only |
+| `axiomlet check --base <ref>` | Diff against a Git ref |
+| `axiomlet check --format json` | Machine-readable output |
+| `axiomlet check --severity warning` | Minimum severity to report |
+| `axiomlet rules` | List builtin rules |
+
+Exit codes for `check`: `0` no error findings, `1` error-severity violations, `2` config/usage/execution error. Details: [docs/cli.md](./docs/cli.md).
+
+## Documentation
+
+| Doc | Topic |
+| --- | --- |
+| [docs/concepts.md](./docs/concepts.md) | What / why / how a check works |
+| [docs/configuration.md](./docs/configuration.md) | `.axiomlet.yml` schema |
+| [docs/rules.md](./docs/rules.md) | Builtin rules and options |
+| [docs/supported-languages.md](./docs/supported-languages.md) | Language support |
+| [docs/cli.md](./docs/cli.md) | Commands and flags |
+| [docs/ci.md](./docs/ci.md) | GitHub Actions integration |
+| [CONTRIBUTING.md](./CONTRIBUTING.md) | Development and PRs |
+
+## Development scripts
 
 ```bash
 pnpm run typecheck
@@ -117,9 +102,9 @@ pnpm run test
 pnpm run build
 ```
 
-## Roadmap
+## Versioning
 
-See [CURSOR_PLAN.md](./CURSOR_PLAN.md) for architecture, MVP rules, and milestones.
+Axiomlet follows [semantic versioning](https://semver.org/). The current package version is `0.1.0`. Pre-`1.0.0` releases may include breaking CLI/config changes in minor bumps; those will be called out in release notes.
 
 ## License
 

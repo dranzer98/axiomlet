@@ -1,0 +1,128 @@
+# Configuration
+
+Axiomlet reads **`.axiomlet.yml`** from the repository root (or a parent directory when discovering from a subdirectory). Scaffold a starter file with:
+
+```bash
+axiomlet init
+# overwrite an existing file:
+axiomlet init --force
+```
+
+## Schema overview
+
+```yaml
+version: 1
+
+# Optional: limit which changed paths are considered
+include: []
+exclude: []
+
+# Optional: reserved for language-specific settings (opaque today)
+languages: {}
+
+rules:
+  <rule-id>:
+    severity: error   # error | warning | info (optional; defaults per rule)
+    options: {}       # rule-specific; validated per rule
+```
+
+### Top-level keys
+
+| Key | Required | Description |
+| --- | --- | --- |
+| `version` | yes | Must be `1` |
+| `rules` | yes | Map of rule id → severity/options. Empty map is allowed (no rules run). |
+| `include` | no | Glob list; when non-empty, only matching changed paths are considered |
+| `exclude` | no | Glob list; matching changed paths are dropped |
+| `languages` | no | Mapping of language id → settings (reserved; unused by the MVP engine) |
+
+Unknown top-level keys are rejected with a clear error.
+
+### Rule entries
+
+| Field | Description |
+| --- | --- |
+| `severity` | Overrides the rule’s default severity |
+| `options` | Validated by the rule. Extra keys are rejected |
+
+Only rules listed under `rules` are enabled. Builtin rule ids:
+
+- `no-forbidden-imports`
+- `architecture-boundaries`
+- `protected-paths`
+- `required-tests`
+- `file-scope`
+
+See [rules.md](./rules.md) for options for each rule.
+
+## Full example
+
+```yaml
+version: 1
+
+exclude:
+  - "**/*.md"
+
+rules:
+  no-forbidden-imports:
+    severity: error
+    options:
+      forbidden:
+        - "@app/infrastructure/*"
+        - lodash
+
+  architecture-boundaries:
+    severity: error
+    options:
+      layers:
+        - name: domain
+          paths:
+            - "src/domain/**"
+          mayImport:
+            - domain
+
+        - name: application
+          paths:
+            - "src/application/**"
+          mayImport:
+            - domain
+            - application
+
+        - name: infrastructure
+          paths:
+            - "src/infrastructure/**"
+          mayImport:
+            - domain
+            - application
+            - infrastructure
+
+  protected-paths:
+    severity: warning
+    options:
+      paths:
+        - "src/generated/**"
+
+  required-tests:
+    severity: error
+    options:
+      mappings:
+        - source: "src/**/*.ts"
+          test: "tests/**/*.test.ts"
+
+  file-scope:
+    severity: error
+    options:
+      allow:
+        - "src/**"
+        - "tests/**"
+      deny:
+        - "src/generated/**"
+```
+
+## Validation
+
+Invalid YAML, wrong types, unknown keys, or rule option mistakes produce exit code `2` with a message that names the config path and the problem. Fix the config and re-run; Axiomlet never “best-effort” skips invalid rule options.
+
+## Globs
+
+Path matching uses Axiomlet’s shared glob helper (POSIX-style `*` / `**` patterns against repository-relative paths). Patterns are matched against change paths as reported by Git (forward slashes).

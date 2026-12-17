@@ -1,0 +1,55 @@
+# Concepts
+
+Axiomlet is a **deterministic engineering policy checker**. Teams write explicit rules in `.axiomlet.yml`; Axiomlet evaluates those rules against **Git changes** in the repository and reports structured findings.
+
+## What Axiomlet is for
+
+- Preventing architectural drift (layer boundaries, forbidden imports)
+- Guarding protected paths (generated code, lockfiles you treat as sacred)
+- Enforcing test-file expectations when sources change
+- Restricting which paths may change under a given policy (`file-scope`)
+
+It complements ESLint, Semgrep, SonarQube, and test runners. It does **not** replace them, and it does **not** rewrite your source.
+
+## Core principles
+
+| Principle | Meaning |
+| --- | --- |
+| Deterministic | Same repo state + same config → same findings |
+| Local-first | Core engine needs no network |
+| No LLM | MVP does not call models or external APIs |
+| Language-agnostic core | Policy evaluation is separate from language parsers |
+| Explainable | Every finding names the rule, location, and reason |
+| Read-only | Never modifies source files |
+| Incremental | Analyzes changed files (and import closure when needed) |
+
+## How a check works
+
+1. Discover the Git repository root and load `.axiomlet.yml`.
+2. Compute a **change set** (unstaged/working-tree vs `HEAD`, `--staged`, or `--base <ref>`).
+3. Optionally filter changed paths with top-level `include` / `exclude`.
+4. Run language analyzers (TypeScript / JavaScript) on relevant files.
+5. Evaluate enabled rules against the change set and analysis results.
+6. Filter by `--severity`, format with the human or JSON reporter, and set the exit code.
+
+## Findings
+
+Each finding includes:
+
+- Rule ID and severity (`error` | `warning` | `info`)
+- File path, and line/column when available
+- Human-readable message and optional remediation hint
+
+Exit codes for `axiomlet check`:
+
+- `0` — no **error**-severity findings remain after severity filtering (warnings alone do not fail)
+- `1` — one or more error-severity violations
+- `2` — configuration, usage, or execution error
+
+## What Axiomlet is not
+
+- Not an AI code reviewer
+- Not a hosted dashboard or SaaS product
+- Not a formatter or auto-fixer
+- Not a substitute for your unit/integration test suite
+- Not a multi-language linter beyond the shipped analyzers (see [supported-languages.md](./supported-languages.md))

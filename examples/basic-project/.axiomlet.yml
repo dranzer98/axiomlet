@@ -1,0 +1,63 @@
+# Example engineering policy for the basic-project demo.
+# Run from this directory after building Axiomlet at the repo root:
+#   node ../../dist/cli/bin.js check --base HEAD~1
+# See README.md in this folder for a full walkthrough.
+version: 1
+
+rules:
+  no-forbidden-imports:
+    severity: error
+    options:
+      forbidden:
+        - lodash
+        - "@app/infrastructure/*"
+
+  architecture-boundaries:
+    severity: error
+    options:
+      layers:
+        - name: domain
+          paths:
+            - "src/domain/**"
+          mayImport:
+            - domain
+
+        - name: application
+          paths:
+            - "src/application/**"
+          mayImport:
+            - domain
+            - application
+
+        - name: infrastructure
+          paths:
+            - "src/infrastructure/**"
+          mayImport:
+            - domain
+            - application
+            - infrastructure
+
+  protected-paths:
+    severity: warning
+    options:
+      paths:
+        - "src/generated/**"
+
+  required-tests:
+    severity: error
+    options:
+      mappings:
+        - source: "src/domain/**/*.ts"
+          test: "tests/domain/**/*.test.ts"
+        - source: "src/application/**/*.ts"
+          test: "tests/application/**/*.test.ts"
+
+  file-scope:
+    severity: error
+    options:
+      allow:
+        - "src/**"
+        - "tests/**"
+        - ".axiomlet.yml"
+      deny:
+        - "src/generated/**"
