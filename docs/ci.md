@@ -2,7 +2,7 @@
 
 Axiomlet is designed to run in CI the same way it runs locally: install a **pinned** `axiomlet` release, then invoke the CLI against Git history. Evaluation stays deterministic and local-first (no network in the engine).
 
-**Version pin strategy:** pin both the GitHub Action ref (or GitLab image/job) and the npm package version (`0.1.0` today). Prefer release tags over moving branches. Until a tag exists on GitHub, use a commit SHA for the action and `package-spec` / `npx axiomlet@0.1.0` for the CLI.
+**Version pin strategy:** pin both the GitHub Action ref (or GitLab image/job) and the npm package version (`0.2.0` today). Prefer release tags over moving branches. Until a tag exists on GitHub, use a commit SHA for the action and `package-spec` / `npx axiomlet@0.2.0` for the CLI.
 
 ## GitHub Action
 
@@ -17,9 +17,9 @@ Composite action: [`action/`](../action/).
   with:
     node-version: 22
 
-- uses: dranzer98/axiomlet/action@v0.1.0
+- uses: dranzer98/axiomlet/action@v0.2.0
   with:
-    version: "0.1.0"
+    version: "0.2.0"
     base: origin/main
 ```
 
@@ -28,10 +28,10 @@ Full example with SARIF upload: [`examples/github-workflows/policy.yml`](../exam
 ### GitHub code scanning (SARIF)
 
 ```yaml
-- uses: dranzer98/axiomlet/action@v0.1.0
+- uses: dranzer98/axiomlet/action@v0.2.0
   id: axiomlet
   with:
-    version: "0.1.0"
+    version: "0.2.0"
     base: origin/${{ github.base_ref }}
     sarif-file: axiomlet.sarif
     fail-on-findings: "false"
@@ -50,12 +50,12 @@ Format field mapping: [reporting.md](./reporting.md).
 
 Publishing the action to the Marketplace is a **manual** maintainer step (not done by CI in this repository). Checklist:
 
-1. Tag a release that contains `action/action.yml` (for example `v0.1.0`).
+1. Tag a release that contains `action/action.yml` (for example `v0.2.0`).
 2. Ensure `action.yml` has `name`, `description`, and `branding`.
 3. Create a GitHub Release for that tag.
 4. From the release, follow GitHub's "Publish this Action to the GitHub Marketplace" flow.
-5. Document the consumer pin: `uses: dranzer98/axiomlet/action@v0.1.0` with matching `version: "0.1.0"`.
-6. Prefer publishing the npm package `axiomlet@0.1.0` before asking consumers to rely on Marketplace defaults.
+5. Document the consumer pin: `uses: dranzer98/axiomlet/action@v0.2.0` with matching `version: "0.2.0"`.
+6. Prefer publishing the npm package `axiomlet@0.2.0` before asking consumers to rely on Marketplace defaults.
 
 Until Marketplace publish completes, consumers can still reference the action from this repository by tag or SHA.
 
@@ -70,7 +70,7 @@ include:
   - local: path/to/axiomlet.gitlab-ci.yml   # or copy the job into your project
 
 variables:
-  AXIOMLET_VERSION: "0.1.0"
+  AXIOMLET_VERSION: "0.2.0"
 ```
 
 The job installs `axiomlet@${AXIOMLET_VERSION}`, fetches the MR target branch when present, runs `axiomlet check --base`, and stores `axiomlet.sarif` as an artifact.
@@ -89,7 +89,7 @@ See [hooks.md](./hooks.md) for pre-commit framework hooks, simple Git hooks, and
 ## Manual workflow (without the Action)
 
 ```yaml
-- run: npx --yes axiomlet@0.1.0 check --base origin/main
+- run: npx --yes axiomlet@0.2.0 check --base origin/main
 ```
 
 ## This repository's CI

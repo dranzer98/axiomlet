@@ -13,21 +13,21 @@ Composite action that installs a pinned `axiomlet` package and runs `axiomlet ch
   with:
     node-version: 22
 
-- uses: dranzer98/axiomlet/action@v0.1.0
+- uses: dranzer98/axiomlet/action@v0.2.0
   with:
-    version: "0.1.0"
+    version: "0.2.0"
     base: origin/main
 ```
 
-Pin both the action ref (`@v0.1.0` or a commit SHA) and the `version` input so CI stays reproducible.
+Pin both the action ref (`@v0.2.0` or a commit SHA) and the `version` input so CI stays reproducible.
 
 ## SARIF upload
 
 ```yaml
-- uses: dranzer98/axiomlet/action@v0.1.0
+- uses: dranzer98/axiomlet/action@v0.2.0
   id: axiomlet
   with:
-    version: "0.1.0"
+    version: "0.2.0"
     base: origin/${{ github.base_ref }}
     sarif-file: axiomlet.sarif
     fail-on-findings: "false"

@@ -1,0 +1,41 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- Architecture command and dependency-path diagnostics (`axiomlet architecture`, `Finding.dependencyPath`).
+- Local packs (`packs` in config) with offline YAML loading and merge semantics.
+- Governance suite: expired suppressions, commit-subject rules, package-boundary helpers.
+- Compatibility documentation for public API, config `version: 1`, and Plugin API v1.
+- Broader integration coverage across packs, monorepo, governance, and architecture paths.
+- Docs index at [docs/README.md](./docs/README.md).
+
+### Changed
+
+- Package version set to `0.2.0` for release readiness (do not treat as published until maintainers cut a release).
+- README and CI/hook pin examples updated toward `0.2.0`.
+
+### Compatibility
+
+- Config schema remains `version: 1` (`SUPPORTED_CONFIG_VERSION`).
+- Plugin API remains `pluginApiVersion: 1` (`PLUGIN_API_VERSION`).
+- See [docs/compatibility.md](./docs/compatibility.md) for what may change vs must not within these versions.
+
+## [0.1.0] - 2026-03-17
+
+### Added
+
+- Initial public CLI: `init`, `check`, `diff`, `explain`, `baseline`.
+- Builtin rules for secrets, licenses, architecture, ownership, and dependency hygiene.
+- Config schema `version: 1`, suppressions, baselines, GitHub Action, and GitLab CI examples.
+- Plugin API v1 (local modules only).
+- JSON / SARIF / GitHub annotations reporters.
+
+[Unreleased]: https://github.com/dranzer98/axiomlet/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/dranzer98/axiomlet/releases/tag/v0.1.0
