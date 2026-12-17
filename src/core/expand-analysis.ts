@@ -142,8 +142,8 @@ export function enrichIndirectReExports(
         continue;
       }
 
-      const queue: Array<{ path: string; depth: number }> = [
-        { path: reference.resolvedPath, depth: 0 },
+      const queue: Array<{ path: string; depth: number; hops: string[] }> = [
+        { path: reference.resolvedPath, depth: 0, hops: [] },
       ];
       const visited = new Set<string>();
 
@@ -173,6 +173,7 @@ export function enrichIndirectReExports(
             continue;
           }
           const resolved = edge.resolvedPath;
+          const viaPath = [...current.hops, current.path];
           if (!seenResolved.has(resolved)) {
             seenResolved.add(resolved);
             // Skip if the importer already has this resolved path directly.
@@ -185,6 +186,7 @@ export function enrichIndirectReExports(
                 resolvedPath: resolved,
                 location: { ...reference.location },
                 viaReExport: true,
+                viaPath,
               };
               if (reference.isDynamic === true) {
                 synthetic.isDynamic = true;
@@ -192,7 +194,7 @@ export function enrichIndirectReExports(
               extras.push(synthetic);
             }
           }
-          queue.push({ path: resolved, depth: current.depth + 1 });
+          queue.push({ path: resolved, depth: current.depth + 1, hops: viaPath });
         }
       }
     }

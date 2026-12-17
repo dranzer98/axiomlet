@@ -24,6 +24,21 @@ export {
   hasErrorFindings,
   analyzeWithImportClosure,
   enrichIndirectReExports,
+  formatDependencyPath,
+  buildImportAdjacency,
+  findDependencyPaths,
+  dependencyPathFromReference,
+  collectAnalyzerDiagnostics,
+  buildArchitectureReport,
+  formatArchitectureReportHuman,
+} from "./core/index.js";
+export type {
+  FindDependencyPathsOptions,
+  ArchitectureEdge,
+  ArchitectureReport,
+  ArchitectureReportDiagnostic,
+  ArchitectureGroupDefinition,
+  ArchitectureGroupMembership,
 } from "./core/index.js";
 
 export type {
@@ -186,6 +201,7 @@ export {
   requiredMigrationsRule,
   commitMessageRule,
   COMMIT_MESSAGE_FINDING_PATH,
+  packageBoundariesRule,
 } from "./rules/index.js";
 export type {
   NoForbiddenImportsOptions,
@@ -210,6 +226,8 @@ export type {
   RequiredMigrationsOptions,
   MigrationMapping,
   CommitMessageOptions,
+  PackageBoundariesOptions,
+  ArchitecturePackage,
 } from "./rules/index.js";
 export { runCli, parseArgs, EXIT_SUCCESS, EXIT_VIOLATIONS, EXIT_ERROR } from "./cli/index.js";
 export { matchGlob, matchAnyGlob, mapGlobPath, globToRegExp } from "./shared/glob.js";

@@ -9,6 +9,7 @@ import { namingConventionsRule } from "./naming-conventions.js";
 import { noCircularDependenciesRule } from "./no-circular-dependencies.js";
 import { noForbiddenImportsRule } from "./no-forbidden-imports.js";
 import { ownershipRule } from "./ownership.js";
+import { packageBoundariesRule } from "./package-boundaries.js";
 import { protectedPathsRule } from "./protected-paths.js";
 import { requiredFilesRule } from "./required-files.js";
 import { requiredMigrationsRule } from "./required-migrations.js";
@@ -29,6 +30,7 @@ const BUILTIN_RULES: Rule[] = [
   documentationRequiredRule,
   requiredMigrationsRule,
   commitMessageRule,
+  packageBoundariesRule,
 ].sort((a, b) => a.id.localeCompare(b.id));
 
 const BY_ID = new Map(BUILTIN_RULES.map((rule) => [rule.id, rule]));
@@ -56,4 +58,5 @@ export {
   documentationRequiredRule,
   requiredMigrationsRule,
   commitMessageRule,
+  packageBoundariesRule,
 };

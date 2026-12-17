@@ -1,3 +1,4 @@
+import { dependencyPathFromReference, formatDependencyPath } from "../core/dependency-paths.js";
 import type { Finding, Rule, RuleContext } from "../core/types.js";
 import { matchAnyGlob } from "../shared/glob.js";
 import { matchesForbiddenPattern } from "./no-forbidden-imports.js";
@@ -81,13 +82,25 @@ export const dependencyAllowlistRule: Rule = {
         if (candidates.some((candidate) => isAllowed(options.allowed, candidate))) {
           continue;
         }
+        const dependencyPath = dependencyPathFromReference(file.filePath, reference);
+        const via =
+          dependencyPath !== undefined && dependencyPath.length > 2
+            ? ` path: ${formatDependencyPath(dependencyPath)}${
+                reference.viaReExport === true ? " (re-export)" : ""
+              }`
+            : reference.viaReExport === true
+              ? ` (via re-export from "${reference.specifier}")`
+              : "";
         const finding: Finding = {
           ruleId: this.id,
           severity: context.severity,
           filePath: file.filePath,
-          message: `Import "${reference.specifier}" is not on the dependency allowlist.`,
+          message: `Import "${reference.specifier}" is not on the dependency allowlist${via}.`,
           suggestion: "Add an allowed pattern, or remove the import.",
         };
+        if (dependencyPath !== undefined && dependencyPath.length > 2) {
+          finding.dependencyPath = dependencyPath;
+        }
         if (reference.location.line !== undefined || reference.location.column !== undefined) {
           finding.location = { ...reference.location };
         }

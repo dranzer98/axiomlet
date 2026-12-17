@@ -42,6 +42,17 @@ Without `--staged` or `--base`, Axiomlet uses the default working-tree change de
 
 JSON mode (`--format json`) writes a single JSON document to stdout (no human preamble). SARIF mode (`--format sarif`) writes a SARIF 2.1.0 document for GitHub code scanning. Errors still go to stderr with exit `2`. Format details: [reporting.md](./reporting.md). Suppressions and baselines: [adoption.md](./adoption.md).
 
+Analyzer diagnostics (parse/read failures) are included in human, JSON, and SARIF output. Error-severity diagnostics cause exit `1`.
+
+### `axiomlet architecture`
+
+Report the change-set import graph: edges, cycles touching changed files, optional layer/package group membership from enabled `architecture-boundaries` / `package-boundaries` config, and analyzer diagnostics. Does not evaluate policy violations (exit `0` unless config/Git/analysis fails with `2`).
+
+| Option | Description |
+| --- | --- |
+| `--staged` / `--base <ref>` | Same change selection as `check` |
+| `--format human\|json` | Output format (default: `human`). SARIF is not supported. |
+
 ### `axiomlet baseline update`
 
 Write a baseline snapshot of current findings (after suppressions).
@@ -75,6 +86,8 @@ axiomlet check --staged
 axiomlet check --base main
 axiomlet check --format json --severity warning
 axiomlet check --format sarif
+axiomlet architecture
+axiomlet architecture --format json --base main
 axiomlet check --baseline
 axiomlet check --update-baseline
 axiomlet baseline update --output .axiomlet-baseline.json

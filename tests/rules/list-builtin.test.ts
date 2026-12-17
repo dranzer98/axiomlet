@@ -15,6 +15,7 @@ describe("listBuiltinRules", () => {
       "no-circular-dependencies",
       "no-forbidden-imports",
       "ownership",
+      "package-boundaries",
       "protected-paths",
       "required-files",
       "required-migrations",

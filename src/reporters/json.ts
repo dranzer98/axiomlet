@@ -1,3 +1,4 @@
+import type { ArchitectureReportDiagnostic } from "../core/architecture-report.js";
 import { summarizeFindings } from "../core/engine.js";
 import type { Finding, SourceLocation } from "../core/types.js";
 import { remediationFor } from "./remediation.js";
@@ -11,6 +12,7 @@ interface JsonFinding {
   location?: SourceLocation;
   /** Always present: rule suggestion or stable default remediation. */
   suggestion: string;
+  dependencyPath?: string[];
 }
 
 interface JsonReport {
@@ -20,6 +22,7 @@ interface JsonReport {
     warning: number;
     info: number;
   };
+  diagnostics?: ArchitectureReportDiagnostic[];
 }
 
 function serializeFinding(finding: Finding): JsonFinding {
@@ -55,6 +58,10 @@ function serializeFinding(finding: Finding): JsonFinding {
     }
   }
 
+  if (finding.dependencyPath !== undefined && finding.dependencyPath.length > 0) {
+    serialized.dependencyPath = [...finding.dependencyPath];
+  }
+
   return serialized;
 }
 
@@ -74,6 +81,19 @@ export const jsonReporter: Reporter = {
         info: summaryCounts.info,
       },
     };
+    if (input.diagnostics !== undefined && input.diagnostics.length > 0) {
+      payload.diagnostics = input.diagnostics.map((diagnostic) => {
+        const entry: ArchitectureReportDiagnostic = {
+          filePath: diagnostic.filePath,
+          severity: diagnostic.severity,
+          message: diagnostic.message,
+        };
+        if (diagnostic.location !== undefined) {
+          entry.location = { ...diagnostic.location };
+        }
+        return entry;
+      });
+    }
     return `${JSON.stringify(payload, null, 2)}\n`;
   },
 };

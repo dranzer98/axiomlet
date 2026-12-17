@@ -1,7 +1,8 @@
 import type { Severity } from "../core/types.js";
 import type { ReportFormat } from "../reporters/types.js";
 
-export type CliCommand = "init" | "check" | "rules" | "baseline" | "help" | "version";
+export type CliCommand =
+  "init" | "check" | "architecture" | "rules" | "baseline" | "help" | "version";
 
 export interface ParsedArgs {
   command: CliCommand | null;
@@ -188,6 +189,7 @@ export function parseArgs(argv: string[]): ParsedArgs {
       if (
         arg === "init" ||
         arg === "check" ||
+        arg === "architecture" ||
         arg === "rules" ||
         arg === "baseline" ||
         arg === "help" ||

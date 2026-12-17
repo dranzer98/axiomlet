@@ -1,3 +1,4 @@
+import { dependencyPathFromReference, formatDependencyPath } from "../core/dependency-paths.js";
 import type { Finding, Rule, RuleContext } from "../core/types.js";
 import { matchAnyGlob } from "../shared/glob.js";
 import { pathVariantsForMatch } from "../shared/path-variants.js";
@@ -141,10 +142,15 @@ export const architectureBoundariesRule: Rule = {
         if (allowed.has(targetLayer)) {
           continue;
         }
+        const dependencyPath = dependencyPathFromReference(file.filePath, reference);
         const via =
-          reference.viaReExport === true
-            ? ` via re-export of "${reference.specifier}"`
-            : ` (via "${reference.specifier}")`;
+          dependencyPath !== undefined && dependencyPath.length > 2
+            ? ` path: ${formatDependencyPath(dependencyPath)}${
+                reference.viaReExport === true ? " (re-export)" : ""
+              }`
+            : reference.viaReExport === true
+              ? ` via re-export of "${reference.specifier}"`
+              : ` (via "${reference.specifier}")`;
         const finding: Finding = {
           ruleId: this.id,
           severity: context.severity,
@@ -152,6 +158,9 @@ export const architectureBoundariesRule: Rule = {
           message: `Layer "${sourceLayer}" must not import layer "${targetLayer}"${via}.`,
           suggestion: `Allow "${targetLayer}" in architecture-boundaries layer "${sourceLayer}".mayImport, or remove the dependency.`,
         };
+        if (dependencyPath !== undefined) {
+          finding.dependencyPath = dependencyPath;
+        }
         if (reference.location.line !== undefined || reference.location.column !== undefined) {
           finding.location = { ...reference.location };
         }
