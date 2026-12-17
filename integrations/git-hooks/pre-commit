@@ -4,13 +4,13 @@
 #   ln -sf ../../integrations/git-hooks/pre-commit .git/hooks/pre-commit
 #   # or: cp integrations/git-hooks/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
 #
-# Requires `axiomlet` on PATH (npm i -g axiomlet@0.1.0 or pnpm add -D axiomlet).
+# Requires `axiomlet` on PATH (npm i -g axiomlet@0.2.0 or pnpm add -D axiomlet).
 
 set -euo pipefail
 
 if ! command -v axiomlet >/dev/null 2>&1; then
   echo "axiomlet not found on PATH. Install a pinned release, for example:" >&2
-  echo "  npm install -g axiomlet@0.1.0" >&2
+  echo "  npm install -g axiomlet@0.2.0" >&2
   exit 2
 fi
 

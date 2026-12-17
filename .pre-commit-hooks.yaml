@@ -3,7 +3,7 @@
 #
 #   repos:
 #     - repo: https://github.com/dranzer98/axiomlet
-#       rev: v0.1.0
+#       rev: v0.2.0
 #       hooks:
 #         - id: axiomlet
 #
@@ -18,7 +18,7 @@
   pass_filenames: false
   always_run: true
   additional_dependencies:
-    - axiomlet@0.1.0
+    - axiomlet@0.2.0
 
 - id: axiomlet-pre-push
   name: axiomlet check (working tree)
@@ -31,4 +31,4 @@
   stages:
     - pre-push
   additional_dependencies:
-    - axiomlet@0.1.0
+    - axiomlet@0.2.0

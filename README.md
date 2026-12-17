@@ -6,7 +6,7 @@ Axiomlet is an open-source, local-first engineering policy checker. Your team wr
 
 It complements ESLint, Semgrep, and your test suite. It does not replace them.
 
-> **Status:** `0.1.0` - install from npm or from source.
+> **Status:** `0.2.0` release-ready - pin this version in CI once published. See [CHANGELOG.md](./CHANGELOG.md) and [docs/compatibility.md](./docs/compatibility.md).
 
 ## Install
 
@@ -150,13 +150,14 @@ Full schema and rule options: [docs/configuration.md](./docs/configuration.md), 
 | `axiomlet check --severity warning` | Minimum severity to report |
 | `axiomlet check --baseline` | Exclude known findings via a baseline file |
 | `axiomlet baseline update` | Snapshot current findings into a baseline |
+| `axiomlet architecture` | Change-set import graph (human or JSON) |
 | `axiomlet rules` | List builtin rules |
 
 Exit codes for `check`: `0` no error findings, `1` error-severity violations, `2` config/usage/execution error. Details: [docs/cli.md](./docs/cli.md).
 
 ## CI and hooks
 
-- GitHub Action: [`action/`](./action/) (pin `uses: dranzer98/axiomlet/action@v0.1.0` and `version: "0.1.0"`)
+- GitHub Action: [`action/`](./action/) (pin `uses: dranzer98/axiomlet/action@v0.2.0` and `version: "0.2.0"`)
 - Example workflow: [`examples/github-workflows/policy.yml`](./examples/github-workflows/policy.yml)
 - GitLab CI template: [`integrations/gitlab/axiomlet.gitlab-ci.yml`](./integrations/gitlab/axiomlet.gitlab-ci.yml)
 - Hooks: [docs/hooks.md](./docs/hooks.md)
@@ -175,8 +176,11 @@ Exit codes for `check`: `0` no error findings, `1` error-severity violations, `2
 | [docs/monorepo.md](./docs/monorepo.md) | Nested package configs |
 | [docs/plugins.md](./docs/plugins.md) | Plugin API for custom rules and analyzers |
 | [docs/packs.md](./docs/packs.md) | Reusable local policy packs |
+| [docs/compatibility.md](./docs/compatibility.md) | Public API and config compatibility |
+| [docs/README.md](./docs/README.md) | Full docs index |
 | [docs/ci.md](./docs/ci.md) | GitHub Action, GitLab CI, Marketplace notes |
 | [docs/hooks.md](./docs/hooks.md) | pre-commit, Git hooks, husky |
+| [CHANGELOG.md](./CHANGELOG.md) | Release history (0.2.0 unreleased notes) |
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | Development and PRs |
 
 ## Development scripts
@@ -194,7 +198,7 @@ From source, run the CLI with `pnpm axiomlet` or `node dist/cli/bin.js`.
 
 ## Versioning
 
-Axiomlet follows [semantic versioning](https://semver.org/). The current package version is `0.1.0`. Pre-`1.0.0` releases may include breaking CLI/config changes in minor bumps; those will be called out in release notes.
+Axiomlet follows [semantic versioning](https://semver.org/). The current package version is `0.2.0`. Pre-`1.0.0` releases may include breaking CLI/config changes in minor bumps; those will be called out in [CHANGELOG.md](./CHANGELOG.md). Compatibility intent for the public API, config `version: 1`, and Plugin API v1 is documented in [docs/compatibility.md](./docs/compatibility.md).
 
 ## License
 

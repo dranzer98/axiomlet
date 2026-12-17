@@ -5,7 +5,7 @@
 # (GIT_DEPTH: 0 recommended).
 
 variables:
-  AXIOMLET_VERSION: "0.1.0"
+  AXIOMLET_VERSION: "0.2.0"
 
 .axiomlet_base:
   image: node:22-bookworm
