@@ -121,6 +121,11 @@ export {
   protectedPathsRule,
   requiredTestsRule,
   fileScopeRule,
+  dependencyAllowlistRule,
+  noCircularDependenciesRule,
+  requiredFilesRule,
+  ownershipRule,
+  namingConventionsRule,
 } from "./rules/index.js";
 export type {
   NoForbiddenImportsOptions,
@@ -130,6 +135,15 @@ export type {
   RequiredTestsOptions,
   TestMapping,
   FileScopeOptions,
+  DependencyAllowlistOptions,
+  NoCircularDependenciesOptions,
+  RequiredFilesOptions,
+  FileRequirement,
+  OwnershipOptions,
+  OwnershipEntry,
+  NamingConventionsOptions,
+  NamingConventionRule,
+  NamingStyle,
 } from "./rules/index.js";
 export { runCli, parseArgs, EXIT_SUCCESS, EXIT_VIOLATIONS, EXIT_ERROR } from "./cli/index.js";
 export { matchGlob, matchAnyGlob, mapGlobPath, globToRegExp } from "./shared/glob.js";

@@ -48,10 +48,15 @@ Unknown top-level keys are rejected with a clear error.
 Only rules listed under `rules` are enabled. Builtin rule ids:
 
 - `no-forbidden-imports`
+- `dependency-allowlist`
 - `architecture-boundaries`
+- `no-circular-dependencies`
 - `protected-paths`
 - `required-tests`
+- `required-files`
 - `file-scope`
+- `ownership`
+- `naming-conventions`
 
 See [rules.md](./rules.md) for options for each rule.
 

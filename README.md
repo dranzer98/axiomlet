@@ -99,10 +99,15 @@ Exit code `1` means error-severity violations (safe for CI). A worked multi-rule
 | Rule | Purpose |
 | --- | --- |
 | `no-forbidden-imports` | Block prohibited import specifiers/paths |
+| `dependency-allowlist` | Allow only configured import patterns |
 | `architecture-boundaries` | Enforce allowed layer dependency directions |
+| `no-circular-dependencies` | Detect cycles among resolved local imports |
 | `protected-paths` | Flag changes under protected globs |
 | `required-tests` | Require mapped tests when sources change |
+| `required-files` | Require companion files when paths change |
 | `file-scope` | Restrict which paths may change (`allow` / `deny`) |
+| `ownership` | Require ownership coverage for changed paths |
+| `naming-conventions` | Enforce basename styles or regexes |
 
 Analyzers ship for **TypeScript**, **JavaScript** (including TSX/JSX), **Python**, **Go**, **Java**, and **C#**. Path-based rules apply to any changed file.
 
