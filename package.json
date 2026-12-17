@@ -1,0 +1,71 @@
+{
+  "name": "axiomlet",
+  "version": "0.1.0",
+  "description": "Deterministic, local-first engineering policy checker",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "axiomlet": "./dist/cli/bin.js"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "packageManager": "pnpm@10.33.4",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "axiomlet": "tsx src/cli/bin.ts",
+    "prepublishOnly": "pnpm run build"
+  },
+  "keywords": [
+    "architecture",
+    "policy",
+    "lint",
+    "engineering-rules",
+    "deterministic",
+    "cli"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dranzer98/axiomlet.git"
+  },
+  "bugs": {
+    "url": "https://github.com/dranzer98/axiomlet/issues"
+  },
+  "homepage": "https://github.com/dranzer98/axiomlet#readme",
+  "author": "Piyush Jaiswal",
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
+}
