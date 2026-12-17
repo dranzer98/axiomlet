@@ -30,7 +30,7 @@ It complements ESLint, Semgrep, SonarQube, and test runners. It does **not** rep
 3. Optionally filter changed paths with top-level `include` / `exclude`.
 4. Run language analyzers (TypeScript / JavaScript) on relevant files.
 5. Evaluate enabled rules against the change set and analysis results.
-6. Filter by `--severity`, format with the human or JSON reporter, and set the exit code.
+6. Filter by `--severity`, format with the human, JSON, or SARIF reporter, and set the exit code.
 
 ## Findings
 
@@ -38,7 +38,9 @@ Each finding includes:
 
 - Rule ID and severity (`error` | `warning` | `info`)
 - File path, and line/column when available
-- Human-readable message and optional remediation hint
+- Human-readable message and optional remediation (`suggestion`); reporters always print a remediation (rule text or a stable default)
+
+See [reporting.md](./reporting.md) for format details.
 
 Exit codes for `axiomlet check`:
 

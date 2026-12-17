@@ -49,11 +49,27 @@ Simpler variant once a package is published (not yet; see release checklist):
 - run: npx axiomlet@0.1.0 check --base origin/main
 ```
 
+## GitHub code scanning (SARIF)
+
+```yaml
+- name: Run Axiomlet (SARIF)
+  id: axiomlet
+  run: node /tmp/axiomlet/dist/cli/bin.js check --base origin/main --format sarif > axiomlet.sarif
+  continue-on-error: true
+
+- name: Upload SARIF
+  uses: github/codeql-action/upload-sarif@v3
+  with:
+    sarif_file: axiomlet.sarif
+```
+
+`continue-on-error` keeps the upload step reachable when Axiomlet exits `1` on violations. Format field mapping: [reporting.md](./reporting.md).
+
 ## Tips
 
 - Use `fetch-depth: 0` (or enough history) so `--base` can resolve the ref.
 - Prefer `--base` against the PR target branch for pull requests.
-- Use `--format json` if you want to upload or process findings as artifacts.
+- Use `--format json` for machine-readable artifacts, or `--format sarif` for code scanning upload.
 - Warnings do not fail the process unless you treat them that way externally; only **error** findings yield exit code `1`.
 
 ## This repository’s CI

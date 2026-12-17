@@ -218,11 +218,56 @@ describe("axiomlet check integration", () => {
     const result = await runCli(["check", "--format", "json"], { cwd: root });
     expect(result.exitCode).toBe(EXIT_VIOLATIONS);
     const payload = JSON.parse(result.stdout) as {
-      findings: Array<{ ruleId: string; severity: string }>;
+      findings: Array<{ ruleId: string; severity: string; suggestion?: string }>;
       summary: { error: number; warning: number; info: number };
     };
     expect(payload.findings.some((f) => f.ruleId === "no-forbidden-imports")).toBe(true);
+    expect(
+      payload.findings.every((f) => typeof f.suggestion === "string" && f.suggestion.length > 0),
+    ).toBe(true);
     expect(payload.summary.error).toBeGreaterThanOrEqual(1);
+    expect(result.stdout).not.toMatch(/Loaded config/);
+  });
+
+  it("emits SARIF findings with --format sarif", async () => {
+    const { root } = await createTempRepo();
+    await writeFile(
+      path.join(root, ".axiomlet.yml"),
+      [
+        "version: 1",
+        "rules:",
+        "  no-forbidden-imports:",
+        "    severity: error",
+        "    options:",
+        "      forbidden:",
+        "        - lodash",
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+    await commitAll(root, "add config");
+    await writeRepoFile(root, "src/app.ts", 'import _ from "lodash";\nexport const x = _;\n');
+
+    const result = await runCli(["check", "--format", "sarif"], { cwd: root });
+    expect(result.exitCode).toBe(EXIT_VIOLATIONS);
+    const payload = JSON.parse(result.stdout) as {
+      version: string;
+      runs: Array<{
+        tool: { driver: { name: string; version?: string } };
+        results: Array<{
+          ruleId: string;
+          level: string;
+          locations: Array<{ physicalLocation: { artifactLocation: { uri: string } } }>;
+          properties?: { remediation: string };
+        }>;
+      }>;
+    };
+    expect(payload.version).toBe("2.1.0");
+    expect(payload.runs[0]?.tool.driver.name).toBe("axiomlet");
+    expect(payload.runs[0]?.tool.driver.version).toBeTruthy();
+    expect(payload.runs[0]?.results.some((r) => r.ruleId === "no-forbidden-imports")).toBe(true);
+    expect(payload.runs[0]?.results[0]?.level).toBe("error");
+    expect(payload.runs[0]?.results[0]?.properties?.remediation).toBeTruthy();
     expect(result.stdout).not.toMatch(/Loaded config/);
   });
 

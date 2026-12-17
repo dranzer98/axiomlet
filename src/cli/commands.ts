@@ -23,6 +23,7 @@ import { filterFindingsByMinSeverity, getReporter, type ReportFormat } from "../
 import { getBuiltinRule, listBuiltinRules } from "../rules/index.js";
 import { EXIT_ERROR, EXIT_SUCCESS, EXIT_VIOLATIONS } from "./exit-codes.js";
 import { formatHelp, formatVersion } from "./help.js";
+import { PACKAGE_VERSION } from "./package-meta.js";
 import type { ParsedArgs } from "./parse-args.js";
 import { STARTER_AXIOMLET_YML } from "./scaffold.js";
 
@@ -315,10 +316,18 @@ export async function runCheck(
           `Language analysis: ${analysis.files.length} file(s) analyzed`,
         ]
       : undefined;
+  const toolVersion = format === "sarif" ? PACKAGE_VERSION : undefined;
 
   const stdout = reporter.format({
     findings,
-    ...(preamble !== undefined ? { meta: { preamble } } : {}),
+    ...(preamble !== undefined || toolVersion !== undefined
+      ? {
+          meta: {
+            ...(preamble !== undefined ? { preamble } : {}),
+            ...(toolVersion !== undefined ? { toolVersion } : {}),
+          },
+        }
+      : {}),
   });
 
   return {

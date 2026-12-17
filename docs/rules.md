@@ -8,6 +8,8 @@ axiomlet rules
 
 All rules are deterministic, read-only, and independently testable. Enable a rule by listing it under `rules` in `.axiomlet.yml`.
 
+Findings carry an optional `suggestion` remediation string. Builtin rules set short remediations where useful; human and SARIF reporters always print remediation text (rule suggestion or a stable default). See [reporting.md](./reporting.md).
+
 ---
 
 ## `no-forbidden-imports`

@@ -24,7 +24,7 @@ Load config, detect Git changes, analyze, evaluate enabled rules, and print find
 | --- | --- |
 | `--staged` | Use staged changes only |
 | `--base <ref>` | Compare against a Git ref (mutually exclusive with `--staged`) |
-| `--format human\|json` | Output format (default: `human`) |
+| `--format human\|json\|sarif` | Output format (default: `human`) |
 | `--severity <level>` | Minimum severity to report: `error`, `warning`, or `info` (default: `info`) |
 
 Without `--staged` or `--base`, Axiomlet uses the default working-tree change detection against `HEAD`.
@@ -37,7 +37,7 @@ Without `--staged` or `--base`, Axiomlet uses the default working-tree change de
 | `1` | Error-severity policy violations |
 | `2` | Configuration, usage, or execution error |
 
-JSON mode (`--format json`) writes a single JSON document to stdout (no human preamble). Errors still go to stderr with exit `2`.
+JSON mode (`--format json`) writes a single JSON document to stdout (no human preamble). SARIF mode (`--format sarif`) writes a SARIF 2.1.0 document for GitHub code scanning. Errors still go to stderr with exit `2`. Format details: [reporting.md](./reporting.md).
 
 ### `axiomlet rules`
 
@@ -59,5 +59,6 @@ axiomlet check
 axiomlet check --staged
 axiomlet check --base main
 axiomlet check --format json --severity warning
+axiomlet check --format sarif
 axiomlet rules
 ```

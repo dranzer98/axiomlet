@@ -4,7 +4,7 @@ import type { Finding, Severity } from "../core/types.js";
  * Reporter contracts for human and machine-readable output.
  */
 
-export type ReportFormat = "human" | "json";
+export type ReportFormat = "human" | "json" | "sarif";
 
 export interface FindingSummary {
   error: number;
@@ -12,10 +12,12 @@ export interface FindingSummary {
   info: number;
 }
 
-/** Optional human-oriented run context (ignored by the JSON reporter). */
+/** Optional run context (human preamble; SARIF tool version). */
 export interface ReportMeta {
   /** Lines printed above findings in the human reporter. */
   preamble?: string[];
+  /** Tool version embedded in SARIF `runs[].tool.driver.version`. */
+  toolVersion?: string;
 }
 
 export interface ReportInput {
@@ -34,5 +36,5 @@ export const SEVERITY_RANK: Record<Severity, number> = {
   error: 3,
 };
 
-export const REPORT_FORMATS: readonly ReportFormat[] = ["human", "json"];
+export const REPORT_FORMATS: readonly ReportFormat[] = ["human", "json", "sarif"];
 export const SEVERITY_LEVELS: readonly Severity[] = ["error", "warning", "info"];

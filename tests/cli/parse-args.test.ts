@@ -20,6 +20,9 @@ describe("parseArgs", () => {
     expect(parseArgs(["check", "--format", "json"])).toMatchObject({
       flags: { format: "json" },
     });
+    expect(parseArgs(["check", "--format=sarif"])).toMatchObject({
+      flags: { format: "sarif" },
+    });
     expect(parseArgs(["check", "--format=human", "--severity=warning"])).toMatchObject({
       flags: { format: "human", severity: "warning" },
     });
