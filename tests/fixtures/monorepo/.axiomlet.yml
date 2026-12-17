@@ -1,0 +1,21 @@
+version: 1
+rules:
+  architecture-boundaries:
+    severity: error
+    options:
+      layers:
+        - name: app
+          paths:
+            - "packages/app/**"
+          mayImport:
+            - app
+        - name: lib
+          paths:
+            - "packages/lib/**"
+          mayImport:
+            - lib
+  no-forbidden-imports:
+    severity: error
+    options:
+      forbidden:
+        - lodash

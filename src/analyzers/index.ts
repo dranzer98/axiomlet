@@ -15,3 +15,8 @@ export { detectLanguage, TYPESCRIPT_EXTENSIONS, JAVASCRIPT_EXTENSIONS } from "./
 export { analyzePaths } from "./analyze-paths.js";
 export { TypeScriptAnalyzer, typescriptAnalyzer } from "./typescript/index.js";
 export { JavaScriptAnalyzer, javascriptAnalyzer } from "./javascript/index.js";
+export {
+  PathResolver,
+  explicitTsconfigFromLanguages,
+} from "./shared/tsconfig-paths.js";
+export type { PathMapping, PathResolverOptions } from "./shared/tsconfig-paths.js";

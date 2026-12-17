@@ -5,6 +5,11 @@ import { assertPlainObject, assertStringArray } from "./helpers.js";
 
 export interface NoForbiddenImportsOptions {
   forbidden: string[];
+  /**
+   * When true (default), skip `import type` / type-only bindings.
+   * Set false to enforce forbidden patterns on type-only imports too.
+   */
+  ignoreTypeOnly: boolean;
 }
 
 /** True when pattern has no `*` wildcards (exact package/path name). */
@@ -29,6 +34,12 @@ export function matchesForbiddenPattern(pattern: string, candidate: string): boo
   return false;
 }
 
+function assertBoolean(value: unknown, ruleId: string, field: string): asserts value is boolean {
+  if (typeof value !== "boolean") {
+    throw new Error(`Rule "${ruleId}" options.${field} must be a boolean.`);
+  }
+}
+
 export const noForbiddenImportsRule: Rule = {
   id: "no-forbidden-imports",
   description: "Prevent importing configured prohibited modules or dependency paths.",
@@ -37,9 +48,9 @@ export const noForbiddenImportsRule: Rule = {
   validateOptions(options: unknown): NoForbiddenImportsOptions {
     const raw = assertPlainObject(options, this.id);
     for (const key of Object.keys(raw)) {
-      if (key !== "forbidden") {
+      if (key !== "forbidden" && key !== "ignoreTypeOnly") {
         throw new Error(
-          `Rule "${this.id}" has unknown option "${key}". Allowed options: forbidden.`,
+          `Rule "${this.id}" has unknown option "${key}". Allowed options: forbidden, ignoreTypeOnly.`,
         );
       }
     }
@@ -47,7 +58,12 @@ export const noForbiddenImportsRule: Rule = {
       throw new Error(`Rule "${this.id}" requires options.forbidden (array of glob patterns).`);
     }
     assertStringArray(raw["forbidden"], this.id, "forbidden");
-    return { forbidden: [...raw["forbidden"]] };
+    let ignoreTypeOnly = true;
+    if ("ignoreTypeOnly" in raw) {
+      assertBoolean(raw["ignoreTypeOnly"], this.id, "ignoreTypeOnly");
+      ignoreTypeOnly = raw["ignoreTypeOnly"];
+    }
+    return { forbidden: [...raw["forbidden"]], ignoreTypeOnly };
   },
 
   evaluate(context: RuleContext): Finding[] {
@@ -62,6 +78,9 @@ export const noForbiddenImportsRule: Rule = {
         continue;
       }
       for (const reference of file.imports) {
+        if (options.ignoreTypeOnly && reference.isTypeOnly === true) {
+          continue;
+        }
         const candidates = [reference.specifier];
         if (reference.resolvedPath !== undefined) {
           candidates.push(reference.resolvedPath);
@@ -72,11 +91,15 @@ export const noForbiddenImportsRule: Rule = {
         if (matched === undefined) {
           continue;
         }
+        const via =
+          reference.viaReExport === true
+            ? ` (via re-export from "${reference.specifier}")`
+            : "";
         const finding: Finding = {
           ruleId: this.id,
           severity: context.severity,
           filePath: file.filePath,
-          message: `Forbidden import "${reference.specifier}" matches policy pattern.`,
+          message: `Forbidden import "${reference.specifier}" matches policy pattern${via}.`,
           suggestion: "Remove the import or adjust no-forbidden-imports options.forbidden.",
         };
         if (reference.location.line !== undefined || reference.location.column !== undefined) {

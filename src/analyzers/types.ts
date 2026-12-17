@@ -1,4 +1,5 @@
 import type { SourceLocation } from "../core/types.js";
+import type { PathResolver } from "./shared/tsconfig-paths.js";
 
 /**
  * Language-agnostic analyzer contracts.
@@ -13,6 +14,15 @@ export interface ImportReference {
   location: SourceLocation;
   /** true for `import type` / equivalent type-only imports when known. */
   isTypeOnly?: boolean;
+  /** true for `export … from` / `export * from` re-exports. */
+  isReExport?: boolean;
+  /** true for literal `import()` / `require()` dynamic loads. */
+  isDynamic?: boolean;
+  /**
+   * true when this reference was added by following barrel re-exports from a
+   * direct import (indirect dependency through a re-export chain).
+   */
+  viaReExport?: boolean;
 }
 
 export interface AnalyzedFile {
@@ -38,6 +48,8 @@ export interface AnalyzeRequest {
   repositoryRoot: string;
   /** Repository-relative paths to analyze. */
   filePaths: string[];
+  /** Optional path-alias resolver (tsconfig/jsconfig `paths`). */
+  pathResolver?: PathResolver;
 }
 
 /**

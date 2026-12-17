@@ -19,4 +19,4 @@ export {
   summarizeFindings,
   hasErrorFindings,
 } from "./engine.js";
-export { analyzeWithImportClosure } from "./expand-analysis.js";
+export { analyzeWithImportClosure, enrichIndirectReExports } from "./expand-analysis.js";

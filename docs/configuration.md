@@ -17,7 +17,7 @@ version: 1
 include: []
 exclude: []
 
-# Optional: reserved for language-specific settings (opaque today)
+# Optional: language-specific settings
 languages: {}
 
 rules:
@@ -34,7 +34,7 @@ rules:
 | `rules` | yes | Map of rule id → severity/options. Empty map is allowed (no rules run). |
 | `include` | no | Glob list; when non-empty, only matching changed paths are considered |
 | `exclude` | no | Glob list; matching changed paths are dropped |
-| `languages` | no | Mapping of language id → settings (reserved; unused by the MVP engine) |
+| `languages` | no | Mapping of language id → settings. TypeScript may set `typescript.tsconfig` (repo-relative path to a tsconfig/jsconfig). When omitted, Axiomlet walks up from each source file to the nearest `tsconfig.json` / `jsconfig.json` within the repository and uses its `compilerOptions.paths` / `baseUrl` for alias resolution. |
 
 Unknown top-level keys are rejected with a clear error.
 

@@ -7,6 +7,10 @@ import {
   type AxiomletConfig,
 } from "../config/index.js";
 import {
+  explicitTsconfigFromLanguages,
+  PathResolver,
+} from "../analyzers/shared/tsconfig-paths.js";
+import {
   analyzeWithImportClosure,
   defaultPolicyEngine,
   filterChangeSet,
@@ -265,9 +269,15 @@ export async function runCheck(
 
   let analysis;
   try {
+    const explicitTsconfig = explicitTsconfigFromLanguages(config.languages);
+    const pathResolver = new PathResolver({
+      repositoryRoot,
+      ...(explicitTsconfig !== undefined ? { explicitTsconfig } : {}),
+    });
     analysis = await analyzeWithImportClosure({
       repositoryRoot,
       seedPaths: seedAnalyzablePaths(changeSet),
+      pathResolver,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

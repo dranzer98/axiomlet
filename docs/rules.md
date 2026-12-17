@@ -21,10 +21,11 @@ Prevent importing configured prohibited modules or dependency paths.
 | Key | Type | Required | Description |
 | --- | --- | --- | --- |
 | `forbidden` | `string[]` | yes | Glob patterns matched against import specifiers and resolved paths |
+| `ignoreTypeOnly` | `boolean` | no | When `true` (default), skip `import type` / type-only bindings. Set `false` to enforce on type-only imports too. |
 
 Literal patterns (no `*` wildcards) also match subpaths: `lodash` matches `lodash/get`. Use an explicit glob when you need a different shape.
 
-TypeScript ESM specifier paths (`.js` in source, `.ts` on disk) are normalized before matching.
+TypeScript ESM specifier paths (`.js` in source, `.ts` on disk) are normalized before matching. Path aliases from tsconfig/jsconfig and indirect targets reached only through barrel re-exports are included.
 
 ### Example
 
@@ -45,13 +46,14 @@ no-forbidden-imports:
 
 Define allowed dependency directions between repository layers. Uses language-analyzer import resolution for TypeScript/JavaScript.
 
-Relative imports are matched against layer path globs. TypeScript ESM specifier paths (for example `./foo.js` resolving while the file is `foo.ts`) are normalized so extension-filtered globs like `src/**/*.ts` still apply. Package imports without a resolved relative path (for example `@nestjs/common`) are not attributed to a layer in v0.1.
+Relative imports and tsconfig/jsconfig path aliases are matched against layer path globs. TypeScript ESM specifier paths (for example `./foo.js` resolving while the file is `foo.ts`) are normalized so extension-filtered globs like `src/**/*.ts` still apply. Indirect dependencies through barrel re-exports (`export … from`) are attributed to the importing file. Package imports without a resolved path (for example `@nestjs/common` when it is not a path alias) are not attributed to a layer.
 
 ### Options
 
 | Key | Type | Required | Description |
 | --- | --- | --- | --- |
 | `layers` | `array` | yes | Non-empty list of layer definitions |
+| `ignoreTypeOnly` | `boolean` | no | When `true` (default), skip type-only imports so type-only cross-layer edges are not violations |
 
 Each layer:
 

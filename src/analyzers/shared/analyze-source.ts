@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import ts from "typescript";
 import type { AnalyzedFile, AnalyzerDiagnostic } from "../types.js";
+import type { PathResolver } from "./tsconfig-paths.js";
 import { extractImportsFromSourceFile, scriptKindForPath } from "./extract-imports.js";
 
 export interface AnalyzeSourceOptions {
@@ -9,6 +10,7 @@ export interface AnalyzeSourceOptions {
   /** Repository-relative path. */
   filePath: string;
   languageId: string;
+  pathResolver?: PathResolver;
 }
 
 /**
@@ -45,7 +47,11 @@ export async function analyzeSourceFile(options: AnalyzeSourceOptions): Promise<
     return {
       filePath: options.filePath,
       languageId: options.languageId,
-      imports: extractImportsFromSourceFile(sourceFile, options.filePath),
+      imports: extractImportsFromSourceFile(
+        sourceFile,
+        options.filePath,
+        options.pathResolver,
+      ),
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

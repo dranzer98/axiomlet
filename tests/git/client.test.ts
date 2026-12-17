@@ -85,4 +85,53 @@ describe("SystemGitClient", () => {
     const readmeAfter = await readFile(path.join(root, "README.md"), "utf8");
     expect(readmeAfter).toBe(readmeBefore);
   });
+
+  it("detects staged renames and staged deletes", async () => {
+    const { root } = await createTempRepo();
+    await writeRepoFile(root, "keep.ts", "1\n");
+    await writeRepoFile(root, "gone.ts", "2\n");
+    await writeRepoFile(root, "old.ts", "3\n");
+    await commitAll(root, "base");
+
+    await gitMutate(root, ["rm", "gone.ts"]);
+    await gitMutate(root, ["mv", "old.ts", "renamed.ts"]);
+
+    const changeSet = await client.getChangedFiles({
+      repositoryRoot: root,
+      staged: true,
+    });
+    const byPath = new Map(changeSet.files.map((f) => [f.path, f]));
+    expect(byPath.get("gone.ts")?.kind).toBe("deleted");
+    expect(byPath.get("renamed.ts")?.kind).toBe("renamed");
+    expect(byPath.get("renamed.ts")?.previousPath).toBe("old.ts");
+  });
+
+  it("includes both staged and unstaged changes in the default working-tree mode", async () => {
+    const { root } = await createTempRepo();
+    await writeRepoFile(root, "staged.ts", "a\n");
+    await writeRepoFile(root, "unstaged.ts", "b\n");
+    await commitAll(root, "base");
+
+    await writeRepoFile(root, "staged.ts", "a2\n");
+    await gitMutate(root, ["add", "staged.ts"]);
+    await writeRepoFile(root, "unstaged.ts", "b2\n");
+    await writeRepoFile(root, "untracked.ts", "c\n");
+
+    const changeSet = await client.getChangedFiles({ repositoryRoot: root });
+    const paths = changeSet.files.map((f) => f.path).sort();
+    expect(paths).toEqual(["staged.ts", "unstaged.ts", "untracked.ts"]);
+  });
+
+  it("detects unstaged renames in the working tree", async () => {
+    const { root } = await createTempRepo();
+    await writeRepoFile(root, "before.ts", "same content for rename detection\n");
+    await commitAll(root, "base");
+
+    await gitMutate(root, ["mv", "before.ts", "after.ts"]);
+
+    const changeSet = await client.getChangedFiles({ repositoryRoot: root });
+    const renamed = changeSet.files.find((f) => f.path === "after.ts");
+    expect(renamed?.kind).toBe("renamed");
+    expect(renamed?.previousPath).toBe("before.ts");
+  });
 });

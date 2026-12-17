@@ -1,7 +1,10 @@
-import path from "node:path";
 import ts from "typescript";
 import type { SourceLocation } from "../../core/types.js";
 import type { ImportReference } from "../types.js";
+import type { PathResolver } from "./tsconfig-paths.js";
+import { resolveImportPath } from "./resolve-import.js";
+
+export { resolveRelativeImport, resolveImportPath } from "./resolve-import.js";
 
 function locationFromNode(sourceFile: ts.SourceFile, node: ts.Node): SourceLocation {
   const start = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile));
@@ -24,25 +27,6 @@ function specifierFromLiteral(node: ts.Expression | undefined): string | undefin
   return undefined;
 }
 
-/**
- * Normalize a relative import specifier to a repository-relative path.
- * Bare package names are left unresolved.
- */
-export function resolveRelativeImport(filePath: string, specifier: string): string | undefined {
-  if (!(specifier.startsWith("./") || specifier.startsWith("../"))) {
-    return undefined;
-  }
-  const fileDir = path.posix.dirname(filePath.replaceAll("\\", "/"));
-  let resolved = path.posix.normalize(path.posix.join(fileDir, specifier));
-  if (resolved.startsWith("../") || resolved === "..") {
-    return undefined;
-  }
-  if (resolved.startsWith("./")) {
-    resolved = resolved.slice(2);
-  }
-  return resolved;
-}
-
 function compareImports(a: ImportReference, b: ImportReference): number {
   const aLine = a.location.line ?? 0;
   const bLine = b.location.line ?? 0;
@@ -57,14 +41,22 @@ function compareImports(a: ImportReference, b: ImportReference): number {
   return a.specifier.localeCompare(b.specifier);
 }
 
+export interface PushImportOptions {
+  isTypeOnly?: boolean;
+  isReExport?: boolean;
+  isDynamic?: boolean;
+  viaReExport?: boolean;
+}
+
 function pushImport(
   imports: ImportReference[],
   filePath: string,
   specifier: string,
   location: SourceLocation,
-  isTypeOnly?: boolean,
+  pathResolver: PathResolver | undefined,
+  options: PushImportOptions = {},
 ): void {
-  const resolvedPath = resolveRelativeImport(filePath, specifier);
+  const resolvedPath = resolveImportPath(filePath, specifier, pathResolver);
   const reference: ImportReference = {
     specifier,
     location,
@@ -72,8 +64,17 @@ function pushImport(
   if (resolvedPath !== undefined) {
     reference.resolvedPath = resolvedPath;
   }
-  if (isTypeOnly === true) {
+  if (options.isTypeOnly === true) {
     reference.isTypeOnly = true;
+  }
+  if (options.isReExport === true) {
+    reference.isReExport = true;
+  }
+  if (options.isDynamic === true) {
+    reference.isDynamic = true;
+  }
+  if (options.viaReExport === true) {
+    reference.viaReExport = true;
   }
   imports.push(reference);
 }
@@ -83,12 +84,43 @@ function isRequireIdentifier(expression: ts.Expression): boolean {
 }
 
 /**
+ * True when an import declaration carries no runtime bindings
+ * (`import type`, or every named binding is `type` with no default/namespace).
+ */
+export function isImportDeclarationTypeOnly(node: ts.ImportDeclaration): boolean {
+  const clause = node.importClause;
+  if (clause === undefined) {
+    // Side-effect import: `import "mod"` is a runtime dependency.
+    return false;
+  }
+  if (clause.isTypeOnly) {
+    return true;
+  }
+  if (clause.name !== undefined) {
+    // Default import is always a value binding unless the whole clause is type-only.
+    return false;
+  }
+  const named = clause.namedBindings;
+  if (named === undefined) {
+    return false;
+  }
+  if (ts.isNamespaceImport(named)) {
+    return false;
+  }
+  if (!ts.isNamedImports(named) || named.elements.length === 0) {
+    return false;
+  }
+  return named.elements.every((element) => element.isTypeOnly);
+}
+
+/**
  * Extract static import/require references from a TypeScript SourceFile.
- * Does not execute source code.
+ * Does not execute source code. Only literal dynamic specifiers are recorded.
  */
 export function extractImportsFromSourceFile(
   sourceFile: ts.SourceFile,
   filePath: string,
+  pathResolver?: PathResolver,
 ): ImportReference[] {
   const imports: ImportReference[] = [];
 
@@ -101,7 +133,8 @@ export function extractImportsFromSourceFile(
           filePath,
           specifier,
           locationFromNode(sourceFile, node.moduleSpecifier),
-          node.importClause?.isTypeOnly === true,
+          pathResolver,
+          { isTypeOnly: isImportDeclarationTypeOnly(node) },
         );
       }
       return;
@@ -115,7 +148,11 @@ export function extractImportsFromSourceFile(
           filePath,
           specifier,
           locationFromNode(sourceFile, node.moduleSpecifier),
-          node.isTypeOnly,
+          pathResolver,
+          {
+            isTypeOnly: node.isTypeOnly,
+            isReExport: true,
+          },
         );
       }
       return;
@@ -132,7 +169,14 @@ export function extractImportsFromSourceFile(
             isRequireIdentifier(node.expression.name));
 
         if (isDynamicImport || isRequire) {
-          pushImport(imports, filePath, specifier, locationFromNode(sourceFile, arg ?? node));
+          pushImport(
+            imports,
+            filePath,
+            specifier,
+            locationFromNode(sourceFile, arg ?? node),
+            pathResolver,
+            { isDynamic: true },
+          );
         }
       }
     }

@@ -24,13 +24,15 @@ export class JavaScriptAnalyzer implements LanguageAnalyzer {
       if (!this.supports(filePath)) {
         continue;
       }
-      files.push(
-        await analyzeSourceFile({
-          repositoryRoot: request.repositoryRoot,
-          filePath,
-          languageId: this.id,
-        }),
-      );
+      const analyzeOptions = {
+        repositoryRoot: request.repositoryRoot,
+        filePath,
+        languageId: this.id,
+        ...(request.pathResolver !== undefined
+          ? { pathResolver: request.pathResolver }
+          : {}),
+      };
+      files.push(await analyzeSourceFile(analyzeOptions));
     }
     files.sort((a, b) => a.filePath.localeCompare(b.filePath));
     return { files };
