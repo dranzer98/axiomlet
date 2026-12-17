@@ -1,9 +1,13 @@
+import { csharpAnalyzer } from "./csharp/index.js";
+import { goAnalyzer } from "./go/index.js";
+import { javaAnalyzer } from "./java/index.js";
 import { javascriptAnalyzer } from "./javascript/index.js";
+import { pythonAnalyzer } from "./python/index.js";
 import { typescriptAnalyzer } from "./typescript/index.js";
 import type { LanguageAnalyzer } from "./types.js";
 
 /**
- * Simple analyzer registry. Milestone 3 registers TypeScript and JavaScript analyzers.
+ * Simple analyzer registry. Built-in analyzers register on the default instance.
  */
 export class AnalyzerRegistry {
   private readonly analyzers = new Map<string, LanguageAnalyzer>();
@@ -34,15 +38,32 @@ export class AnalyzerRegistry {
     }
     return undefined;
   }
+
+  /**
+   * Collect every extension claimed by registered analyzers (sorted, unique).
+   */
+  allExtensions(): string[] {
+    const extensions = new Set<string>();
+    for (const analyzer of this.list()) {
+      for (const ext of analyzer.extensions) {
+        extensions.add(ext.toLowerCase());
+      }
+    }
+    return [...extensions].sort((a, b) => a.localeCompare(b));
+  }
 }
 
 /**
- * Create a registry with the built-in MVP language analyzers.
+ * Create a registry with the built-in language analyzers.
  */
 export function createDefaultAnalyzerRegistry(): AnalyzerRegistry {
   const registry = new AnalyzerRegistry();
   registry.register(typescriptAnalyzer);
   registry.register(javascriptAnalyzer);
+  registry.register(pythonAnalyzer);
+  registry.register(goAnalyzer);
+  registry.register(javaAnalyzer);
+  registry.register(csharpAnalyzer);
   return registry;
 }
 

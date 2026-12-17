@@ -40,9 +40,33 @@ describe("AnalyzerRegistry", () => {
     );
   });
 
-  it("ships with TypeScript and JavaScript analyzers registered", () => {
-    expect(defaultAnalyzerRegistry.list().map((a) => a.id)).toEqual(["javascript", "typescript"]);
+  it("ships with all built-in language analyzers registered", () => {
+    expect(defaultAnalyzerRegistry.list().map((a) => a.id)).toEqual([
+      "csharp",
+      "go",
+      "java",
+      "javascript",
+      "python",
+      "typescript",
+    ]);
     expect(defaultAnalyzerRegistry.forFile("src/app.ts")?.id).toBe("typescript");
     expect(defaultAnalyzerRegistry.forFile("src/widget.jsx")?.id).toBe("javascript");
+    expect(defaultAnalyzerRegistry.forFile("svc/main.py")?.id).toBe("python");
+    expect(defaultAnalyzerRegistry.forFile("cmd/app.go")?.id).toBe("go");
+    expect(defaultAnalyzerRegistry.forFile("App.java")?.id).toBe("java");
+    expect(defaultAnalyzerRegistry.forFile("Program.cs")?.id).toBe("csharp");
+  });
+
+  it("exposes the union of registered extensions", () => {
+    expect(defaultAnalyzerRegistry.allExtensions()).toEqual([
+      ".cs",
+      ".go",
+      ".java",
+      ".js",
+      ".jsx",
+      ".py",
+      ".ts",
+      ".tsx",
+    ]);
   });
 });

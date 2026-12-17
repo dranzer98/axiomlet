@@ -104,7 +104,7 @@ Exit code `1` means error-severity violations (safe for CI). A worked multi-rule
 | `required-tests` | Require mapped tests when sources change |
 | `file-scope` | Restrict which paths may change (`allow` / `deny`) |
 
-Analyzers ship for **TypeScript** and **JavaScript** (including TSX/JSX). Path-based rules apply to any changed file.
+Analyzers ship for **TypeScript**, **JavaScript** (including TSX/JSX), **Python**, **Go**, **Java**, and **C#**. Path-based rules apply to any changed file.
 
 ## Configuration (minimal)
 

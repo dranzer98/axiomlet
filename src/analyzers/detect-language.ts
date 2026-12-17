@@ -1,5 +1,5 @@
 /**
- * Map file extensions to MVP language ids.
+ * Map file extensions to language ids.
  * Language detection is routing only; policy evaluation must not depend on this.
  */
 
@@ -8,10 +8,14 @@ const EXTENSION_TO_LANGUAGE: Readonly<Record<string, string>> = {
   ".tsx": "typescript",
   ".js": "javascript",
   ".jsx": "javascript",
+  ".py": "python",
+  ".go": "go",
+  ".java": "java",
+  ".cs": "csharp",
 };
 
 /**
- * Return the MVP language id for a path, or undefined when unsupported.
+ * Return the language id for a path, or undefined when unsupported.
  */
 export function detectLanguage(filePath: string): string | undefined {
   const base = filePath.replaceAll("\\", "/");
@@ -25,8 +29,20 @@ export function detectLanguage(filePath: string): string | undefined {
   return EXTENSION_TO_LANGUAGE[ext];
 }
 
-/** Extensions covered by the MVP TypeScript analyzer. */
+/** Extensions covered by the TypeScript analyzer. */
 export const TYPESCRIPT_EXTENSIONS = [".ts", ".tsx"] as const;
 
-/** Extensions covered by the MVP JavaScript analyzer. */
+/** Extensions covered by the JavaScript analyzer. */
 export const JAVASCRIPT_EXTENSIONS = [".js", ".jsx"] as const;
+
+/** Extensions covered by the Python analyzer. */
+export const PYTHON_EXTENSIONS = [".py"] as const;
+
+/** Extensions covered by the Go analyzer. */
+export const GO_EXTENSIONS = [".go"] as const;
+
+/** Extensions covered by the Java analyzer. */
+export const JAVA_EXTENSIONS = [".java"] as const;
+
+/** Extensions covered by the C# analyzer. */
+export const CSHARP_EXTENSIONS = [".cs"] as const;
