@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Richer dependency-path explanations (`explainDependencyPath` / `formatDependencyPathNote`) with re-export, transitive, and alternate-path notes on findings.
+- `package-boundaries` workspace discovery (`discover.roots` for `packages/*`, `apps/*`, `libs/*`, and similar), optional `root` shorthand, and `checkTransitive`.
+- `architecture-boundaries` `checkTransitive` for reachable disallowed layers.
+- GitHub Marketplace listing checklist at [docs/marketplace.md](./docs/marketplace.md).
+
+### Changed
+
+- Import-aware rules prefer explained hop lists on `Finding.dependencyPath` instead of embedding full paths only in the message text.
+
+## [0.2.0] - 2026-12-17
+
+### Added
+
 - Architecture command and dependency-path diagnostics (`axiomlet architecture`, `Finding.dependencyPath`).
 - Local packs (`packs` in config) with offline YAML loading and merge semantics.
 - Governance suite: expired suppressions, commit-subject rules, package-boundary helpers.
@@ -18,7 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Package version set to `0.2.0` for release readiness (do not treat as published until maintainers cut a release).
+- Package version set to `0.2.0`.
 - README and CI/hook pin examples updated toward `0.2.0`.
 
 ### Compatibility
@@ -37,5 +50,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Plugin API v1 (local modules only).
 - JSON / SARIF / GitHub annotations reporters.
 
-[Unreleased]: https://github.com/dranzer98/axiomlet/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/dranzer98/axiomlet/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/dranzer98/axiomlet/releases/tag/v0.2.0
 [0.1.0]: https://github.com/dranzer98/axiomlet/releases/tag/v0.1.0

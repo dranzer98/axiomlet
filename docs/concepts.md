@@ -40,7 +40,7 @@ Each finding includes:
 - Rule ID and severity (`error` | `warning` | `info`)
 - File path, and line/column when available
 - Human-readable message and optional remediation (`suggestion`); reporters always print a remediation (rule text or a stable default)
-- Optional `dependencyPath` hop list when a rule explains how A reaches B
+- Optional `dependencyPath` hop list when a rule explains how A reaches B (re-export chains, BFS transitive paths, and alternate-path counts in messages)
 
 Stable finding identity (rule + path + location + message) powers suppressions and baselines. See [reporting.md](./reporting.md) and [adoption.md](./adoption.md).
 

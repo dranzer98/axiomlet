@@ -48,12 +48,14 @@ Format field mapping: [reporting.md](./reporting.md).
 
 ### GitHub Marketplace listing
 
-Publishing the action to the Marketplace is a **manual** maintainer step (not done by CI in this repository). Checklist:
+Publishing the action to the Marketplace is a **manual** maintainer step (not done by CI in this repository). Full checklist, preconditions, and "what not to automate": [marketplace.md](./marketplace.md).
+
+Short version:
 
 1. Tag a release that contains `action/action.yml` (for example `v0.2.0`).
 2. Ensure `action.yml` has `name`, `description`, and `branding`.
 3. Create a GitHub Release for that tag.
-4. From the release, follow GitHub's "Publish this Action to the GitHub Marketplace" flow.
+4. From the release, follow GitHub's "Publish this Action to the GitHub Marketplace" flow (requires maintainer credentials; do not submit without them).
 5. Document the consumer pin: `uses: dranzer98/axiomlet/action@v0.2.0` with matching `version: "0.2.0"`.
 6. Prefer publishing the npm package `axiomlet@0.2.0` before asking consumers to rely on Marketplace defaults.
 

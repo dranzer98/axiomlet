@@ -25,7 +25,11 @@ export {
   buildImportAdjacency,
   findDependencyPaths,
   dependencyPathFromReference,
+  explainDependencyPath,
+  formatDependencyPathNote,
   type FindDependencyPathsOptions,
+  type DependencyPathKind,
+  type DependencyPathExplanation,
 } from "./dependency-paths.js";
 export {
   collectAnalyzerDiagnostics,

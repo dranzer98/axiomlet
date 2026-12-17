@@ -47,4 +47,9 @@ export type {
 export type { RequiredMigrationsOptions, MigrationMapping } from "./required-migrations.js";
 export type { CommitMessageOptions } from "./commit-message.js";
 export { COMMIT_MESSAGE_FINDING_PATH } from "./commit-message.js";
-export type { PackageBoundariesOptions, ArchitecturePackage } from "./package-boundaries.js";
+export type {
+  PackageBoundariesOptions,
+  ArchitecturePackage,
+  PackageDiscoverSpec,
+  PackageNameFrom,
+} from "./package-boundaries.js";

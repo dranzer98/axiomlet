@@ -19,7 +19,7 @@ A second indented line always shows remediation text:
 - rule-provided `Finding.suggestion` when set
 - otherwise a stable default: review the change or adjust `.axiomlet.yml`
 
-When a finding carries `dependencyPath`, a third line shows the hop list (`path: a -> b -> c`).
+When a finding carries `dependencyPath`, a third line shows the hop list (`path: a -> b -> c`). Messages may also note whether the edge is direct, a re-export, or a transitive import (with hop counts and alternate-path counts when known).
 
 Analyzer diagnostics (if any) print after findings as a separate section.
 
@@ -28,6 +28,7 @@ Example:
 ```text
 error architecture-boundaries src/domain/leak.ts:1:10 Layer "domain" must not import layer "infrastructure" (via "../infrastructure/db.js").
   remediation: Allow "infrastructure" in architecture-boundaries layer "domain".mayImport, or remove the dependency.
+  path: src/domain/leak.ts -> src/infrastructure/db.ts
 ```
 
 ## JSON (`--format json`)

@@ -1,4 +1,4 @@
-import { dependencyPathFromReference, formatDependencyPath } from "../core/dependency-paths.js";
+import { explainDependencyPath, formatDependencyPathNote } from "../core/dependency-paths.js";
 import type { Finding, Rule, RuleContext } from "../core/types.js";
 import { matchAnyGlob } from "../shared/glob.js";
 import { matchesForbiddenPattern } from "./no-forbidden-imports.js";
@@ -82,15 +82,13 @@ export const dependencyAllowlistRule: Rule = {
         if (candidates.some((candidate) => isAllowed(options.allowed, candidate))) {
           continue;
         }
-        const dependencyPath = dependencyPathFromReference(file.filePath, reference);
+        const explanation = explainDependencyPath(context.analysis, file.filePath, reference, {
+          ignoreTypeOnly: options.ignoreTypeOnly,
+        });
         const via =
-          dependencyPath !== undefined && dependencyPath.length > 2
-            ? ` path: ${formatDependencyPath(dependencyPath)}${
-                reference.viaReExport === true ? " (re-export)" : ""
-              }`
-            : reference.viaReExport === true
-              ? ` (via re-export from "${reference.specifier}")`
-              : "";
+          explanation !== undefined && explanation.kind !== "direct"
+            ? formatDependencyPathNote(explanation)
+            : "";
         const finding: Finding = {
           ruleId: this.id,
           severity: context.severity,
@@ -98,8 +96,8 @@ export const dependencyAllowlistRule: Rule = {
           message: `Import "${reference.specifier}" is not on the dependency allowlist${via}.`,
           suggestion: "Add an allowed pattern, or remove the import.",
         };
-        if (dependencyPath !== undefined && dependencyPath.length > 2) {
-          finding.dependencyPath = dependencyPath;
+        if (explanation !== undefined && explanation.path.length > 1) {
+          finding.dependencyPath = explanation.path;
         }
         if (reference.location.line !== undefined || reference.location.column !== undefined) {
           finding.location = { ...reference.location };

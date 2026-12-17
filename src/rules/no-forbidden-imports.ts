@@ -1,8 +1,8 @@
-import { dependencyPathFromReference, formatDependencyPath } from "../core/dependency-paths.js";
+import { explainDependencyPath, formatDependencyPathNote } from "../core/dependency-paths.js";
 import type { Finding, Rule, RuleContext } from "../core/types.js";
 import { matchGlob } from "../shared/glob.js";
 import { pathVariantsForMatch } from "../shared/path-variants.js";
-import { assertPlainObject, assertStringArray } from "./helpers.js";
+import { assertBoolean, assertPlainObject, assertStringArray } from "./helpers.js";
 
 export interface NoForbiddenImportsOptions {
   forbidden: string[];
@@ -33,12 +33,6 @@ export function matchesForbiddenPattern(pattern: string, candidate: string): boo
     }
   }
   return false;
-}
-
-function assertBoolean(value: unknown, ruleId: string, field: string): asserts value is boolean {
-  if (typeof value !== "boolean") {
-    throw new Error(`Rule "${ruleId}" options.${field} must be a boolean.`);
-  }
 }
 
 export const noForbiddenImportsRule: Rule = {
@@ -92,15 +86,13 @@ export const noForbiddenImportsRule: Rule = {
         if (matched === undefined) {
           continue;
         }
-        const dependencyPath = dependencyPathFromReference(file.filePath, reference);
+        const explanation = explainDependencyPath(context.analysis, file.filePath, reference, {
+          ignoreTypeOnly: options.ignoreTypeOnly,
+        });
         const via =
-          dependencyPath !== undefined && dependencyPath.length > 2
-            ? ` path: ${formatDependencyPath(dependencyPath)}${
-                reference.viaReExport === true ? " (re-export)" : ""
-              }`
-            : reference.viaReExport === true
-              ? ` (via re-export from "${reference.specifier}")`
-              : "";
+          explanation !== undefined && explanation.kind !== "direct"
+            ? formatDependencyPathNote(explanation)
+            : "";
         const finding: Finding = {
           ruleId: this.id,
           severity: context.severity,
@@ -108,8 +100,8 @@ export const noForbiddenImportsRule: Rule = {
           message: `Forbidden import "${reference.specifier}" matches policy pattern${via}.`,
           suggestion: "Remove the import or adjust no-forbidden-imports options.forbidden.",
         };
-        if (dependencyPath !== undefined && dependencyPath.length > 2) {
-          finding.dependencyPath = dependencyPath;
+        if (explanation !== undefined && explanation.path.length > 1) {
+          finding.dependencyPath = explanation.path;
         }
         if (reference.location.line !== undefined || reference.location.column !== undefined) {
           finding.location = { ...reference.location };
