@@ -59,8 +59,8 @@ node /path/to/axiomlet/dist/cli/bin.js check --staged
 
 Expected themes in the output (exact messages may vary):
 
-- `architecture-boundaries` — domain must not import infrastructure
-- `required-tests` — `tests/domain/bad.test.ts` missing
+- `architecture-boundaries`: domain must not import infrastructure
+- `required-tests`: `tests/domain/bad.test.ts` missing
 - Optionally edit `src/generated/schema.ts` and observe `protected-paths` / `file-scope`
 
 ## Honest scope

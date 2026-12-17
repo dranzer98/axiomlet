@@ -21,7 +21,7 @@ Options:
   --format <human|json>
                        Output format for check (default: human)
   --severity <level>    Minimum severity to report: error|warning|info
-                       (default: info — report all)
+                       (default: info - report all)
   --force              Overwrite an existing .axiomlet.yml (init)
   -h, --help           Show help
   -V, --version        Show version

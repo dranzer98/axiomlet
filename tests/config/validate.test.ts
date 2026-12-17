@@ -9,7 +9,7 @@ describe("validateRawConfig", () => {
     expect(raw["version"]).toBe(1);
   });
 
-  it("accepts the CURSOR_PLAN example shape", () => {
+  it("accepts a representative config shape", () => {
     const raw = validateRawConfig({
       version: 1,
       rules: {

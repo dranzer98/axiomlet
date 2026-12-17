@@ -42,9 +42,9 @@ Each finding includes:
 
 Exit codes for `axiomlet check`:
 
-- `0` — no **error**-severity findings remain after severity filtering (warnings alone do not fail)
-- `1` — one or more error-severity violations
-- `2` — configuration, usage, or execution error
+- `0`: no **error**-severity findings remain after severity filtering (warnings alone do not fail)
+- `1`: one or more error-severity violations
+- `2`: configuration, usage, or execution error
 
 ## What Axiomlet is not
 

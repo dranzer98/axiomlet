@@ -325,7 +325,7 @@ export function runRules(_args: ParsedArgs): CommandResult {
   const rules = listBuiltinRules();
   const lines = [
     `Builtin rules (${rules.length}):`,
-    ...rules.map((rule) => `  ${rule.id} [${rule.defaultSeverity}] — ${rule.description}`),
+    ...rules.map((rule) => `  ${rule.id} [${rule.defaultSeverity}] - ${rule.description}`),
     "",
   ];
   return {
