@@ -42,6 +42,14 @@ describe("JavaScriptAnalyzer", () => {
       sample?.imports.find((entry) => entry.specifier === "lodash")?.resolvedPath,
     ).toBeUndefined();
 
+    expect(sample?.imports.find((entry) => entry.specifier === "./dynamic.js")?.isDynamic).toBe(
+      true,
+    );
+    expect(sample?.imports.find((entry) => entry.specifier === "./reexport.js")?.isReExport).toBe(
+      true,
+    );
+    expect(sample?.imports.find((entry) => entry.specifier === "./local.js")?.isDynamic).toBe(true);
+
     const component = result.files.find((f) => f.filePath === "javascript/component.jsx");
     expect(component?.imports.map((entry) => entry.specifier)).toEqual(["react", "./card.js"]);
   });

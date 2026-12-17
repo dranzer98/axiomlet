@@ -4,8 +4,11 @@ import {
   analyzePaths,
   defaultAnalyzerRegistry,
   type AnalysisResult,
+  type AnalyzedFile,
   type AnalyzerRegistry,
+  type ImportReference,
 } from "../analyzers/index.js";
+import type { PathResolver } from "../analyzers/shared/tsconfig-paths.js";
 
 const EXTENSION_CANDIDATES = [
   "",
@@ -18,6 +21,8 @@ const EXTENSION_CANDIDATES = [
   "/index.js",
   "/index.jsx",
 ] as const;
+
+const MAX_REEXPORT_DEPTH = 16;
 
 function stripJsTsExtension(filePath: string): string {
   return filePath.replace(/\.(tsx|ts|jsx|js)$/i, "");
@@ -47,14 +52,138 @@ async function resolveExistingRelative(
   return undefined;
 }
 
+function indexAnalyzedFiles(files: readonly AnalyzedFile[]): Map<string, AnalyzedFile> {
+  const byPath = new Map<string, AnalyzedFile>();
+  for (const file of files) {
+    byPath.set(file.filePath, file);
+    const stripped = stripJsTsExtension(file.filePath);
+    if (!byPath.has(stripped)) {
+      byPath.set(stripped, file);
+    }
+  }
+  return byPath;
+}
+
+function lookupAnalyzed(
+  byPath: Map<string, AnalyzedFile>,
+  resolvedPath: string,
+): AnalyzedFile | undefined {
+  const normalized = resolvedPath.replaceAll("\\", "/");
+  return (
+    byPath.get(normalized) ??
+    byPath.get(stripJsTsExtension(normalized)) ??
+    byPath.get(`${stripJsTsExtension(normalized)}.ts`) ??
+    byPath.get(`${stripJsTsExtension(normalized)}.tsx`) ??
+    byPath.get(`${stripJsTsExtension(normalized)}.js`) ??
+    byPath.get(`${stripJsTsExtension(normalized)}.jsx`)
+  );
+}
+
 /**
- * Expand analyzable paths by following relative imports that exist on disk.
- * Ensures cycle detection can see modules outside the change set.
+ * For each direct import, follow re-export-only edges and append synthetic
+ * references so policy rules see indirect barrel dependencies.
+ */
+export function enrichIndirectReExports(
+  analysis: AnalysisResult,
+  seedPaths: readonly string[],
+): AnalysisResult {
+  const byPath = indexAnalyzedFiles(analysis.files);
+  const seedSet = new Set(seedPaths);
+  const files: AnalyzedFile[] = analysis.files.map((file) => {
+    if (!seedSet.has(file.filePath)) {
+      return file;
+    }
+
+    const extras: ImportReference[] = [];
+    const seenResolved = new Set<string>();
+
+    for (const reference of file.imports) {
+      if (reference.isTypeOnly === true) {
+        continue;
+      }
+      if (reference.resolvedPath === undefined) {
+        continue;
+      }
+      if (reference.viaReExport === true) {
+        continue;
+      }
+
+      const queue: Array<{ path: string; depth: number }> = [
+        { path: reference.resolvedPath, depth: 0 },
+      ];
+      const visited = new Set<string>();
+
+      while (queue.length > 0) {
+        const current = queue.shift();
+        if (current === undefined) {
+          break;
+        }
+        if (current.depth >= MAX_REEXPORT_DEPTH) {
+          continue;
+        }
+        if (visited.has(current.path)) {
+          continue;
+        }
+        visited.add(current.path);
+
+        const target = lookupAnalyzed(byPath, current.path);
+        if (target === undefined) {
+          continue;
+        }
+
+        for (const edge of target.imports) {
+          if (edge.isReExport !== true || edge.isTypeOnly === true) {
+            continue;
+          }
+          if (edge.resolvedPath === undefined) {
+            continue;
+          }
+          const resolved = edge.resolvedPath;
+          if (!seenResolved.has(resolved)) {
+            seenResolved.add(resolved);
+            // Skip if the importer already has this resolved path directly.
+            const alreadyDirect = file.imports.some(
+              (entry) => entry.resolvedPath === resolved && entry.viaReExport !== true,
+            );
+            if (!alreadyDirect) {
+              const synthetic: ImportReference = {
+                specifier: reference.specifier,
+                resolvedPath: resolved,
+                location: { ...reference.location },
+                viaReExport: true,
+              };
+              if (reference.isDynamic === true) {
+                synthetic.isDynamic = true;
+              }
+              extras.push(synthetic);
+            }
+          }
+          queue.push({ path: resolved, depth: current.depth + 1 });
+        }
+      }
+    }
+
+    if (extras.length === 0) {
+      return file;
+    }
+    return {
+      ...file,
+      imports: [...file.imports, ...extras],
+    };
+  });
+
+  return { files };
+}
+
+/**
+ * Expand analyzable paths by following relative/aliased imports that exist on disk.
+ * Ensures cycle detection and re-export enrichment can see modules outside the change set.
  */
 export async function analyzeWithImportClosure(options: {
   repositoryRoot: string;
   seedPaths: string[];
   registry?: AnalyzerRegistry;
+  pathResolver?: PathResolver;
   /** Safety bound on total files analyzed. */
   maxFiles?: number;
 }): Promise<AnalysisResult> {
@@ -80,14 +209,19 @@ export async function analyzeWithImportClosure(options: {
       analyzed.add(filePath);
     }
 
-    const result = await analyzePaths(registry, {
+    const analyzeRequest = {
       repositoryRoot: options.repositoryRoot,
       filePaths: limited,
-    });
+      ...(options.pathResolver !== undefined ? { pathResolver: options.pathResolver } : {}),
+    };
+    const result = await analyzePaths(registry, analyzeRequest);
     allFiles.push(...result.files);
 
     for (const file of result.files) {
       for (const reference of file.imports) {
+        if (reference.isTypeOnly === true) {
+          continue;
+        }
         if (reference.resolvedPath === undefined) {
           continue;
         }
@@ -111,5 +245,6 @@ export async function analyzeWithImportClosure(options: {
   }
 
   allFiles.sort((a, b) => a.filePath.localeCompare(b.filePath));
-  return { files: allFiles };
+  const analysis = { files: allFiles };
+  return enrichIndirectReExports(analysis, options.seedPaths);
 }

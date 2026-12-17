@@ -12,6 +12,10 @@ Axiomlet’s **policy engine is language-agnostic**. Language-specific work live
 Supported today for **import extraction** and **architecture / forbidden-import** rules that depend on imports:
 
 - Relative and package imports as written in source
+- TypeScript/JavaScript path aliases from nearest (or configured) `tsconfig.json` / `jsconfig.json` `compilerOptions.paths`
+- Re-exports (`export … from`) including indirect dependencies through barrel files
+- Literal dynamic loads: `import("…")` and `require("…")` (non-literal specifiers are ignored)
+- Type-only imports (`import type`, `export type`, and all-inline `type` bindings), marked so rules can ignore them by default
 - Source locations (line/column) for import statements
 - Diagnostics when a file cannot be parsed (reported; not treated as “clean”)
 

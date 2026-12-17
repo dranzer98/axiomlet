@@ -49,6 +49,12 @@ describe("TypeScriptAnalyzer", () => {
     const packageImport = sample?.imports.find((entry) => entry.specifier === "node:fs");
     expect(packageImport?.resolvedPath).toBeUndefined();
 
+    const reexport = sample?.imports.find((entry) => entry.specifier === "./helper.js");
+    expect(reexport?.isReExport).toBe(true);
+
+    const dynamic = sample?.imports.find((entry) => entry.specifier === "./lazy.js");
+    expect(dynamic?.isDynamic).toBe(true);
+
     const component = result.files.find((f) => f.filePath === "typescript/component.tsx");
     expect(component?.imports.map((entry) => entry.specifier)).toEqual(["react", "./button.js"]);
   });

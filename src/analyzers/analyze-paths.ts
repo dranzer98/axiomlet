@@ -32,10 +32,14 @@ export async function analyzePaths(
     if (analyzer === undefined || filePaths === undefined) {
       continue;
     }
-    const result = await analyzer.analyze({
+    const analyzeRequest: AnalyzeRequest = {
       repositoryRoot: request.repositoryRoot,
       filePaths,
-    });
+    };
+    if (request.pathResolver !== undefined) {
+      analyzeRequest.pathResolver = request.pathResolver;
+    }
+    const result = await analyzer.analyze(analyzeRequest);
     files.push(...result.files);
   }
 

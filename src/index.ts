@@ -23,6 +23,7 @@ export {
   summarizeFindings,
   hasErrorFindings,
   analyzeWithImportClosure,
+  enrichIndirectReExports,
 } from "./core/index.js";
 
 export type {
@@ -45,7 +46,10 @@ export {
   typescriptAnalyzer,
   JavaScriptAnalyzer,
   javascriptAnalyzer,
+  PathResolver,
+  explicitTsconfigFromLanguages,
 } from "./analyzers/index.js";
+export type { PathMapping, PathResolverOptions } from "./analyzers/index.js";
 
 export type {
   RuleConfig,

@@ -11,6 +11,11 @@ export interface ArchitectureLayer {
 
 export interface ArchitectureBoundariesOptions {
   layers: ArchitectureLayer[];
+  /**
+   * When true (default), skip `import type` / type-only bindings.
+   * Set false to enforce layer edges on type-only imports too.
+   */
+  ignoreTypeOnly: boolean;
 }
 
 function layerForPath(layers: readonly ArchitectureLayer[], filePath: string): string | undefined {
@@ -23,6 +28,12 @@ function layerForPath(layers: readonly ArchitectureLayer[], filePath: string): s
   return undefined;
 }
 
+function assertBoolean(value: unknown, ruleId: string, field: string): asserts value is boolean {
+  if (typeof value !== "boolean") {
+    throw new Error(`Rule "${ruleId}" options.${field} must be a boolean.`);
+  }
+}
+
 export const architectureBoundariesRule: Rule = {
   id: "architecture-boundaries",
   description: "Define allowed dependency directions between repository layers.",
@@ -31,8 +42,10 @@ export const architectureBoundariesRule: Rule = {
   validateOptions(options: unknown): ArchitectureBoundariesOptions {
     const raw = assertPlainObject(options, this.id);
     for (const key of Object.keys(raw)) {
-      if (key !== "layers") {
-        throw new Error(`Rule "${this.id}" has unknown option "${key}". Allowed options: layers.`);
+      if (key !== "layers" && key !== "ignoreTypeOnly") {
+        throw new Error(
+          `Rule "${this.id}" has unknown option "${key}". Allowed options: layers, ignoreTypeOnly.`,
+        );
       }
     }
     if (!("layers" in raw)) {
@@ -41,6 +54,12 @@ export const architectureBoundariesRule: Rule = {
     const layersRaw = raw["layers"];
     if (!Array.isArray(layersRaw) || layersRaw.length === 0) {
       throw new Error(`Rule "${this.id}" options.layers must be a non-empty array.`);
+    }
+
+    let ignoreTypeOnly = true;
+    if ("ignoreTypeOnly" in raw) {
+      assertBoolean(raw["ignoreTypeOnly"], this.id, "ignoreTypeOnly");
+      ignoreTypeOnly = raw["ignoreTypeOnly"];
     }
 
     const layers: ArchitectureLayer[] = [];
@@ -84,7 +103,7 @@ export const architectureBoundariesRule: Rule = {
       }
     }
 
-    return { layers };
+    return { layers, ignoreTypeOnly };
   },
 
   evaluate(context: RuleContext): Finding[] {
@@ -109,6 +128,9 @@ export const architectureBoundariesRule: Rule = {
       const allowed = new Set(layer.mayImport);
 
       for (const reference of file.imports) {
+        if (options.ignoreTypeOnly && reference.isTypeOnly === true) {
+          continue;
+        }
         if (reference.resolvedPath === undefined) {
           continue;
         }
@@ -119,11 +141,15 @@ export const architectureBoundariesRule: Rule = {
         if (allowed.has(targetLayer)) {
           continue;
         }
+        const via =
+          reference.viaReExport === true
+            ? ` via re-export of "${reference.specifier}"`
+            : ` (via "${reference.specifier}")`;
         const finding: Finding = {
           ruleId: this.id,
           severity: context.severity,
           filePath: file.filePath,
-          message: `Layer "${sourceLayer}" must not import layer "${targetLayer}" (via "${reference.specifier}").`,
+          message: `Layer "${sourceLayer}" must not import layer "${targetLayer}"${via}.`,
           suggestion: `Allow "${targetLayer}" in architecture-boundaries layer "${sourceLayer}".mayImport, or remove the dependency.`,
         };
         if (reference.location.line !== undefined || reference.location.column !== undefined) {
