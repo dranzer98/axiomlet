@@ -1,15 +1,33 @@
 /**
- * Configuration types (loading/validation in Milestone 2).
+ * Configuration types for `.axiomlet.yml`.
  */
 
 import type { Severity } from "../core/types.js";
 
 export interface RuleConfig {
+  /** When omitted, rules supply defaultSeverity at evaluation time (M4). */
   severity?: Severity;
   options?: unknown;
 }
 
+/**
+ * Normalized Axiomlet configuration (version 1).
+ */
 export interface AxiomletConfig {
-  version: number;
+  version: 1;
   rules: Record<string, RuleConfig>;
+  /** Optional glob patterns limiting which changed paths are considered. */
+  include: string[];
+  /** Optional glob patterns excluding changed paths. */
+  exclude: string[];
+  /** Language-specific settings; opaque until analyzers consume them (M3+). */
+  languages: Record<string, unknown>;
+}
+
+export interface LoadConfigResult {
+  /** Absolute path to the loaded config file. */
+  configPath: string;
+  /** Absolute repository / project root used for discovery. */
+  rootDir: string;
+  config: AxiomletConfig;
 }

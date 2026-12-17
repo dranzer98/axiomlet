@@ -1,0 +1,129 @@
+import { ConfigError } from "./errors.js";
+import { SUPPORTED_CONFIG_VERSION } from "./defaults.js";
+import type { Severity } from "../core/types.js";
+
+const SEVERITIES = new Set<Severity>(["error", "warning", "info"]);
+
+const ALLOWED_TOP_LEVEL = new Set(["version", "rules", "include", "exclude", "languages"]);
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function assertStringArray(
+  value: unknown,
+  field: string,
+  configPath: string | undefined,
+): asserts value is string[] {
+  if (!Array.isArray(value)) {
+    throw new ConfigError(`"${field}" must be an array of strings.`, configPath);
+  }
+  for (let i = 0; i < value.length; i += 1) {
+    if (typeof value[i] !== "string") {
+      throw new ConfigError(`"${field}[${i}]" must be a string.`, configPath);
+    }
+  }
+}
+
+/**
+ * Validate raw YAML/JSON document shape for Axiomlet config version 1.
+ * Returns the raw object unchanged (normalization is separate).
+ */
+export function validateRawConfig(raw: unknown, configPath?: string): Record<string, unknown> {
+  if (raw === null || raw === undefined) {
+    throw new ConfigError(
+      "Configuration is empty. Expected a YAML mapping with version and rules.",
+      configPath,
+    );
+  }
+
+  if (!isPlainObject(raw)) {
+    throw new ConfigError(
+      "Configuration must be a YAML mapping (object) at the top level.",
+      configPath,
+    );
+  }
+
+  for (const key of Object.keys(raw)) {
+    if (!ALLOWED_TOP_LEVEL.has(key)) {
+      throw new ConfigError(
+        `Unknown top-level key "${key}". Allowed keys: version, rules, include, exclude, languages.`,
+        configPath,
+      );
+    }
+  }
+
+  if (!("version" in raw)) {
+    throw new ConfigError('Missing required field "version". Set `version: 1`.', configPath);
+  }
+
+  if (raw["version"] !== SUPPORTED_CONFIG_VERSION) {
+    throw new ConfigError(
+      `Unsupported config version ${JSON.stringify(raw["version"])}. Only version ${SUPPORTED_CONFIG_VERSION} is supported.`,
+      configPath,
+    );
+  }
+
+  if (!("rules" in raw)) {
+    throw new ConfigError(
+      'Missing required field "rules". Use an empty mapping (`rules: {}`) if no rules are configured yet.',
+      configPath,
+    );
+  }
+
+  const rules = raw["rules"];
+  if (!isPlainObject(rules)) {
+    throw new ConfigError(
+      '"rules" must be a mapping of rule id to rule configuration.',
+      configPath,
+    );
+  }
+
+  for (const [ruleId, ruleValue] of Object.entries(rules)) {
+    if (ruleId.trim().length === 0) {
+      throw new ConfigError("Rule ids must be non-empty strings.", configPath);
+    }
+    if (!isPlainObject(ruleValue)) {
+      throw new ConfigError(
+        `Rule "${ruleId}" must be a mapping with optional severity and options.`,
+        configPath,
+      );
+    }
+
+    for (const key of Object.keys(ruleValue)) {
+      if (key !== "severity" && key !== "options") {
+        throw new ConfigError(
+          `Rule "${ruleId}" has unknown key "${key}". Allowed keys: severity, options.`,
+          configPath,
+        );
+      }
+    }
+
+    if ("severity" in ruleValue) {
+      const severity = ruleValue["severity"];
+      if (typeof severity !== "string" || !SEVERITIES.has(severity as Severity)) {
+        throw new ConfigError(
+          `Rule "${ruleId}" has invalid severity ${JSON.stringify(severity)}. Expected one of: error, warning, info.`,
+          configPath,
+        );
+      }
+    }
+  }
+
+  if ("include" in raw) {
+    assertStringArray(raw["include"], "include", configPath);
+  }
+  if ("exclude" in raw) {
+    assertStringArray(raw["exclude"], "exclude", configPath);
+  }
+  if ("languages" in raw) {
+    if (!isPlainObject(raw["languages"])) {
+      throw new ConfigError(
+        '"languages" must be a mapping of language id to settings.',
+        configPath,
+      );
+    }
+  }
+
+  return raw;
+}

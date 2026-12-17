@@ -4,7 +4,7 @@
 
 Axiomlet is an open-source, local-first engineering policy checker. Teams define explicit engineering rules; Axiomlet enforces them consistently against code changes—without LLMs, network calls, or automatic source edits.
 
-> **Status:** Milestone 1 (foundation). The CLI entry point, core interfaces, and CI are in place. Policy evaluation, config loading, Git integration, and language analyzers are not implemented yet.
+> **Status:** Milestone 2 (configuration and Git). The CLI loads `.axiomlet.yml` and detects changed files (working tree, `--staged`, `--base`). Policy evaluation, language analyzers, and reporters are not implemented yet.
 
 ## Principles
 
@@ -18,6 +18,7 @@ Axiomlet is an open-source, local-first engineering policy checker. Teams define
 
 - Node.js 20+
 - pnpm 10+
+- Git (on `PATH`) for change detection
 
 ## Install (development)
 
@@ -29,19 +30,36 @@ pnpm axiomlet --help
 
 After build, the `axiomlet` binary is available at `dist/cli/bin.js` (also wired via `package.json` `bin`).
 
-## CLI (Milestone 1)
+## CLI
 
 | Command | Status |
 | --- | --- |
 | `axiomlet --help` | Implemented |
 | `axiomlet --version` | Implemented |
 | `axiomlet init` | Stub (Milestone 5) |
-| `axiomlet check` | Stub (Milestones 2–4) |
-| `axiomlet check --staged` | Stub (Milestone 2+) |
-| `axiomlet check --base <ref>` | Stub (Milestone 2+) |
+| `axiomlet check` | Config + Git change detection (policy evaluation: Milestone 4) |
+| `axiomlet check --staged` | Staged change detection |
+| `axiomlet check --base <ref>` | Base-ref change detection |
 | `axiomlet rules` | Stub (Milestone 4+) |
 
-Stubs exit with code `2` and print that the feature is not implemented yet. They do not invent policy findings.
+`check` loads `.axiomlet.yml`, resolves a change set, prints a short summary, then exits `2` because policy rules are not implemented yet. It does not invent policy findings.
+
+## Configuration
+
+Place `.axiomlet.yml` at the repository root:
+
+```yaml
+version: 1
+
+rules:
+  protected-paths:
+    severity: warning
+    options:
+      paths:
+        - "src/generated/**"
+```
+
+See [CURSOR_PLAN.md](./CURSOR_PLAN.md) §8 for the full example schema. Rule evaluation arrives in Milestone 4.
 
 ## Scripts
 
