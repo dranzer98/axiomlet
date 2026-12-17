@@ -47,11 +47,7 @@ export async function analyzeSourceFile(options: AnalyzeSourceOptions): Promise<
     return {
       filePath: options.filePath,
       languageId: options.languageId,
-      imports: extractImportsFromSourceFile(
-        sourceFile,
-        options.filePath,
-        options.pathResolver,
-      ),
+      imports: extractImportsFromSourceFile(sourceFile, options.filePath, options.pathResolver),
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

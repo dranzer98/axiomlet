@@ -212,9 +212,7 @@ export async function analyzeWithImportClosure(options: {
     const analyzeRequest = {
       repositoryRoot: options.repositoryRoot,
       filePaths: limited,
-      ...(options.pathResolver !== undefined
-        ? { pathResolver: options.pathResolver }
-        : {}),
+      ...(options.pathResolver !== undefined ? { pathResolver: options.pathResolver } : {}),
     };
     const result = await analyzePaths(registry, analyzeRequest);
     allFiles.push(...result.files);

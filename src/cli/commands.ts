@@ -6,10 +6,7 @@ import {
   loadConfig,
   type AxiomletConfig,
 } from "../config/index.js";
-import {
-  explicitTsconfigFromLanguages,
-  PathResolver,
-} from "../analyzers/shared/tsconfig-paths.js";
+import { explicitTsconfigFromLanguages, PathResolver } from "../analyzers/shared/tsconfig-paths.js";
 import {
   analyzeWithImportClosure,
   defaultPolicyEngine,

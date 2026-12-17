@@ -75,10 +75,7 @@ export class PathResolver {
       if (!specifier.startsWith(pattern.prefix) || !specifier.endsWith(pattern.suffix)) {
         continue;
       }
-      const star = specifier.slice(
-        pattern.prefix.length,
-        specifier.length - pattern.suffix.length,
-      );
+      const star = specifier.slice(pattern.prefix.length, specifier.length - pattern.suffix.length);
       // Patterns require the `*` to match something unless prefix+suffix cover all.
       if (
         pattern.prefix.length + pattern.suffix.length > 0 &&
@@ -107,9 +104,7 @@ export class PathResolver {
 
   private mappingForFile(filePath: string): PathMapping | null {
     if (this.explicitTsconfig !== undefined) {
-      return this.loadMapping(
-        path.resolve(this.repositoryRoot, this.explicitTsconfig),
-      );
+      return this.loadMapping(path.resolve(this.repositoryRoot, this.explicitTsconfig));
     }
 
     const absoluteFile = path.resolve(this.repositoryRoot, filePath);
@@ -252,10 +247,7 @@ function parsePathPattern(key: string): { prefix: string; suffix: string } | und
   };
 }
 
-function resolveBaseUrl(
-  options: ts.CompilerOptions,
-  configDir: string,
-): string {
+function resolveBaseUrl(options: ts.CompilerOptions, configDir: string): string {
   if (typeof options.baseUrl === "string" && options.baseUrl.length > 0) {
     return path.resolve(configDir, options.baseUrl);
   }

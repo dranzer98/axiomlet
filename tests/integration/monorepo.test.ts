@@ -27,9 +27,7 @@ describe("monorepo nested configs", () => {
     expect(main?.imports.find((entry) => entry.specifier === "@lib/core")?.resolvedPath).toBe(
       "packages/lib/src/index.ts",
     );
-    expect(analysis.files.some((file) => file.filePath === "packages/lib/src/index.ts")).toBe(
-      true,
-    );
+    expect(analysis.files.some((file) => file.filePath === "packages/lib/src/index.ts")).toBe(true);
   });
 
   it("flags cross-package architecture violations via aliases in check", async () => {

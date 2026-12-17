@@ -2,10 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { analyzeWithImportClosure, enrichIndirectReExports } from "../../src/core/index.js";
-import {
-  architectureBoundariesRule,
-  noForbiddenImportsRule,
-} from "../../src/rules/index.js";
+import { architectureBoundariesRule, noForbiddenImportsRule } from "../../src/rules/index.js";
 import type { Finding, RuleContext } from "../../src/index.js";
 
 const fixturesRoot = path.join(

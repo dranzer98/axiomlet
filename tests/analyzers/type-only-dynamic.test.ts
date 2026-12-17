@@ -2,10 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { typescriptAnalyzer } from "../../src/analyzers/index.js";
-import {
-  architectureBoundariesRule,
-  noForbiddenImportsRule,
-} from "../../src/rules/index.js";
+import { architectureBoundariesRule, noForbiddenImportsRule } from "../../src/rules/index.js";
 import type { Finding, RuleContext } from "../../src/index.js";
 
 const fixturesDir = path.dirname(fileURLToPath(import.meta.url));

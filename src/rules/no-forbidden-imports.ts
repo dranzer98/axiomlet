@@ -92,9 +92,7 @@ export const noForbiddenImportsRule: Rule = {
           continue;
         }
         const via =
-          reference.viaReExport === true
-            ? ` (via re-export from "${reference.specifier}")`
-            : "";
+          reference.viaReExport === true ? ` (via re-export from "${reference.specifier}")` : "";
         const finding: Finding = {
           ruleId: this.id,
           severity: context.severity,

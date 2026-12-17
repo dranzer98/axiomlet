@@ -4,11 +4,7 @@ import { describe, expect, it } from "vitest";
 import { PathResolver, typescriptAnalyzer } from "../../src/analyzers/index.js";
 import { analyzeWithImportClosure } from "../../src/core/index.js";
 
-const aliasesRoot = path.join(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "fixtures",
-  "aliases",
-);
+const aliasesRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "aliases");
 
 const monorepoRoot = path.join(
   path.dirname(fileURLToPath(import.meta.url)),

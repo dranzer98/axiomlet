@@ -28,9 +28,7 @@ export class TypeScriptAnalyzer implements LanguageAnalyzer {
         repositoryRoot: request.repositoryRoot,
         filePath,
         languageId: this.id,
-        ...(request.pathResolver !== undefined
-          ? { pathResolver: request.pathResolver }
-          : {}),
+        ...(request.pathResolver !== undefined ? { pathResolver: request.pathResolver } : {}),
       };
       files.push(await analyzeSourceFile(analyzeOptions));
     }
