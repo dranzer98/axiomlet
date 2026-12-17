@@ -149,6 +149,13 @@ Full schema and rule options: [docs/configuration.md](./docs/configuration.md), 
 
 Exit codes for `check`: `0` no error findings, `1` error-severity violations, `2` config/usage/execution error. Details: [docs/cli.md](./docs/cli.md).
 
+## CI and hooks
+
+- GitHub Action: [`action/`](./action/) (pin `uses: dranzer98/axiomlet/action@v0.1.0` and `version: "0.1.0"`)
+- Example workflow: [`examples/github-workflows/policy.yml`](./examples/github-workflows/policy.yml)
+- GitLab CI template: [`integrations/gitlab/axiomlet.gitlab-ci.yml`](./integrations/gitlab/axiomlet.gitlab-ci.yml)
+- Hooks: [docs/hooks.md](./docs/hooks.md)
+
 ## Documentation
 
 | Doc | Topic |
@@ -161,7 +168,8 @@ Exit codes for `check`: `0` no error findings, `1` error-severity violations, `2
 | [docs/reporting.md](./docs/reporting.md) | Human, JSON, and SARIF formats |
 | [docs/adoption.md](./docs/adoption.md) | Suppressions and baselines |
 | [docs/monorepo.md](./docs/monorepo.md) | Nested package configs |
-| [docs/ci.md](./docs/ci.md) | GitHub Actions integration |
+| [docs/ci.md](./docs/ci.md) | GitHub Action, GitLab CI, Marketplace notes |
+| [docs/hooks.md](./docs/hooks.md) | pre-commit, Git hooks, husky |
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | Development and PRs |
 
 ## Development scripts

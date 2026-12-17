@@ -1,0 +1,52 @@
+# Example consumer workflow for Axiomlet.
+# Copy into your repository as .github/workflows/policy.yml and adjust pins.
+
+name: Policy
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+jobs:
+  axiomlet:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run Axiomlet
+        id: axiomlet
+        uses: dranzer98/axiomlet/action@v0.1.0
+        with:
+          version: "0.1.0"
+          base: origin/${{ github.event.pull_request.base.ref || github.event.repository.default_branch }}
+          sarif-file: axiomlet.sarif
+          fail-on-findings: "false"
+
+      - name: Upload SARIF
+        if: hashFiles('axiomlet.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: axiomlet.sarif
+
+      - name: Fail on policy violations
+        if: steps.axiomlet.outputs.exit-code == '1'
+        run: |
+          echo "Axiomlet reported error-severity findings."
+          exit 1
+
+      - name: Fail on Axiomlet errors
+        if: steps.axiomlet.outputs.exit-code == '2'
+        run: |
+          echo "Axiomlet failed with a configuration or execution error."
+          exit 2
