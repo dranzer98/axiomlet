@@ -38,7 +38,12 @@ describe("runCli", () => {
     expect(result.stdout).toMatch(/protected-paths/);
     expect(result.stdout).toMatch(/required-tests/);
     expect(result.stdout).toMatch(/file-scope/);
-    expect(result.stdout).not.toMatch(/require-tests-for-changes|no-circular-dependencies/);
+    expect(result.stdout).toMatch(/dependency-allowlist/);
+    expect(result.stdout).toMatch(/no-circular-dependencies/);
+    expect(result.stdout).toMatch(/required-files/);
+    expect(result.stdout).toMatch(/ownership/);
+    expect(result.stdout).toMatch(/naming-conventions/);
+    expect(result.stdout).not.toMatch(/require-tests-for-changes/);
   });
 
   it("scaffolds .axiomlet.yml with init", async () => {

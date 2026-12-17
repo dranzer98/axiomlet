@@ -13,7 +13,7 @@ Axiomlet's **policy engine is language-agnostic**. Language-specific work lives 
 | Java | `.java` | Java analyzer (`import` / `import static`) |
 | C# | `.cs` | C# analyzer (`using` / `using static`) |
 
-Supported today for **import extraction** and import-aware rules (`architecture-boundaries`, `no-forbidden-imports`, and later allowlist / circular-dependency rules) that depend on imports:
+Supported today for **import extraction** and import-aware rules (`architecture-boundaries`, `no-forbidden-imports`, `dependency-allowlist`, `no-circular-dependencies`) that depend on imports:
 
 ### TypeScript / JavaScript
 
@@ -46,7 +46,7 @@ Supported today for **import extraction** and import-aware rules (`architecture-
 - `using` and `using static` namespace/type directives
 - Type-like usings (final segment capitalized) map to `.cs` paths under common source roots
 
-Filesystem / Git rules (`protected-paths`, `required-tests`, `file-scope`) apply to **any** changed path, regardless of language.
+Filesystem / Git rules (`protected-paths`, `required-tests`, `required-files`, `file-scope`, `ownership`, `naming-conventions`) apply to **any** changed path, regardless of language.
 
 ## Not yet supported
 

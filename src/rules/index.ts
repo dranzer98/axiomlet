@@ -11,6 +11,11 @@ export {
   protectedPathsRule,
   requiredTestsRule,
   fileScopeRule,
+  dependencyAllowlistRule,
+  noCircularDependenciesRule,
+  requiredFilesRule,
+  ownershipRule,
+  namingConventionsRule,
 } from "./registry.js";
 export type { NoForbiddenImportsOptions } from "./no-forbidden-imports.js";
 export type {
@@ -20,3 +25,12 @@ export type {
 export type { ProtectedPathsOptions } from "./protected-paths.js";
 export type { RequiredTestsOptions, TestMapping } from "./required-tests.js";
 export type { FileScopeOptions } from "./file-scope.js";
+export type { DependencyAllowlistOptions } from "./dependency-allowlist.js";
+export type { NoCircularDependenciesOptions } from "./no-circular-dependencies.js";
+export type { RequiredFilesOptions, FileRequirement } from "./required-files.js";
+export type { OwnershipOptions, OwnershipEntry } from "./ownership.js";
+export type {
+  NamingConventionsOptions,
+  NamingConventionRule,
+  NamingStyle,
+} from "./naming-conventions.js";

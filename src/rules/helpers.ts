@@ -27,4 +27,14 @@ export function assertStringArray(
   }
 }
 
+export function assertBoolean(
+  value: unknown,
+  ruleId: string,
+  field: string,
+): asserts value is boolean {
+  if (typeof value !== "boolean") {
+    throw new Error(`Rule "${ruleId}" options.${field} must be a boolean.`);
+  }
+}
+
 export { isPlainObject };

@@ -165,3 +165,158 @@ file-scope:
     deny:
       - "src/generated/**"
 ```
+
+---
+
+## `dependency-allowlist`
+
+**Default severity:** `error`
+
+Require every import on matching changed files to match at least one allowed pattern (the inverse of `no-forbidden-imports`).
+
+### Options
+
+| Key | Type | Required | Description |
+| --- | --- | --- | --- |
+| `allowed` | `string[]` | yes | Non-empty glob patterns matched against import specifiers and resolved paths |
+| `paths` | `string[]` | no | When non-empty, only files matching these globs are checked |
+| `ignoreTypeOnly` | `boolean` | no | When `true` (default), skip type-only imports |
+
+Literal patterns also match subpaths the same way as `no-forbidden-imports`.
+
+### Example
+
+```yaml
+dependency-allowlist:
+  severity: error
+  options:
+    paths:
+      - "src/domain/**"
+    allowed:
+      - "./**"
+      - "@app/domain/**"
+```
+
+---
+
+## `no-circular-dependencies`
+
+**Default severity:** `error`
+
+Detect cycles among resolved local imports in the analysis graph. Only cycles that touch at least one changed file are reported.
+
+### Options
+
+| Key | Type | Required | Description |
+| --- | --- | --- | --- |
+| `ignoreTypeOnly` | `boolean` | no | When `true` (default), skip type-only import edges |
+
+### Example
+
+```yaml
+no-circular-dependencies:
+  severity: error
+  options:
+    ignoreTypeOnly: true
+```
+
+---
+
+## `required-files`
+
+**Default severity:** `error`
+
+When a changed path matches a `when` glob, require companion files to exist. Literal `require` entries are used as-is; patterns with `*` / `**` are mapped with the same wildcard substitution as `required-tests`.
+
+### Options
+
+| Key | Type | Required | Description |
+| --- | --- | --- | --- |
+| `requirements` | `array` | yes | Non-empty list of `{ when, require }` entries |
+
+### Example
+
+```yaml
+required-files:
+  severity: error
+  options:
+    requirements:
+      - when: "packages/*/src/**"
+        require:
+          - "packages/*/README.md"
+      - when: "src/**/*.ts"
+        require:
+          - "docs/API.md"
+```
+
+---
+
+## `ownership`
+
+**Default severity:** `error`
+
+CODEOWNERS-style path coverage for local checks. When `requireCoverage` is true (default), every in-scope changed path must match at least one ownership entry.
+
+### Options
+
+| Key | Type | Required | Description |
+| --- | --- | --- | --- |
+| `entries` | `array` | yes | Non-empty list of `{ paths, owners }` |
+| `include` | `string[]` | no | When non-empty, only these changed paths are checked for coverage |
+| `requireCoverage` | `boolean` | no | Default `true`. Set `false` to disable findings while keeping entries configured |
+
+### Example
+
+```yaml
+ownership:
+  severity: error
+  options:
+    include:
+      - "src/**"
+    entries:
+      - paths:
+          - "src/billing/**"
+        owners:
+          - "@billing"
+      - paths:
+          - "src/**"
+        owners:
+          - "@platform"
+```
+
+---
+
+## `naming-conventions`
+
+**Default severity:** `error`
+
+Enforce basename naming for changed files. Each rule uses either a `style` (applied to the basename without extension) or a `regex` (applied to the full basename including extension).
+
+### Options
+
+| Key | Type | Required | Description |
+| --- | --- | --- | --- |
+| `rules` | `array` | yes | Non-empty list of naming rules |
+
+Each rule:
+
+| Key | Type | Required | Description |
+| --- | --- | --- | --- |
+| `paths` | `string[]` | yes | Globs for files this rule applies to |
+| `style` | `string` | one of style/regex | `kebab-case`, `snake_case`, `camelCase`, or `PascalCase` |
+| `regex` | `string` | one of style/regex | JavaScript RegExp source matched against the full basename |
+
+### Example
+
+```yaml
+naming-conventions:
+  severity: error
+  options:
+    rules:
+      - paths:
+          - "src/components/**/*.tsx"
+        style: PascalCase
+      - paths:
+          - "scripts/**/*.py"
+        regex: "^[a-z][a-z0-9_]*\\.py$"
+```
