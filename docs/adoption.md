@@ -31,6 +31,7 @@ suppressions:
     reason: Legacy vendor SDK until the Q3 migration lands
     paths:
       - "src/legacy/**"
+    expires: "2026-09-30"
 ```
 
 | Field | Required | Description |
@@ -38,8 +39,9 @@ suppressions:
 | `rule` | yes | Builtin rule id |
 | `reason` | yes | Non-empty explanation (required; empty reasons are rejected) |
 | `paths` | no | Glob list; when omitted or empty, all paths for that rule are suppressed |
+| `expires` | no | Inclusive end date (`YYYY-MM-DD`, UTC calendar day). After that day the entry no longer suppresses and matching findings fail again. |
 
-Config suppressions apply to path-only findings (no line) as well as located findings.
+Config suppressions apply to path-only findings (no line) as well as located findings. Expired entries are ignored at filter time (they do not need to be deleted from config to fail again).
 
 ## Inline suppressions
 

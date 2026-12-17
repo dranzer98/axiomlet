@@ -253,6 +253,122 @@ required-files:
 
 ---
 
+## `required-migrations`
+
+**Default severity:** `error`
+
+Migration companion enforcement. Like `required-files`, companions must exist on disk. Additionally, when the triggering path is **added** or **renamed**, each resolved companion must also appear in the same change set (so new up migrations cannot land without their down/docs companions).
+
+### Options
+
+| Key | Type | Required | Description |
+| --- | --- | --- | --- |
+| `mappings` | `array` | yes | Non-empty list of `{ when, require }` entries |
+
+### Example
+
+```yaml
+required-migrations:
+  severity: error
+  options:
+    mappings:
+      - when: "db/migrations/*.up.sql"
+        require:
+          - "db/migrations/*.down.sql"
+          - "docs/migrations/*.md"
+```
+
+---
+
+## `changelog-required`
+
+**Default severity:** `error`
+
+When matching paths change, require that a configured changelog file is **included in the change set** (added, modified, or renamed). Existence alone is not enough.
+
+### Options
+
+| Key | Type | Required | Description |
+| --- | --- | --- | --- |
+| `paths` | `string[]` | no | Changelog paths (default `["CHANGELOG.md"]`) |
+| `when` | `string[]` | no | Trigger globs (default `["**"]`) |
+| `ignore` | `string[]` | no | Changed paths that do not trigger the requirement |
+
+### Example
+
+```yaml
+changelog-required:
+  severity: error
+  options:
+    paths:
+      - CHANGELOG.md
+    when:
+      - "src/**"
+      - "packages/**"
+    ignore:
+      - "**/*.md"
+```
+
+---
+
+## `documentation-required`
+
+**Default severity:** `error`
+
+When changed paths match a requirement's `when` globs, require that at least one path matching that requirement's `docs` globs is also in the change set.
+
+### Options
+
+| Key | Type | Required | Description |
+| --- | --- | --- | --- |
+| `requirements` | `array` | yes | Non-empty list of `{ when, docs }` entries (`when` and `docs` are glob arrays) |
+
+### Example
+
+```yaml
+documentation-required:
+  severity: error
+  options:
+    requirements:
+      - when:
+          - "src/api/**"
+        docs:
+          - "docs/api/**"
+```
+
+---
+
+## `commit-message`
+
+**Default severity:** `error`
+
+Enforce commit **subject** policies for commits in the change-set range (`baseRef...HEAD`). Subjects are loaded with read-only `git log`. Without `--base` (default working tree or `--staged`), the rule produces no findings.
+
+Findings use the synthetic path `.git/commit-message` so reporters and config suppressions still apply.
+
+### Options
+
+| Key | Type | Required | Description |
+| --- | --- | --- | --- |
+| `subjectPattern` | `string` | yes | RegExp source; every subject must match |
+| `maxSubjectLength` | `number` | no | Positive integer max subject length |
+| `forbidPrefixes` | `string[]` | no | Case-sensitive forbidden subject prefixes |
+
+### Example
+
+```yaml
+commit-message:
+  severity: error
+  options:
+    subjectPattern: "^(feat|fix|docs|chore)(\\(.+\\))?: .+"
+    maxSubjectLength: 72
+    forbidPrefixes:
+      - WIP
+      - fixup!
+```
+
+---
+
 ## `ownership`
 
 **Default severity:** `error`

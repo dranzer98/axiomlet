@@ -13,7 +13,14 @@ export class GitError extends Error {
 }
 
 /** Git subcommands that only read repository state. */
-const READ_ONLY_SUBCOMMANDS = new Set(["rev-parse", "diff", "ls-files", "status", "show-ref"]);
+const READ_ONLY_SUBCOMMANDS = new Set([
+  "rev-parse",
+  "diff",
+  "ls-files",
+  "status",
+  "show-ref",
+  "log",
+]);
 
 export interface RunGitOptions {
   cwd: string;

@@ -66,6 +66,11 @@ export interface RuleContext {
   severity: Severity;
   /** Normalized language analysis available to import-aware rules. */
   analysis: AnalysisResult;
+  /**
+   * Commit subjects for the change-set range (`baseRef...HEAD`), oldest first.
+   * Omitted or empty when there is no base ref or the range has no commits.
+   */
+  commitSubjects?: readonly string[];
 }
 
 export interface Rule {
@@ -97,6 +102,8 @@ export interface PolicyEngineCheckInput {
     severity: Severity;
   }>;
   analysis: AnalysisResult;
+  /** Optional commit subjects for rules that inspect the change-set commit range. */
+  commitSubjects?: readonly string[];
 }
 
 /**

@@ -105,9 +105,13 @@ Exit code `1` means error-severity violations (safe for CI). A worked multi-rule
 | `protected-paths` | Flag changes under protected globs |
 | `required-tests` | Require mapped tests when sources change |
 | `required-files` | Require companion files when paths change |
+| `required-migrations` | Require migration companions (exist + change-set coupling) |
 | `file-scope` | Restrict which paths may change (`allow` / `deny`) |
 | `ownership` | Require ownership coverage for changed paths |
 | `naming-conventions` | Enforce basename styles or regexes |
+| `changelog-required` | Require changelog updates in the change set |
+| `documentation-required` | Require docs updates alongside matching sources |
+| `commit-message` | Enforce commit subject policies for `--base` ranges |
 
 Analyzers ship for **TypeScript**, **JavaScript** (including TSX/JSX), **Python**, **Go**, **Java**, and **C#**. Path-based rules apply to any changed file.
 

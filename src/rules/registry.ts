@@ -1,6 +1,9 @@
 import type { Rule } from "../core/types.js";
 import { architectureBoundariesRule } from "./architecture-boundaries.js";
+import { changelogRequiredRule } from "./changelog-required.js";
+import { commitMessageRule } from "./commit-message.js";
 import { dependencyAllowlistRule } from "./dependency-allowlist.js";
+import { documentationRequiredRule } from "./documentation-required.js";
 import { fileScopeRule } from "./file-scope.js";
 import { namingConventionsRule } from "./naming-conventions.js";
 import { noCircularDependenciesRule } from "./no-circular-dependencies.js";
@@ -8,6 +11,7 @@ import { noForbiddenImportsRule } from "./no-forbidden-imports.js";
 import { ownershipRule } from "./ownership.js";
 import { protectedPathsRule } from "./protected-paths.js";
 import { requiredFilesRule } from "./required-files.js";
+import { requiredMigrationsRule } from "./required-migrations.js";
 import { requiredTestsRule } from "./required-tests.js";
 
 const BUILTIN_RULES: Rule[] = [
@@ -21,6 +25,10 @@ const BUILTIN_RULES: Rule[] = [
   requiredFilesRule,
   ownershipRule,
   namingConventionsRule,
+  changelogRequiredRule,
+  documentationRequiredRule,
+  requiredMigrationsRule,
+  commitMessageRule,
 ].sort((a, b) => a.id.localeCompare(b.id));
 
 const BY_ID = new Map(BUILTIN_RULES.map((rule) => [rule.id, rule]));
@@ -44,4 +52,8 @@ export {
   requiredFilesRule,
   ownershipRule,
   namingConventionsRule,
+  changelogRequiredRule,
+  documentationRequiredRule,
+  requiredMigrationsRule,
+  commitMessageRule,
 };

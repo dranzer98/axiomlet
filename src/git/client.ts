@@ -1,7 +1,7 @@
 import type { ChangeSet } from "../core/types.js";
 import { GitError, runGit } from "./exec.js";
 import { mergeChangedFiles, parseNameStatusZ, parseNulPathsAsAdded } from "./parse-name-status.js";
-import type { GitChangeOptions, GitClient } from "./types.js";
+import type { GitChangeOptions, GitClient, GitCommitSubjectOptions } from "./types.js";
 
 /**
  * Resolve the Git toplevel directory for a working directory.
@@ -80,6 +80,23 @@ export class SystemGitClient implements GitClient {
     return {
       files: mergeChangedFiles(tracked, untracked),
     };
+  }
+
+  async getCommitSubjects(options: GitCommitSubjectOptions): Promise<string[]> {
+    const repositoryRoot = await getRepositoryRoot(options.repositoryRoot);
+    await ensureRefExists(repositoryRoot, options.baseRef);
+    const stdout = await runGit({
+      cwd: repositoryRoot,
+      args: ["log", "--format=%s", "--reverse", `${options.baseRef}...HEAD`],
+      allowEmpty: true,
+    });
+    if (stdout.length === 0) {
+      return [];
+    }
+    return stdout
+      .split("\n")
+      .map((line) => line.replace(/\r$/, ""))
+      .filter((line) => line.length > 0);
   }
 }
 

@@ -1,5 +1,5 @@
 /**
- * Git integration contracts (implementation in Milestone 2).
+ * Git integration contracts.
  */
 
 import type { ChangeSet } from "../core/types.js";
@@ -12,6 +12,17 @@ export interface GitChangeOptions {
   staged?: boolean;
 }
 
+export interface GitCommitSubjectOptions {
+  repositoryRoot: string;
+  /** Inclusive range start; subjects are collected for `baseRef...HEAD`. */
+  baseRef: string;
+}
+
 export interface GitClient {
   getChangedFiles(options: GitChangeOptions): Promise<ChangeSet>;
+  /**
+   * Read commit subjects for `baseRef...HEAD` (oldest first).
+   * Empty when the range has no commits.
+   */
+  getCommitSubjects(options: GitCommitSubjectOptions): Promise<string[]>;
 }

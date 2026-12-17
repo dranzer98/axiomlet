@@ -6,7 +6,10 @@ describe("listBuiltinRules", () => {
     const rules = listBuiltinRules();
     expect(rules.map((rule) => rule.id)).toEqual([
       "architecture-boundaries",
+      "changelog-required",
+      "commit-message",
       "dependency-allowlist",
+      "documentation-required",
       "file-scope",
       "naming-conventions",
       "no-circular-dependencies",
@@ -14,6 +17,7 @@ describe("listBuiltinRules", () => {
       "ownership",
       "protected-paths",
       "required-files",
+      "required-migrations",
       "required-tests",
     ]);
   });

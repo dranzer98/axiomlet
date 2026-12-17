@@ -25,6 +25,7 @@ export interface AxiomletConfig {
   languages: Record<string, unknown>;
   /**
    * Config-level suppressions / exceptions. Each entry requires a non-empty reason.
+   * Optional `expires` (`YYYY-MM-DD`) stops matching after that UTC calendar day.
    */
   suppressions: SuppressionConfig[];
   /**

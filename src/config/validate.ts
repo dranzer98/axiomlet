@@ -159,9 +159,9 @@ export function validateRawConfig(raw: unknown, configPath?: string): Record<str
         );
       }
       for (const key of Object.keys(entry)) {
-        if (key !== "rule" && key !== "reason" && key !== "paths") {
+        if (key !== "rule" && key !== "reason" && key !== "paths" && key !== "expires") {
           throw new ConfigError(
-            `"suppressions[${i}]" has unknown key "${key}". Allowed keys: rule, reason, paths.`,
+            `"suppressions[${i}]" has unknown key "${key}". Allowed keys: rule, reason, paths, expires.`,
             configPath,
           );
         }
@@ -177,6 +177,37 @@ export function validateRawConfig(raw: unknown, configPath?: string): Record<str
       }
       if ("paths" in entry) {
         assertStringArray(entry["paths"], `suppressions[${i}].paths`, configPath);
+      }
+      if ("expires" in entry) {
+        const expires = entry["expires"];
+        if (typeof expires !== "string" || expires.trim().length === 0) {
+          throw new ConfigError(
+            `"suppressions[${i}].expires" must be a non-empty YYYY-MM-DD date string when set.`,
+            configPath,
+          );
+        }
+        const trimmed = expires.trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+          throw new ConfigError(
+            `"suppressions[${i}].expires" must use YYYY-MM-DD format.`,
+            configPath,
+          );
+        }
+        const [yearText, monthText, dayText] = trimmed.split("-");
+        const year = Number(yearText);
+        const month = Number(monthText);
+        const day = Number(dayText);
+        const probe = new Date(Date.UTC(year, month - 1, day));
+        if (
+          probe.getUTCFullYear() !== year ||
+          probe.getUTCMonth() !== month - 1 ||
+          probe.getUTCDate() !== day
+        ) {
+          throw new ConfigError(
+            `"suppressions[${i}].expires" is not a valid calendar date.`,
+            configPath,
+          );
+        }
       }
     }
   }

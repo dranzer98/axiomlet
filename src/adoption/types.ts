@@ -13,6 +13,11 @@ export interface SuppressionConfig {
    * applies to all paths for the rule.
    */
   paths: string[];
+  /**
+   * Optional inclusive end date (`YYYY-MM-DD`, UTC calendar day).
+   * When set and the as-of date is after this value, the suppression no longer matches.
+   */
+  expires?: string;
 }
 
 /**
