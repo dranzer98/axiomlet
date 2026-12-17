@@ -9,22 +9,33 @@ Usage:
   axiomlet <command> [options]
 
 Commands:
-  init                 Create a starter .axiomlet.yml (not implemented yet)
+  init                 Scaffold a starter .axiomlet.yml
   check                Evaluate configured policy rules against Git changes
   rules                List builtin policy rules
   help                 Show this help message
   version              Show version
 
 Options:
-  --staged             Check staged changes only (requires check)
-  --base <ref>         Compare against a Git ref (requires check)
+  --staged             Check staged changes only (check)
+  --base <ref>         Compare against a Git ref (check)
+  --format <human|json>
+                       Output format for check (default: human)
+  --severity <level>    Minimum severity to report: error|warning|info
+                       (default: info — report all)
+  --force              Overwrite an existing .axiomlet.yml (init)
   -h, --help           Show help
   -V, --version        Show version
 
 Exit codes:
-  0  Success / no violations
-  1  Policy violations found
-  2  Configuration or execution error
+  0  Success / no error-severity findings (after severity filter)
+  1  Error-severity policy violations found
+  2  Configuration, usage, or execution error
+
+Examples:
+  axiomlet init
+  axiomlet check
+  axiomlet check --staged --format json
+  axiomlet check --base main --severity warning
 `;
 }
 

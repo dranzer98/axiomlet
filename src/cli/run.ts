@@ -43,7 +43,7 @@ export async function runCli(argv: string[], options: CommandOptions = {}): Prom
 
   switch (args.command) {
     case "init":
-      return runInit(args);
+      return runInit(args, options);
     case "check":
       return runCheck(args, options);
     case "rules":

@@ -12,14 +12,28 @@ describe("parseArgs", () => {
       flags: { staged: false, base: "main" },
     });
     expect(parseArgs(["check", "--base=origin/main"])).toMatchObject({
-      command: "check",
       flags: { base: "origin/main" },
     });
   });
 
-  it("records missing --base value and unknown flags", () => {
+  it("parses --format and --severity", () => {
+    expect(parseArgs(["check", "--format", "json"])).toMatchObject({
+      flags: { format: "json" },
+    });
+    expect(parseArgs(["check", "--format=human", "--severity=warning"])).toMatchObject({
+      flags: { format: "human", severity: "warning" },
+    });
+    expect(parseArgs(["init", "--force"])).toMatchObject({
+      command: "init",
+      flags: { force: true },
+    });
+  });
+
+  it("records missing values and unknown flags", () => {
     expect(parseArgs(["check", "--base"]).unknownFlags).toContain("--base (missing value)");
     expect(parseArgs(["check", "--wat"]).unknownFlags).toContain("--wat");
+    expect(parseArgs(["check", "--format"]).unknownFlags).toContain("--format (missing value)");
+    expect(parseArgs(["check", "--format", "xml"]).unknownFlags[0]).toMatch(/invalid value "xml"/);
   });
 
   it("parses help and version flags", () => {

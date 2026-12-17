@@ -193,6 +193,67 @@ describe("axiomlet check integration", () => {
     const result = await runCli(["check"], { cwd: root });
     expect(result.exitCode).toBe(EXIT_ERROR);
     expect(result.stderr).toMatch(/No \.axiomlet\.yml/);
+    expect(result.stderr).toMatch(/axiomlet init/);
+  });
+
+  it("emits JSON findings with --format json", async () => {
+    const { root } = await createTempRepo();
+    await writeFile(
+      path.join(root, ".axiomlet.yml"),
+      [
+        "version: 1",
+        "rules:",
+        "  no-forbidden-imports:",
+        "    severity: error",
+        "    options:",
+        "      forbidden:",
+        "        - lodash",
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+    await commitAll(root, "add config");
+    await writeRepoFile(root, "src/app.ts", 'import _ from "lodash";\nexport const x = _;\n');
+
+    const result = await runCli(["check", "--format", "json"], { cwd: root });
+    expect(result.exitCode).toBe(EXIT_VIOLATIONS);
+    const payload = JSON.parse(result.stdout) as {
+      findings: Array<{ ruleId: string; severity: string }>;
+      summary: { error: number; warning: number; info: number };
+    };
+    expect(payload.findings.some((f) => f.ruleId === "no-forbidden-imports")).toBe(true);
+    expect(payload.summary.error).toBeGreaterThanOrEqual(1);
+    expect(result.stdout).not.toMatch(/Loaded config/);
+  });
+
+  it("filters findings with --severity error", async () => {
+    const { root } = await createTempRepo();
+    await writeFile(
+      path.join(root, ".axiomlet.yml"),
+      [
+        "version: 1",
+        "rules:",
+        "  protected-paths:",
+        "    severity: warning",
+        "    options:",
+        "      paths:",
+        "        - src/generated/**",
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+    await commitAll(root, "config");
+    await writeRepoFile(root, "src/generated/out.ts", "export {};\n");
+
+    const all = await runCli(["check"], { cwd: root });
+    expect(all.exitCode).toBe(EXIT_SUCCESS);
+    expect(all.stdout).toMatch(/protected-paths/);
+    expect(all.stdout).toMatch(/warning=/);
+
+    const filtered = await runCli(["check", "--severity", "error"], { cwd: root });
+    expect(filtered.exitCode).toBe(EXIT_SUCCESS);
+    expect(filtered.stdout).toMatch(/No policy violations found/);
+    expect(filtered.stdout).not.toMatch(/protected-paths/);
   });
 
   it("fails outside a git repository", async () => {

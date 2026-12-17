@@ -74,7 +74,24 @@ export {
   mergeChangedFiles,
 } from "./git/index.js";
 
-export type { ReportInput, Reporter } from "./reporters/index.js";
+export type {
+  FindingSummary,
+  ReportFormat,
+  ReportInput,
+  ReportMeta,
+  Reporter,
+} from "./reporters/index.js";
+export {
+  REPORT_FORMATS,
+  SEVERITY_LEVELS,
+  SEVERITY_RANK,
+  filterFindingsByMinSeverity,
+  isSeverity,
+  isReportFormat,
+  getReporter,
+  terminalReporter,
+  jsonReporter,
+} from "./reporters/index.js";
 export {
   listBuiltinRules,
   getBuiltinRule,

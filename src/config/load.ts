@@ -74,7 +74,7 @@ export async function loadConfig(options: LoadConfigOptions = {}): Promise<LoadC
 
   if (rootDir === undefined) {
     throw new ConfigError(
-      `No ${filename} found. Create one at the repository root (see CURSOR_PLAN.md §8 for the schema), or run from a directory that contains it.`,
+      `No ${filename} found. Run \`axiomlet init\` to scaffold one at the repository root, or create ${filename} manually (see CURSOR_PLAN.md §8).`,
     );
   }
 
