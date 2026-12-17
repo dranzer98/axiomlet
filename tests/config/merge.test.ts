@@ -17,6 +17,7 @@ function baseConfig(overrides: Partial<AxiomletConfig> = {}): AxiomletConfig {
     suppressions: [],
     baseline: "",
     plugins: [],
+    packs: [],
     ...overrides,
   };
 }
@@ -54,6 +55,7 @@ describe("mergeConfigs", () => {
         ],
         baseline: "packages/app/.axiomlet-baseline.json",
         plugins: ["./plugins/app.mjs"],
+        packs: [],
       },
       ["no-forbidden-imports"],
     );
@@ -70,15 +72,20 @@ describe("mergeConfigs", () => {
     });
   });
 
-  it("concatenates and de-duplicates plugins", () => {
+  it("concatenates and de-duplicates plugins and packs", () => {
     const merged = mergeConfigs(
-      baseConfig({ plugins: ["./plugins/shared.mjs", "./plugins/a.mjs"] }),
+      baseConfig({
+        plugins: ["./plugins/shared.mjs", "./plugins/a.mjs"],
+        packs: ["./packs/shared", "./packs/a"],
+      }),
       baseConfig({
         rules: {},
         plugins: ["./plugins/a.mjs", "./plugins/b.mjs"],
+        packs: ["./packs/a", "./packs/b"],
       }),
     );
     expect(merged.plugins).toEqual(["./plugins/shared.mjs", "./plugins/a.mjs", "./plugins/b.mjs"]);
+    expect(merged.packs).toEqual(["./packs/shared", "./packs/a", "./packs/b"]);
   });
 });
 

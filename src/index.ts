@@ -161,6 +161,16 @@ export {
   loadConfiguredPlugins,
 } from "./plugins/index.js";
 
+export type { LoadedPack, ApplyPacksResult } from "./packs/index.js";
+export {
+  validateRawPack,
+  resolvePackPath,
+  loadPack,
+  loadPacks,
+  emptyPackConfig,
+  applyConfiguredPacks,
+} from "./packs/index.js";
+
 export type {
   FindingSummary,
   ReportFormat,

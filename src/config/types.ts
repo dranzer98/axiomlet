@@ -38,6 +38,11 @@ export interface AxiomletConfig {
    * locally installed package names). Loaded from disk only; no network fetch.
    */
   plugins: string[];
+  /**
+   * Policy pack specifiers (repository-relative paths, directories, or locally
+   * installed package names). Expanded before evaluation; no network fetch.
+   */
+  packs: string[];
 }
 
 export interface LoadConfigResult {

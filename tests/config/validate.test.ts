@@ -74,6 +74,7 @@ describe("validateRawConfig", () => {
     expect(config.suppressions).toEqual([]);
     expect(config.baseline).toBe("");
     expect(config.plugins).toEqual([]);
+    expect(config.packs).toEqual([]);
   });
 
   it("accepts suppressions with required reasons and baseline path", () => {
@@ -160,6 +161,25 @@ describe("validateRawConfig", () => {
         plugins: ["  "],
       }),
     ).toThrow(/plugins\[0\]/);
+  });
+
+  it("accepts packs and rejects empty pack entries", () => {
+    const config = normalizeConfig(
+      validateRawConfig({
+        version: 1,
+        rules: {},
+        packs: ["./packs/baseline", "  ./packs/extra  "],
+      }),
+    );
+    expect(config.packs).toEqual(["./packs/baseline", "./packs/extra"]);
+
+    expect(() =>
+      validateRawConfig({
+        version: 1,
+        rules: {},
+        packs: ["  "],
+      }),
+    ).toThrow(/packs\[0\]/);
   });
 
   it("accepts false to disable an inherited rule id", () => {

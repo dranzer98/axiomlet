@@ -64,6 +64,9 @@ export function normalizeConfigWithDisables(
   const plugins = Array.isArray(raw["plugins"])
     ? (raw["plugins"] as string[]).map((entry) => entry.trim())
     : [];
+  const packs = Array.isArray(raw["packs"])
+    ? (raw["packs"] as string[]).map((entry) => entry.trim())
+    : [];
 
   return {
     config: {
@@ -75,6 +78,7 @@ export function normalizeConfigWithDisables(
       suppressions,
       baseline,
       plugins,
+      packs,
     },
     disabledRules,
   };
