@@ -4,6 +4,8 @@
  * not on CLI or TypeScript-specific details.
  */
 
+import type { AnalysisResult } from "../analyzers/types.js";
+
 export type Severity = "error" | "warning" | "info";
 
 export interface SourceLocation {
@@ -57,6 +59,10 @@ export interface RuleContext {
   changeSet: ChangeSet;
   /** Rule-specific options from configuration (validated by the rule). */
   options: unknown;
+  /** Effective severity for findings from this rule run. */
+  severity: Severity;
+  /** Normalized language analysis available to import-aware rules. */
+  analysis: AnalysisResult;
 }
 
 export interface Rule {
@@ -78,15 +84,23 @@ export interface EngineResult {
   findings: Finding[];
 }
 
+export interface PolicyEngineCheckInput {
+  repositoryRoot: string;
+  changeSet: ChangeSet;
+  /** Enabled rules with pre-validated options and resolved severity. */
+  rules: Array<{
+    rule: Rule;
+    options: unknown;
+    severity: Severity;
+  }>;
+  analysis: AnalysisResult;
+}
+
 /**
- * Coordinates analyzers and rules. Full implementation arrives in later milestones.
+ * Coordinates analyzers and rules to produce ordered findings.
  */
 export interface PolicyEngine {
-  check(context: {
-    repositoryRoot: string;
-    changeSet: ChangeSet;
-    rules: Rule[];
-  }): Promise<EngineResult>;
+  check(input: PolicyEngineCheckInput): Promise<EngineResult>;
 }
 
 /**

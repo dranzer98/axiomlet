@@ -10,8 +10,8 @@ Usage:
 
 Commands:
   init                 Create a starter .axiomlet.yml (not implemented yet)
-  check                Load config and detect Git changes (policy evaluation not implemented yet)
-  rules                List available rules (not implemented yet)
+  check                Evaluate configured policy rules against Git changes
+  rules                List builtin policy rules
   help                 Show this help message
   version              Show version
 

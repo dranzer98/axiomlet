@@ -4,7 +4,7 @@
 
 Axiomlet is an open-source, local-first engineering policy checker. Teams define explicit engineering rules; Axiomlet enforces them consistently against code changes—without LLMs, network calls, or automatic source edits.
 
-> **Status:** Milestone 3 (language analysis). The CLI loads `.axiomlet.yml`, detects changed files, and analyzes TypeScript/JavaScript imports. Policy evaluation and reporters are not implemented yet.
+> **Status:** Milestone 4 (policy rules). The CLI loads `.axiomlet.yml`, detects changed files, analyzes TypeScript/JavaScript imports, and evaluates the five builtin policy rules. Full reporters and `init` UX arrive in Milestone 5.
 
 ## Principles
 
@@ -37,12 +37,20 @@ After build, the `axiomlet` binary is available at `dist/cli/bin.js` (also wired
 | `axiomlet --help` | Implemented |
 | `axiomlet --version` | Implemented |
 | `axiomlet init` | Stub (Milestone 5) |
-| `axiomlet check` | Config + Git + TS/JS analysis (policy evaluation: Milestone 4) |
+| `axiomlet check` | Config + Git + analysis + policy evaluation |
 | `axiomlet check --staged` | Staged change detection |
 | `axiomlet check --base <ref>` | Base-ref change detection |
-| `axiomlet rules` | Stub (Milestone 4+) |
+| `axiomlet rules` | Lists builtin rules |
 
-`check` loads `.axiomlet.yml`, resolves a change set, analyzes changed `.ts`/`.tsx`/`.js`/`.jsx` files for imports, prints a short summary, then exits `2` because policy rules are not implemented yet. It does not invent policy findings.
+`check` exit codes: `0` no error findings, `1` error-severity violations, `2` configuration/execution errors. Warnings alone do not fail the process.
+
+## Builtin rules
+
+- `no-forbidden-imports` — block prohibited import specifiers/paths
+- `architecture-boundaries` — enforce allowed layer dependency directions
+- `protected-paths` — flag changes under protected globs
+- `require-tests-for-changes` — require mapped tests when sources change
+- `no-circular-dependencies` — detect import cycles touching the change set
 
 ## Configuration
 
@@ -52,14 +60,45 @@ Place `.axiomlet.yml` at the repository root:
 version: 1
 
 rules:
+  no-forbidden-imports:
+    severity: error
+    options:
+      forbidden:
+        - "@app/infrastructure/*"
+
+  architecture-boundaries:
+    severity: error
+    options:
+      layers:
+        - name: domain
+          paths:
+            - "src/domain/**"
+          mayImport:
+            - domain
+        - name: application
+          paths:
+            - "src/application/**"
+          mayImport:
+            - domain
+            - application
+
   protected-paths:
     severity: warning
     options:
       paths:
         - "src/generated/**"
-```
 
-See [CURSOR_PLAN.md](./CURSOR_PLAN.md) §8 for the full example schema. Rule evaluation arrives in Milestone 4.
+  require-tests-for-changes:
+    severity: error
+    options:
+      mappings:
+        - source: "src/**/*.ts"
+          test: "tests/**/*.test.ts"
+
+  no-circular-dependencies:
+    severity: error
+    options: {}
+```
 
 ## Scripts
 

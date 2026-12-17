@@ -13,8 +13,17 @@ export type {
   Rule,
   EngineResult,
   PolicyEngine,
+  PolicyEngineCheckInput,
 } from "./core/index.js";
-export { compareFindings } from "./core/index.js";
+export {
+  compareFindings,
+  filterChangeSet,
+  createPolicyEngine,
+  defaultPolicyEngine,
+  summarizeFindings,
+  hasErrorFindings,
+  analyzeWithImportClosure,
+} from "./core/index.js";
 
 export type {
   ImportReference,
@@ -66,5 +75,23 @@ export {
 } from "./git/index.js";
 
 export type { ReportInput, Reporter } from "./reporters/index.js";
-export { listBuiltinRules } from "./rules/index.js";
+export {
+  listBuiltinRules,
+  getBuiltinRule,
+  noForbiddenImportsRule,
+  architectureBoundariesRule,
+  protectedPathsRule,
+  requireTestsForChangesRule,
+  noCircularDependenciesRule,
+} from "./rules/index.js";
+export type {
+  NoForbiddenImportsOptions,
+  ArchitectureBoundariesOptions,
+  ArchitectureLayer,
+  ProtectedPathsOptions,
+  RequireTestsForChangesOptions,
+  TestMapping,
+  NoCircularDependenciesOptions,
+} from "./rules/index.js";
 export { runCli, parseArgs, EXIT_SUCCESS, EXIT_VIOLATIONS, EXIT_ERROR } from "./cli/index.js";
+export { matchGlob, matchAnyGlob, mapGlobPath, globToRegExp } from "./shared/glob.js";
