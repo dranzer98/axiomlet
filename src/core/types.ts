@@ -26,7 +26,10 @@ export interface Finding {
   filePath: string;
   message: string;
   location?: SourceLocation;
-  /** Optional remediation hint for humans. */
+  /**
+   * Optional suggested remediation (shown in human and SARIF reports).
+   * When omitted, reporters fall back to a stable default remediation string.
+   */
   suggestion?: string;
 }
 

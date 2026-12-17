@@ -1,29 +1,36 @@
 import { summarizeFindings } from "../core/engine.js";
 import type { Finding } from "../core/types.js";
+import { remediationFor } from "./remediation.js";
 import type { ReportInput, Reporter } from "./types.js";
 
-function formatLocation(finding: Finding): string {
-  if (finding.location?.line === undefined) {
+/**
+ * Format `:line` or `:line:column` when those fields are known.
+ * Never invents missing numbers; omits the suffix when line is unknown.
+ */
+export function formatLocationSuffix(finding: Finding): string {
+  const line = finding.location?.line;
+  if (line === undefined) {
     return "";
   }
-  if (finding.location.column !== undefined) {
-    return `:${finding.location.line}:${finding.location.column}`;
+  const column = finding.location?.column;
+  if (column !== undefined) {
+    return `:${line}:${column}`;
   }
-  return `:${finding.location.line}`;
+  return `:${line}`;
 }
 
 function formatFindingLine(finding: Finding): string[] {
+  const location = formatLocationSuffix(finding);
   const lines = [
-    `${finding.severity} ${finding.ruleId} ${finding.filePath}${formatLocation(finding)} ${finding.message}`,
+    `${finding.severity} ${finding.ruleId} ${finding.filePath}${location} ${finding.message}`,
+    `  remediation: ${remediationFor(finding)}`,
   ];
-  if (finding.suggestion !== undefined) {
-    lines.push(`  suggestion: ${finding.suggestion}`);
-  }
   return lines;
 }
 
 /**
  * Human-readable terminal reporter with summary counts.
+ * Always prints file path; prints line/column when present; always prints remediation.
  */
 export const terminalReporter: Reporter = {
   id: "terminal",

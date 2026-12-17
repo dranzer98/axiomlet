@@ -31,6 +31,7 @@ describe("jsonReporter", () => {
 
     expect(parsed.findings).toHaveLength(2);
     expect(parsed.findings[0]?.ruleId).toBe("file-scope");
+    expect(parsed.findings[0]?.suggestion).toMatch(/Review the change/);
     expect(parsed.findings[1]?.location).toEqual({ line: 2 });
     expect(parsed.summary).toEqual({ error: 1, warning: 1, info: 0 });
     expect(output).not.toContain("should be ignored");

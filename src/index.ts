@@ -112,6 +112,10 @@ export {
   getReporter,
   terminalReporter,
   jsonReporter,
+  sarifReporter,
+  DEFAULT_REMEDIATION,
+  remediationFor,
+  formatLocationSuffix,
 } from "./reporters/index.js";
 export {
   listBuiltinRules,

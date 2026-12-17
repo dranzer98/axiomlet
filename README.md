@@ -87,7 +87,7 @@ Changed files (staged): 1
 Language analysis: 2 file(s) analyzed
 
 error architecture-boundaries src/domain/leak.ts Layer "domain" must not import layer "infrastructure" (via "../infrastructure/db.js").
-  suggestion: Allow "infrastructure" in architecture-boundaries layer "domain".mayImport, or remove the dependency.
+  remediation: Allow "infrastructure" in architecture-boundaries layer "domain".mayImport, or remove the dependency.
 
 Summary: 1 finding(s) (error=1 warning=0 info=0)
 ```
@@ -140,7 +140,8 @@ Full schema and rule options: [docs/configuration.md](./docs/configuration.md), 
 | `axiomlet check` | Evaluate policies against Git changes |
 | `axiomlet check --staged` | Staged changes only |
 | `axiomlet check --base <ref>` | Diff against a Git ref |
-| `axiomlet check --format json` | Machine-readable output |
+| `axiomlet check --format json` | Machine-readable JSON output |
+| `axiomlet check --format sarif` | SARIF 2.1.0 for GitHub code scanning |
 | `axiomlet check --severity warning` | Minimum severity to report |
 | `axiomlet rules` | List builtin rules |
 
@@ -155,6 +156,7 @@ Exit codes for `check`: `0` no error findings, `1` error-severity violations, `2
 | [docs/rules.md](./docs/rules.md) | Builtin rules and options |
 | [docs/supported-languages.md](./docs/supported-languages.md) | Language support |
 | [docs/cli.md](./docs/cli.md) | Commands and flags |
+| [docs/reporting.md](./docs/reporting.md) | Human, JSON, and SARIF formats |
 | [docs/ci.md](./docs/ci.md) | GitHub Actions integration |
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | Development and PRs |
 

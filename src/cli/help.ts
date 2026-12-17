@@ -18,7 +18,7 @@ Commands:
 Options:
   --staged             Check staged changes only (check)
   --base <ref>         Compare against a Git ref (check)
-  --format <human|json>
+  --format <human|json|sarif>
                        Output format for check (default: human)
   --severity <level>    Minimum severity to report: error|warning|info
                        (default: info - report all)
@@ -35,6 +35,7 @@ Examples:
   axiomlet init
   axiomlet check
   axiomlet check --staged --format json
+  axiomlet check --format sarif
   axiomlet check --base main --severity warning
 `;
 }

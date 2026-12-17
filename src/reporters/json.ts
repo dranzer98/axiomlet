@@ -1,5 +1,6 @@
 import { summarizeFindings } from "../core/engine.js";
 import type { Finding, SourceLocation } from "../core/types.js";
+import { remediationFor } from "./remediation.js";
 import type { ReportInput, Reporter } from "./types.js";
 
 interface JsonFinding {
@@ -8,7 +9,8 @@ interface JsonFinding {
   filePath: string;
   message: string;
   location?: SourceLocation;
-  suggestion?: string;
+  /** Always present: rule suggestion or stable default remediation. */
+  suggestion: string;
 }
 
 interface JsonReport {
@@ -26,6 +28,7 @@ function serializeFinding(finding: Finding): JsonFinding {
     severity: finding.severity,
     filePath: finding.filePath,
     message: finding.message,
+    suggestion: remediationFor(finding),
   };
 
   if (finding.location !== undefined) {
@@ -50,10 +53,6 @@ function serializeFinding(finding: Finding): JsonFinding {
     ) {
       serialized.location = location;
     }
-  }
-
-  if (finding.suggestion !== undefined) {
-    serialized.suggestion = finding.suggestion;
   }
 
   return serialized;
