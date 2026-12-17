@@ -3,7 +3,8 @@
  * Kept as a static string so comments and key order stay deterministic.
  */
 export const STARTER_AXIOMLET_YML = `# Axiomlet engineering policy configuration
-# Docs: see CURSOR_PLAN.md §8 and \`axiomlet rules\`
+# Docs: https://github.com/dranzer98/axiomlet/blob/main/docs/configuration.md
+# Rules: run \`axiomlet rules\` or see docs/rules.md
 version: 1
 
 rules:

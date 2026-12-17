@@ -10,6 +10,7 @@ export default tseslint.config(
       "coverage/**",
       "eslint.config.js",
       "tests/analyzers/fixtures/**",
+      "examples/**",
     ],
   },
   js.configs.recommended,
