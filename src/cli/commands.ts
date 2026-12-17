@@ -1,4 +1,5 @@
 import path from "node:path";
+import { analyzePaths, defaultAnalyzerRegistry, type AnalysisResult } from "../analyzers/index.js";
 import { ConfigError, loadConfig } from "../config/index.js";
 import type { ChangeSet } from "../core/types.js";
 import { defaultGitClient, getRepositoryRoot, GitError } from "../git/index.js";
@@ -43,6 +44,32 @@ function formatChangeSummary(changeSet: ChangeSet): string {
   ].join("\n");
 }
 
+function analyzablePaths(changeSet: ChangeSet): string[] {
+  const paths: string[] = [];
+  for (const file of changeSet.files) {
+    if (file.kind === "deleted") {
+      continue;
+    }
+    if (defaultAnalyzerRegistry.forFile(file.path) !== undefined) {
+      paths.push(file.path);
+    }
+  }
+  return paths.sort((a, b) => a.localeCompare(b));
+}
+
+function formatAnalysisSummary(analysis: AnalysisResult, candidateCount: number): string {
+  let importCount = 0;
+  let diagnosticCount = 0;
+  for (const file of analysis.files) {
+    importCount += file.imports.length;
+    diagnosticCount += file.diagnostics?.length ?? 0;
+  }
+  return [
+    `Language analysis: ${analysis.files.length} file(s) analyzed (${candidateCount} analyzable path(s))`,
+    `  imports=${importCount} diagnostics=${diagnosticCount}`,
+  ].join("\n");
+}
+
 export interface CommandOptions {
   /** Working directory for config/Git discovery (defaults to process.cwd()). */
   cwd?: string;
@@ -53,7 +80,7 @@ export function runInit(_args: ParsedArgs): CommandResult {
 }
 
 /**
- * Load config and resolve the Git change set, then stop before policy evaluation.
+ * Load config, resolve the Git change set, and run language analysis.
  * Policy rules arrive in Milestone 4 — this command must not invent findings.
  */
 export async function runCheck(
@@ -133,12 +160,29 @@ export async function runCheck(
     };
   }
 
+  const candidatePaths = analyzablePaths(changeSet);
+  let analysis: AnalysisResult;
+  try {
+    analysis = await analyzePaths(defaultAnalyzerRegistry, {
+      repositoryRoot,
+      filePaths: candidatePaths,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return {
+      exitCode: EXIT_ERROR,
+      stdout: "",
+      stderr: `Language analysis failed: ${message}\n`,
+    };
+  }
+
   const relativeConfig = path.relative(repositoryRoot, configPath) || configPath;
   const stdout = [
     `Loaded config: ${relativeConfig} (${ruleCount} rule${ruleCount === 1 ? "" : "s"} configured)`,
     formatChangeSummary(changeSet),
+    formatAnalysisSummary(analysis, candidatePaths.length),
     "",
-    "Policy evaluation is not implemented yet (Milestone 4). Config and Git change detection succeeded.",
+    "Policy evaluation is not implemented yet (Milestone 4). Config, Git, and language analysis succeeded.",
     "",
   ].join("\n");
 

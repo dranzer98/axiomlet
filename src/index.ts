@@ -24,7 +24,19 @@ export type {
   AnalyzeRequest,
   LanguageAnalyzer,
 } from "./analyzers/index.js";
-export { AnalyzerRegistry, defaultAnalyzerRegistry } from "./analyzers/index.js";
+export {
+  AnalyzerRegistry,
+  createDefaultAnalyzerRegistry,
+  defaultAnalyzerRegistry,
+  detectLanguage,
+  TYPESCRIPT_EXTENSIONS,
+  JAVASCRIPT_EXTENSIONS,
+  analyzePaths,
+  TypeScriptAnalyzer,
+  typescriptAnalyzer,
+  JavaScriptAnalyzer,
+  javascriptAnalyzer,
+} from "./analyzers/index.js";
 
 export type {
   RuleConfig,

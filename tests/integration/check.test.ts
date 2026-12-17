@@ -33,8 +33,35 @@ describe("axiomlet check integration", () => {
     expect(result.stdout).toMatch(/Loaded config: \.axiomlet\.yml/);
     expect(result.stdout).toMatch(/1 rule configured/);
     expect(result.stdout).toMatch(/Changed files \(working tree\):/);
+    expect(result.stdout).toMatch(/Language analysis:/);
     expect(result.stdout).toMatch(/Policy evaluation is not implemented yet/);
     expect(result.stdout).not.toMatch(/violation/i);
+    expect(result.stderr).toBe("");
+  });
+
+  it("analyzes changed TypeScript and JavaScript files without inventing rule findings", async () => {
+    const { root } = await createTempRepo();
+    await writeFile(path.join(root, ".axiomlet.yml"), "version: 1\nrules: {}\n", "utf8");
+    await commitAll(root, "add config");
+    await writeRepoFile(
+      root,
+      "src/app.ts",
+      'import { helper } from "./helper.js";\nexport const x = helper;\n',
+    );
+    await writeRepoFile(
+      root,
+      "src/ui.jsx",
+      'import React from "react";\nexport const A = () => <div />;\n',
+    );
+    await writeRepoFile(root, "notes.md", "# notes\n");
+
+    const result = await runCli(["check"], { cwd: root });
+
+    expect(result.exitCode).toBe(EXIT_ERROR);
+    expect(result.stdout).toMatch(/Language analysis: 2 file\(s\) analyzed/);
+    expect(result.stdout).toMatch(/imports=2/);
+    expect(result.stdout).toMatch(/Policy evaluation is not implemented yet/);
+    expect(result.stdout).not.toMatch(/no-forbidden-imports|architecture-boundaries|violation/i);
     expect(result.stderr).toBe("");
   });
 

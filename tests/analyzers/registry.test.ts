@@ -40,7 +40,9 @@ describe("AnalyzerRegistry", () => {
     );
   });
 
-  it("ships with an empty default registry in Milestone 1", () => {
-    expect(defaultAnalyzerRegistry.list()).toEqual([]);
+  it("ships with TypeScript and JavaScript analyzers registered", () => {
+    expect(defaultAnalyzerRegistry.list().map((a) => a.id)).toEqual(["javascript", "typescript"]);
+    expect(defaultAnalyzerRegistry.forFile("src/app.ts")?.id).toBe("typescript");
+    expect(defaultAnalyzerRegistry.forFile("src/widget.jsx")?.id).toBe("javascript");
   });
 });
