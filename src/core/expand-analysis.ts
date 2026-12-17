@@ -96,7 +96,13 @@ export async function analyzeWithImportClosure(options: {
           reference.resolvedPath,
           registry,
         );
-        if (existing === undefined || analyzed.has(existing)) {
+        if (existing === undefined) {
+          continue;
+        }
+        // Prefer the on-disk path (e.g. `.ts`) over the ESM specifier path (`.js`)
+        // so policy globs that include extensions still match.
+        reference.resolvedPath = existing;
+        if (analyzed.has(existing)) {
           continue;
         }
         frontier.push(existing);

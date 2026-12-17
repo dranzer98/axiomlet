@@ -65,4 +65,46 @@ describe("architecture-boundaries", () => {
     expect(findings).toHaveLength(1);
     expect(findings[0]?.message).toMatch(/domain".*infrastructure/);
   });
+
+  it("matches .js resolved paths against extension-filtered layer globs", () => {
+    const options = architectureBoundariesRule.validateOptions({
+      layers: [
+        {
+          name: "domain",
+          paths: ["src/domain/**/*.ts"],
+          mayImport: ["domain"],
+        },
+        {
+          name: "infrastructure",
+          paths: ["src/infrastructure/**/*.ts"],
+          mayImport: ["domain", "infrastructure"],
+        },
+      ],
+    });
+    const context: RuleContext = {
+      repositoryRoot: "/repo",
+      changeSet: { files: [{ path: "src/domain/entity.ts", kind: "modified" }] },
+      options,
+      severity: "error",
+      analysis: {
+        files: [
+          {
+            filePath: "src/domain/entity.ts",
+            languageId: "typescript",
+            imports: [
+              {
+                specifier: "../infrastructure/db.js",
+                resolvedPath: "src/infrastructure/db.js",
+                location: { line: 1, column: 20 },
+              },
+            ],
+          },
+        ],
+      },
+    };
+
+    const findings = architectureBoundariesRule.evaluate(context) as Finding[];
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.message).toMatch(/domain".*infrastructure/);
+  });
 });

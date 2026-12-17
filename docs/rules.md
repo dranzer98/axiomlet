@@ -22,6 +22,10 @@ Prevent importing configured prohibited modules or dependency paths.
 | --- | --- | --- | --- |
 | `forbidden` | `string[]` | yes | Glob patterns matched against import specifiers and resolved paths |
 
+Literal patterns (no `*` wildcards) also match subpaths: `lodash` matches `lodash/get`. Use an explicit glob when you need a different shape.
+
+TypeScript ESM specifier paths (`.js` in source, `.ts` on disk) are normalized before matching.
+
 ### Example
 
 ```yaml
@@ -40,6 +44,8 @@ no-forbidden-imports:
 **Default severity:** `error`
 
 Define allowed dependency directions between repository layers. Uses language-analyzer import resolution for TypeScript/JavaScript.
+
+Relative imports are matched against layer path globs. TypeScript ESM specifier paths (for example `./foo.js` resolving while the file is `foo.ts`) are normalized so extension-filtered globs like `src/**/*.ts` still apply. Package imports without a resolved relative path (for example `@nestjs/common`) are not attributed to a layer in v0.1.
 
 ### Options
 
