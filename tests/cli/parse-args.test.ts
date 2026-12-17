@@ -44,4 +44,21 @@ describe("parseArgs", () => {
     expect(parseArgs(["-V"]).flags.version).toBe(true);
     expect(parseArgs(["version"]).command).toBe("version");
   });
+
+  it("parses baseline flags and the baseline command", () => {
+    expect(parseArgs(["check", "--baseline"])).toMatchObject({
+      flags: { baselinePath: "" },
+    });
+    expect(parseArgs(["check", "--baseline", "custom.json"])).toMatchObject({
+      flags: { baselinePath: "custom.json" },
+    });
+    expect(parseArgs(["check", "--update-baseline=out.json", "--no-baseline"])).toMatchObject({
+      flags: { updateBaselinePath: "out.json", noBaseline: true },
+    });
+    expect(parseArgs(["baseline", "update", "--output", "b.json"])).toMatchObject({
+      command: "baseline",
+      positionals: ["update"],
+      flags: { output: "b.json" },
+    });
+  });
 });

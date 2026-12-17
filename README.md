@@ -143,6 +143,8 @@ Full schema and rule options: [docs/configuration.md](./docs/configuration.md), 
 | `axiomlet check --format json` | Machine-readable JSON output |
 | `axiomlet check --format sarif` | SARIF 2.1.0 for GitHub code scanning |
 | `axiomlet check --severity warning` | Minimum severity to report |
+| `axiomlet check --baseline` | Exclude known findings via a baseline file |
+| `axiomlet baseline update` | Snapshot current findings into a baseline |
 | `axiomlet rules` | List builtin rules |
 
 Exit codes for `check`: `0` no error findings, `1` error-severity violations, `2` config/usage/execution error. Details: [docs/cli.md](./docs/cli.md).
@@ -157,6 +159,7 @@ Exit codes for `check`: `0` no error findings, `1` error-severity violations, `2
 | [docs/supported-languages.md](./docs/supported-languages.md) | Language support |
 | [docs/cli.md](./docs/cli.md) | Commands and flags |
 | [docs/reporting.md](./docs/reporting.md) | Human, JSON, and SARIF formats |
+| [docs/adoption.md](./docs/adoption.md) | Suppressions and baselines |
 | [docs/ci.md](./docs/ci.md) | GitHub Actions integration |
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | Development and PRs |
 

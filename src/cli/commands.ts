@@ -1,6 +1,15 @@
 import { access, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
+  DEFAULT_BASELINE_FILENAME,
+  filterBaselineFindings,
+  filterConfigSuppressions,
+  filterInlineSuppressions,
+  loadBaselineFile,
+  writeFindingsBaseline,
+  type BaselineDocument,
+} from "../adoption/index.js";
+import {
   ConfigError,
   DEFAULT_CONFIG_FILENAME,
   loadConfig,
@@ -161,13 +170,45 @@ export async function runInit(
   };
 }
 
+interface EvaluationSuccess {
+  ok: true;
+  repositoryRoot: string;
+  configPath: string;
+  config: AxiomletConfig;
+  enabledRules: Array<{ rule: Rule; options: unknown; severity: Severity }>;
+  changeSet: ChangeSet;
+  analysisFileCount: number;
+  /** Findings after severity filter, before suppressions/baseline. */
+  findings: Finding[];
+}
+
+type EvaluationResult = EvaluationSuccess | CommandResult;
+
+function isCommandResult(value: EvaluationResult): value is CommandResult {
+  return "exitCode" in value && !("ok" in value);
+}
+
+function resolveBaselinePath(
+  repositoryRoot: string,
+  config: AxiomletConfig,
+  explicit: string | undefined,
+): string {
+  const relative =
+    explicit !== undefined && explicit.length > 0
+      ? explicit
+      : config.baseline.length > 0
+        ? config.baseline
+        : DEFAULT_BASELINE_FILENAME;
+  return path.isAbsolute(relative) ? relative : path.join(repositoryRoot, relative);
+}
+
 /**
- * Load config, resolve the Git change set, analyze sources, and evaluate policy rules.
+ * Shared load → change set → analyze → evaluate → severity filter pipeline.
  */
-export async function runCheck(
+async function evaluateRepository(
   args: ParsedArgs,
-  options: CommandOptions = {},
-): Promise<CommandResult> {
+  options: CommandOptions,
+): Promise<EvaluationResult> {
   if (args.flags.staged && args.flags.base !== undefined) {
     return {
       exitCode: EXIT_ERROR,
@@ -177,8 +218,6 @@ export async function runCheck(
     };
   }
 
-  const format: ReportFormat = args.flags.format ?? "human";
-  const minSeverity: Severity = args.flags.severity ?? "info";
   const cwd = path.resolve(options.cwd ?? process.cwd());
 
   let repositoryRoot: string;
@@ -304,16 +343,163 @@ export async function runCheck(
     };
   }
 
+  const minSeverity: Severity = args.flags.severity ?? "info";
   findings = filterFindingsByMinSeverity(findings, minSeverity);
 
-  const relativeConfig = path.relative(repositoryRoot, configPath) || configPath;
+  return {
+    ok: true,
+    repositoryRoot,
+    configPath,
+    config,
+    enabledRules,
+    changeSet,
+    analysisFileCount: analysis.files.length,
+    findings,
+  };
+}
+
+async function applyAdoptionFilters(
+  findings: Finding[],
+  repositoryRoot: string,
+  config: AxiomletConfig,
+  args: ParsedArgs,
+): Promise<
+  | {
+      findings: Finding[];
+      suppressedCount: number;
+      baselinedCount: number;
+      baselinePathUsed: string | undefined;
+      updateMessage: string | undefined;
+    }
+  | CommandResult
+> {
+  const configFiltered = filterConfigSuppressions(findings, config.suppressions);
+  const inlineFiltered = await filterInlineSuppressions(configFiltered.active, repositoryRoot);
+  const suppressedCount = configFiltered.suppressed.length + inlineFiltered.suppressed.length;
+  let active = inlineFiltered.active;
+
+  let updateMessage: string | undefined;
+  if (args.flags.updateBaselinePath !== undefined) {
+    const baselineAbsolute = resolveBaselinePath(
+      repositoryRoot,
+      config,
+      args.flags.updateBaselinePath,
+    );
+    try {
+      await writeFindingsBaseline(baselineAbsolute, active);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return {
+        exitCode: EXIT_ERROR,
+        stdout: "",
+        stderr: `Failed to write baseline: ${message}\n`,
+      };
+    }
+    const relative = path.relative(repositoryRoot, baselineAbsolute) || baselineAbsolute;
+    updateMessage = `Updated baseline: ${relative} (${active.length} finding(s))`;
+  }
+
+  let baselinedCount = 0;
+  let baselinePathUsed: string | undefined;
+  const shouldApplyBaseline =
+    args.flags.noBaseline !== true &&
+    (args.flags.baselinePath !== undefined ||
+      args.flags.updateBaselinePath !== undefined ||
+      config.baseline.length > 0);
+
+  if (shouldApplyBaseline) {
+    const explicit =
+      args.flags.baselinePath !== undefined
+        ? args.flags.baselinePath
+        : args.flags.updateBaselinePath !== undefined
+          ? args.flags.updateBaselinePath
+          : undefined;
+    const baselineAbsolute = resolveBaselinePath(repositoryRoot, config, explicit);
+    baselinePathUsed = path.relative(repositoryRoot, baselineAbsolute) || baselineAbsolute;
+
+    let document: BaselineDocument | undefined;
+    try {
+      // Missing file is treated as an empty baseline (adoption-friendly).
+      document = await loadBaselineFile(baselineAbsolute, { required: false });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return {
+        exitCode: EXIT_ERROR,
+        stdout: "",
+        stderr: `Failed to load baseline: ${message}\n`,
+      };
+    }
+
+    // After --update-baseline, reload the file we just wrote.
+    if (args.flags.updateBaselinePath !== undefined) {
+      try {
+        document = await loadBaselineFile(baselineAbsolute, { required: true });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        return {
+          exitCode: EXIT_ERROR,
+          stdout: "",
+          stderr: `Failed to reload baseline: ${message}\n`,
+        };
+      }
+    }
+
+    const filtered = filterBaselineFindings(active, document);
+    baselinedCount = filtered.baselined.length;
+    active = filtered.active;
+  }
+
+  return {
+    findings: active,
+    suppressedCount,
+    baselinedCount,
+    baselinePathUsed,
+    updateMessage,
+  };
+}
+
+/**
+ * Load config, resolve the Git change set, analyze sources, and evaluate policy rules.
+ */
+export async function runCheck(
+  args: ParsedArgs,
+  options: CommandOptions = {},
+): Promise<CommandResult> {
+  const evaluation = await evaluateRepository(args, options);
+  if (isCommandResult(evaluation)) {
+    return evaluation;
+  }
+
+  const adoption = await applyAdoptionFilters(
+    evaluation.findings,
+    evaluation.repositoryRoot,
+    evaluation.config,
+    args,
+  );
+  if ("exitCode" in adoption) {
+    return adoption;
+  }
+
+  const findings = adoption.findings;
+  const format: ReportFormat = args.flags.format ?? "human";
+  const relativeConfig =
+    path.relative(evaluation.repositoryRoot, evaluation.configPath) || evaluation.configPath;
   const reporter = getReporter(format);
   const preamble =
     format === "human"
       ? [
-          `Loaded config: ${relativeConfig} (${enabledRules.length} rule${enabledRules.length === 1 ? "" : "s"} enabled)`,
-          formatChangeSummary(changeSet),
-          `Language analysis: ${analysis.files.length} file(s) analyzed`,
+          `Loaded config: ${relativeConfig} (${evaluation.enabledRules.length} rule${evaluation.enabledRules.length === 1 ? "" : "s"} enabled)`,
+          formatChangeSummary(evaluation.changeSet),
+          `Language analysis: ${evaluation.analysisFileCount} file(s) analyzed`,
+          ...(adoption.suppressedCount > 0
+            ? [`Suppressed: ${adoption.suppressedCount} finding(s)`]
+            : []),
+          ...(adoption.baselinedCount > 0
+            ? [
+                `Baselined: ${adoption.baselinedCount} finding(s)${adoption.baselinePathUsed !== undefined ? ` (${adoption.baselinePathUsed})` : ""}`,
+              ]
+            : []),
+          ...(adoption.updateMessage !== undefined ? [adoption.updateMessage] : []),
         ]
       : undefined;
   const toolVersion = format === "sarif" ? PACKAGE_VERSION : undefined;
@@ -333,6 +519,64 @@ export async function runCheck(
   return {
     exitCode: hasErrorFindings(findings) ? EXIT_VIOLATIONS : EXIT_SUCCESS,
     stdout,
+    stderr: "",
+  };
+}
+
+/**
+ * `axiomlet baseline update` - snapshot current findings into a baseline file.
+ */
+export async function runBaseline(
+  args: ParsedArgs,
+  options: CommandOptions = {},
+): Promise<CommandResult> {
+  const subcommand = args.positionals[0];
+  if (subcommand !== "update") {
+    return {
+      exitCode: EXIT_ERROR,
+      stdout: "",
+      stderr: `Unknown baseline subcommand${subcommand !== undefined ? `: ${subcommand}` : ""}. Use \`axiomlet baseline update\`.\n\n${formatHelp()}`,
+    };
+  }
+
+  // Treat as check --update-baseline with optional --output.
+  const updatePath =
+    args.flags.output ??
+    (args.flags.updateBaselinePath !== undefined ? args.flags.updateBaselinePath : "");
+  const synthetic: ParsedArgs = {
+    ...args,
+    flags: {
+      ...args.flags,
+      updateBaselinePath: updatePath,
+      // Ensure the just-written baseline is applied so exit is clean for known findings.
+      baselinePath: updatePath,
+      noBaseline: false,
+    },
+  };
+
+  const evaluation = await evaluateRepository(synthetic, options);
+  if (isCommandResult(evaluation)) {
+    return evaluation;
+  }
+
+  const adoption = await applyAdoptionFilters(
+    evaluation.findings,
+    evaluation.repositoryRoot,
+    evaluation.config,
+    synthetic,
+  );
+  if ("exitCode" in adoption) {
+    return adoption;
+  }
+
+  const recorded = adoption.baselinedCount + adoption.findings.length;
+  const display =
+    adoption.updateMessage ??
+    `Updated baseline: ${adoption.baselinePathUsed ?? DEFAULT_BASELINE_FILENAME} (${recorded} finding(s))`;
+
+  return {
+    exitCode: EXIT_SUCCESS,
+    stdout: `${display}\n`,
     stderr: "",
   };
 }

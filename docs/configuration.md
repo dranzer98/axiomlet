@@ -20,6 +20,12 @@ exclude: []
 # Optional: language-specific settings
 languages: {}
 
+# Optional: explained exceptions (reason required on every entry)
+suppressions: []
+
+# Optional: path to a baseline file of known findings
+baseline: ""
+
 rules:
   <rule-id>:
     severity: error   # error | warning | info (optional; defaults per rule)
@@ -35,6 +41,8 @@ rules:
 | `include` | no | Glob list; when non-empty, only matching changed paths are considered |
 | `exclude` | no | Glob list; matching changed paths are dropped |
 | `languages` | no | Mapping of language id → settings. TypeScript may set `typescript.tsconfig` (repo-relative path to a tsconfig/jsconfig). When omitted, Axiomlet walks up from each source file to the nearest `tsconfig.json` / `jsconfig.json` within the repository and uses its `compilerOptions.paths` / `baseUrl` for alias resolution. |
+| `suppressions` | no | Array of exceptions. Each entry requires `rule` and a non-empty `reason`; optional `paths` globs. See [adoption.md](./adoption.md). |
+| `baseline` | no | Repository-relative path to a baseline JSON file of known findings. See [adoption.md](./adoption.md). |
 
 Unknown top-level keys are rejected with a clear error.
 

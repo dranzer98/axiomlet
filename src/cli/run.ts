@@ -1,4 +1,5 @@
 import {
+  runBaseline,
   runCheck,
   runHelp,
   runInit,
@@ -46,6 +47,8 @@ export async function runCli(argv: string[], options: CommandOptions = {}): Prom
       return runInit(args, options);
     case "check":
       return runCheck(args, options);
+    case "baseline":
+      return runBaseline(args, options);
     case "rules":
       return runRules(args);
   }

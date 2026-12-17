@@ -1,5 +1,6 @@
-import type { AxiomletConfig, RuleConfig } from "./types.js";
+import type { SuppressionConfig } from "../adoption/types.js";
 import type { Severity } from "../core/types.js";
+import type { AxiomletConfig, RuleConfig } from "./types.js";
 
 /**
  * Normalize a validated raw config object into a stable AxiomletConfig.
@@ -27,11 +28,27 @@ export function normalizeConfig(raw: Record<string, unknown>): AxiomletConfig {
       ? { ...(raw["languages"] as Record<string, unknown>) }
       : {};
 
+  const suppressionsRaw = Array.isArray(raw["suppressions"])
+    ? (raw["suppressions"] as Array<Record<string, unknown>>)
+    : [];
+  const suppressions: SuppressionConfig[] = suppressionsRaw.map((entry) => {
+    const paths = Array.isArray(entry["paths"]) ? ([...entry["paths"]] as string[]) : [];
+    return {
+      rule: String(entry["rule"]).trim(),
+      reason: String(entry["reason"]).trim(),
+      paths,
+    };
+  });
+
+  const baseline = typeof raw["baseline"] === "string" ? (raw["baseline"] as string).trim() : "";
+
   return {
     version: 1,
     rules,
     include,
     exclude,
     languages,
+    suppressions,
+    baseline,
   };
 }
