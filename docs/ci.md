@@ -43,7 +43,7 @@ jobs:
         run: node /tmp/axiomlet/dist/cli/bin.js check --base origin/main
 ```
 
-Simpler variant once a package is published (not yet — see release checklist):
+Simpler variant once a package is published (not yet; see release checklist):
 
 ```yaml
 - run: npx axiomlet@0.1.0 check --base origin/main

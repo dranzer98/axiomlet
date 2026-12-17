@@ -13,7 +13,7 @@ export interface AnalyzeSourceOptions {
 
 /**
  * Read a source file and extract normalized import references.
- * Read/analysis failures become diagnostics — never silent success.
+ * Read/analysis failures become diagnostics, never silent success.
  */
 export async function analyzeSourceFile(options: AnalyzeSourceOptions): Promise<AnalyzedFile> {
   const absolutePath = path.resolve(options.repositoryRoot, options.filePath);

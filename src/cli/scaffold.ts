@@ -1,5 +1,5 @@
 /**
- * Starter `.axiomlet.yml` content (CURSOR_PLAN §8 example, ready to edit).
+ * Starter `.axiomlet.yml` content (ready to edit).
  * Kept as a static string so comments and key order stay deterministic.
  */
 export const STARTER_AXIOMLET_YML = `# Axiomlet engineering policy configuration

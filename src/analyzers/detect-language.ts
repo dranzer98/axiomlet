@@ -1,6 +1,6 @@
 /**
  * Map file extensions to MVP language ids.
- * Language detection is routing only — policy evaluation must not depend on this.
+ * Language detection is routing only; policy evaluation must not depend on this.
  */
 
 const EXTENSION_TO_LANGUAGE: Readonly<Record<string, string>> = {

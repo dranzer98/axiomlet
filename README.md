@@ -2,11 +2,11 @@
 
 **Engineering rules. Enforced deterministically.**
 
-Axiomlet is an open-source, local-first engineering policy checker. Your team writes explicit rules in `.axiomlet.yml`; Axiomlet evaluates them against Git changes and reports clear, structured findings—without LLMs, network calls, or automatic source edits.
+Axiomlet is an open-source, local-first engineering policy checker. Your team writes explicit rules in `.axiomlet.yml`; Axiomlet evaluates them against Git changes and reports clear, structured findings, without LLMs, network calls, or automatic source edits.
 
 It complements ESLint, Semgrep, and your test suite. It does not replace them.
 
-> **Status:** MVP complete (Milestones 1–6). Ready for an initial `0.1.0` release candidate. **Not published to npm yet** — install from source until a release is cut.
+> **Status:** MVP complete (Milestones 1-6). Ready for an initial `0.1.0` release candidate. **Not published to npm yet** - install from source until a release is cut.
 
 ## Quick start
 

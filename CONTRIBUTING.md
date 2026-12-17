@@ -20,7 +20,7 @@ node dist/cli/bin.js --help
 
 ## Guidelines
 
-- Follow the product principles in `CURSOR_PLAN.md`: deterministic, local-first, no LLM in the core engine, language-agnostic core.
+- Follow the product principles: deterministic, local-first, no LLM in the core engine, language-agnostic core.
 - Prefer small, focused changes with tests. Every new rule or analyzer needs fixtures and tests.
 - Do not claim unimplemented functionality works (especially in README/docs).
 - Do not add dependencies without a clear need.
