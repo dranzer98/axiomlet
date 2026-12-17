@@ -1,8 +1,9 @@
+import { javascriptAnalyzer } from "./javascript/index.js";
+import { typescriptAnalyzer } from "./typescript/index.js";
 import type { LanguageAnalyzer } from "./types.js";
 
 /**
- * Simple analyzer registry. Milestone 1 ships with no registered analyzers;
- * TypeScript/JavaScript analyzers arrive in Milestone 3.
+ * Simple analyzer registry. Milestone 3 registers TypeScript and JavaScript analyzers.
  */
 export class AnalyzerRegistry {
   private readonly analyzers = new Map<string, LanguageAnalyzer>();
@@ -35,4 +36,14 @@ export class AnalyzerRegistry {
   }
 }
 
-export const defaultAnalyzerRegistry = new AnalyzerRegistry();
+/**
+ * Create a registry with the built-in MVP language analyzers.
+ */
+export function createDefaultAnalyzerRegistry(): AnalyzerRegistry {
+  const registry = new AnalyzerRegistry();
+  registry.register(typescriptAnalyzer);
+  registry.register(javascriptAnalyzer);
+  return registry;
+}
+
+export const defaultAnalyzerRegistry = createDefaultAnalyzerRegistry();

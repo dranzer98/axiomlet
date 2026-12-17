@@ -2,7 +2,7 @@ import type { SourceLocation } from "../core/types.js";
 
 /**
  * Language-agnostic analyzer contracts.
- * Concrete analyzers (TypeScript, JavaScript, …) implement these in later milestones.
+ * Concrete analyzers implement these and produce normalized AnalysisResult data.
  */
 
 export interface ImportReference {

@@ -4,7 +4,7 @@
 
 Axiomlet is an open-source, local-first engineering policy checker. Teams define explicit engineering rules; Axiomlet enforces them consistently against code changes—without LLMs, network calls, or automatic source edits.
 
-> **Status:** Milestone 2 (configuration and Git). The CLI loads `.axiomlet.yml` and detects changed files (working tree, `--staged`, `--base`). Policy evaluation, language analyzers, and reporters are not implemented yet.
+> **Status:** Milestone 3 (language analysis). The CLI loads `.axiomlet.yml`, detects changed files, and analyzes TypeScript/JavaScript imports. Policy evaluation and reporters are not implemented yet.
 
 ## Principles
 
@@ -37,12 +37,12 @@ After build, the `axiomlet` binary is available at `dist/cli/bin.js` (also wired
 | `axiomlet --help` | Implemented |
 | `axiomlet --version` | Implemented |
 | `axiomlet init` | Stub (Milestone 5) |
-| `axiomlet check` | Config + Git change detection (policy evaluation: Milestone 4) |
+| `axiomlet check` | Config + Git + TS/JS analysis (policy evaluation: Milestone 4) |
 | `axiomlet check --staged` | Staged change detection |
 | `axiomlet check --base <ref>` | Base-ref change detection |
 | `axiomlet rules` | Stub (Milestone 4+) |
 
-`check` loads `.axiomlet.yml`, resolves a change set, prints a short summary, then exits `2` because policy rules are not implemented yet. It does not invent policy findings.
+`check` loads `.axiomlet.yml`, resolves a change set, analyzes changed `.ts`/`.tsx`/`.js`/`.jsx` files for imports, prints a short summary, then exits `2` because policy rules are not implemented yet. It does not invent policy findings.
 
 ## Configuration
 
