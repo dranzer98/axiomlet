@@ -109,4 +109,21 @@ describe("validateRawConfig", () => {
       }),
     ).toThrow(/reason/);
   });
+
+  it("accepts false to disable an inherited rule id", () => {
+    const config = normalizeConfig(
+      validateRawConfig({
+        version: 1,
+        rules: {
+          "protected-paths": false,
+          "no-forbidden-imports": {
+            severity: "error",
+            options: { forbidden: ["lodash"] },
+          },
+        },
+      }),
+    );
+    expect(config.rules["protected-paths"]).toBeUndefined();
+    expect(config.rules["no-forbidden-imports"]).toBeDefined();
+  });
 });

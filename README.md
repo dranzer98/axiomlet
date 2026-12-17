@@ -160,6 +160,7 @@ Exit codes for `check`: `0` no error findings, `1` error-severity violations, `2
 | [docs/cli.md](./docs/cli.md) | Commands and flags |
 | [docs/reporting.md](./docs/reporting.md) | Human, JSON, and SARIF formats |
 | [docs/adoption.md](./docs/adoption.md) | Suppressions and baselines |
+| [docs/monorepo.md](./docs/monorepo.md) | Nested package configs |
 | [docs/ci.md](./docs/ci.md) | GitHub Actions integration |
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | Development and PRs |
 

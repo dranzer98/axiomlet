@@ -25,11 +25,11 @@ It complements ESLint, Semgrep, SonarQube, and test runners. It does **not** rep
 
 ## How a check works
 
-1. Discover the Git repository root and load `.axiomlet.yml`.
+1. Discover the Git repository root and load the root `.axiomlet.yml` (plus any nested package configs).
 2. Compute a **change set** (unstaged/working-tree vs `HEAD`, `--staged`, or `--base <ref>`).
-3. Optionally filter changed paths with top-level `include` / `exclude`.
-4. Run language analyzers (TypeScript / JavaScript) on relevant files.
-5. Evaluate enabled rules against the change set and analysis results.
+3. Partition changed files by nearest config, merge root→package policies, and apply each effective `include` / `exclude`.
+4. Run language analyzers on the change set (shared analysis graph).
+5. Evaluate enabled rules per package partition.
 6. Filter by `--severity`, apply suppressions and optional baselines, format with the human / JSON / SARIF reporter, and set the exit code.
 
 ## Findings

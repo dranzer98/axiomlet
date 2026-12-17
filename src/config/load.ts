@@ -1,11 +1,9 @@
-import { access, readFile } from "node:fs/promises";
+import { access } from "node:fs/promises";
 import path from "node:path";
-import { parse as parseYaml } from "yaml";
 import { DEFAULT_CONFIG_FILENAME } from "./defaults.js";
 import { ConfigError } from "./errors.js";
-import { normalizeConfig } from "./normalize.js";
+import { loadConfigFile } from "./load-file.js";
 import type { LoadConfigResult } from "./types.js";
-import { validateRawConfig } from "./validate.js";
 
 async function pathExists(filePath: string): Promise<boolean> {
   try {
@@ -53,6 +51,8 @@ export interface LoadConfigOptions {
 
 /**
  * Locate, parse, validate, and normalize `.axiomlet.yml`.
+ * Discovers a single root config (does not merge nested package configs).
+ * Nested merging is handled by the check pipeline via resolve-layers.
  */
 export async function loadConfig(options: LoadConfigOptions = {}): Promise<LoadConfigResult> {
   const cwd = path.resolve(options.cwd ?? process.cwd());
@@ -79,24 +79,7 @@ export async function loadConfig(options: LoadConfigOptions = {}): Promise<LoadC
   }
 
   const configPath = path.join(rootDir, filename);
-  let text: string;
-  try {
-    text = await readFile(configPath, "utf8");
-  } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
-    throw new ConfigError(`Failed to read configuration file: ${detail}`, configPath);
-  }
+  const loaded = await loadConfigFile(configPath);
 
-  let raw: unknown;
-  try {
-    raw = parseYaml(text, { strict: true, uniqueKeys: true });
-  } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
-    throw new ConfigError(`Invalid YAML: ${detail}`, configPath);
-  }
-
-  const validated = validateRawConfig(raw, configPath);
-  const config = normalizeConfig(validated);
-
-  return { configPath, rootDir, config };
+  return { configPath, rootDir, config: loaded.config };
 }

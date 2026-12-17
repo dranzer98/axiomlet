@@ -91,9 +91,13 @@ export function validateRawConfig(raw: unknown, configPath?: string): Record<str
     if (ruleId.trim().length === 0) {
       throw new ConfigError("Rule ids must be non-empty strings.", configPath);
     }
+    // `false` disables an inherited rule in nested package configs.
+    if (ruleValue === false) {
+      continue;
+    }
     if (!isPlainObject(ruleValue)) {
       throw new ConfigError(
-        `Rule "${ruleId}" must be a mapping with optional severity and options.`,
+        `Rule "${ruleId}" must be a mapping with optional severity and options, or false to disable an inherited rule.`,
         configPath,
       );
     }

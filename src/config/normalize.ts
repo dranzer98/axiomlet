@@ -2,22 +2,38 @@ import type { SuppressionConfig } from "../adoption/types.js";
 import type { Severity } from "../core/types.js";
 import type { AxiomletConfig, RuleConfig } from "./types.js";
 
+export interface NormalizedConfigWithDisables {
+  config: AxiomletConfig;
+  disabledRules: string[];
+}
+
 /**
- * Normalize a validated raw config object into a stable AxiomletConfig.
+ * Normalize a validated raw config object into a stable AxiomletConfig
+ * plus any rule ids disabled via `false`.
  */
-export function normalizeConfig(raw: Record<string, unknown>): AxiomletConfig {
-  const rulesRaw = raw["rules"] as Record<string, Record<string, unknown>>;
+export function normalizeConfigWithDisables(
+  raw: Record<string, unknown>,
+): NormalizedConfigWithDisables {
+  const rulesRaw = raw["rules"] as Record<string, unknown>;
   const rules: Record<string, RuleConfig> = {};
+  const disabledRules: string[] = [];
 
   for (const [ruleId, ruleValue] of Object.entries(rulesRaw)) {
+    if (ruleValue === false) {
+      disabledRules.push(ruleId);
+      continue;
+    }
+    const objectValue = ruleValue as Record<string, unknown>;
     const entry: RuleConfig = {
-      options: "options" in ruleValue ? ruleValue["options"] : {},
+      options: "options" in objectValue ? objectValue["options"] : {},
     };
-    if ("severity" in ruleValue && typeof ruleValue["severity"] === "string") {
-      entry.severity = ruleValue["severity"] as Severity;
+    if ("severity" in objectValue && typeof objectValue["severity"] === "string") {
+      entry.severity = objectValue["severity"] as Severity;
     }
     rules[ruleId] = entry;
   }
+
+  disabledRules.sort((a, b) => a.localeCompare(b));
 
   const include = Array.isArray(raw["include"]) ? (raw["include"] as string[]) : [];
   const exclude = Array.isArray(raw["exclude"]) ? (raw["exclude"] as string[]) : [];
@@ -43,12 +59,23 @@ export function normalizeConfig(raw: Record<string, unknown>): AxiomletConfig {
   const baseline = typeof raw["baseline"] === "string" ? (raw["baseline"] as string).trim() : "";
 
   return {
-    version: 1,
-    rules,
-    include,
-    exclude,
-    languages,
-    suppressions,
-    baseline,
+    config: {
+      version: 1,
+      rules,
+      include,
+      exclude,
+      languages,
+      suppressions,
+      baseline,
+    },
+    disabledRules,
   };
+}
+
+/**
+ * Normalize a validated raw config object into a stable AxiomletConfig.
+ * Rule ids set to `false` are omitted (and recorded only via normalizeConfigWithDisables).
+ */
+export function normalizeConfig(raw: Record<string, unknown>): AxiomletConfig {
+  return normalizeConfigWithDisables(raw).config;
 }

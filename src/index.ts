@@ -99,6 +99,10 @@ export type {
   AxiomletConfig,
   LoadConfigResult,
   LoadConfigOptions,
+  ConfigLayer,
+  ConfigPartition,
+  LoadedConfigFile,
+  NormalizedConfigWithDisables,
 } from "./config/index.js";
 export {
   ConfigError,
@@ -106,8 +110,16 @@ export {
   SUPPORTED_CONFIG_VERSION,
   validateRawConfig,
   normalizeConfig,
+  normalizeConfigWithDisables,
   loadConfig,
+  loadConfigFile,
   findConfigDirectory,
+  mergeConfigs,
+  mergeConfigLayers,
+  loadConfigLayersForDirectory,
+  loadConfigLayersForFile,
+  nearestConfigKey,
+  partitionChangeSetByConfig,
 } from "./config/index.js";
 
 export type { GitChangeOptions, GitClient } from "./git/index.js";
