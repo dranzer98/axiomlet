@@ -47,4 +47,4 @@ See [action.yml](./action.yml). Prefer `version` pins from npm. Use `package-spe
 
 ## Marketplace listing
 
-Publishing to the GitHub Marketplace is a manual maintainer step. Checklist: [docs/ci.md](../docs/ci.md#github-marketplace-listing).
+Publishing to the GitHub Marketplace is a manual maintainer step and requires repository maintainer credentials. Full checklist: [docs/marketplace.md](../docs/marketplace.md). Short pointer: [docs/ci.md](../docs/ci.md#github-marketplace-listing).

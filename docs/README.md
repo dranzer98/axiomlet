@@ -17,12 +17,13 @@ Start here for operator and contributor docs. The package README covers a quick 
 | [Packs](./packs.md) | Offline shared YAML packs |
 | [Plugins](./plugins.md) | Local Plugin API v1 |
 | [CI](./ci.md) | GitHub Actions and GitLab CI |
+| [Marketplace](./marketplace.md) | GitHub Marketplace Action listing checklist |
 | [Hooks](./hooks.md) | pre-commit, Git hooks, husky |
 | [Compatibility](./compatibility.md) | Public API, config, and plugin compatibility guarantees |
 
 ## Release notes
 
-- [CHANGELOG.md](../CHANGELOG.md) — Keep a Changelog history, including the unreleased 0.2.0 section
+- [CHANGELOG.md](../CHANGELOG.md) - Keep a Changelog history, including the unreleased 0.2.0 section
 
 ## Principles (short)
 

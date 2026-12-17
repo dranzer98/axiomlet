@@ -1,8 +1,15 @@
-import { dependencyPathFromReference, formatDependencyPath } from "../core/dependency-paths.js";
+import {
+  buildImportAdjacency,
+  explainDependencyPath,
+  findDependencyPaths,
+  formatDependencyPathNote,
+  type DependencyPathExplanation,
+} from "../core/dependency-paths.js";
 import type { Finding, Rule, RuleContext } from "../core/types.js";
+import type { AnalysisResult } from "../analyzers/types.js";
 import { matchAnyGlob } from "../shared/glob.js";
 import { pathVariantsForMatch } from "../shared/path-variants.js";
-import { assertPlainObject, assertStringArray, isPlainObject } from "./helpers.js";
+import { assertBoolean, assertPlainObject, assertStringArray, isPlainObject } from "./helpers.js";
 
 export interface ArchitectureLayer {
   name: string;
@@ -17,6 +24,11 @@ export interface ArchitectureBoundariesOptions {
    * Set false to enforce layer edges on type-only imports too.
    */
   ignoreTypeOnly: boolean;
+  /**
+   * When true, also flag reachable disallowed layers through intermediate
+   * imports in the analysis graph (not only direct / re-export edges).
+   */
+  checkTransitive: boolean;
 }
 
 function layerForPath(layers: readonly ArchitectureLayer[], filePath: string): string | undefined {
@@ -29,10 +41,119 @@ function layerForPath(layers: readonly ArchitectureLayer[], filePath: string): s
   return undefined;
 }
 
-function assertBoolean(value: unknown, ruleId: string, field: string): asserts value is boolean {
-  if (typeof value !== "boolean") {
-    throw new Error(`Rule "${ruleId}" options.${field} must be a boolean.`);
+function findingFromExplanation(
+  ruleId: string,
+  severity: Finding["severity"],
+  filePath: string,
+  sourceLayer: string,
+  targetLayer: string,
+  explanation: DependencyPathExplanation | undefined,
+  specifier: string | undefined,
+  location: { line?: number; column?: number } | undefined,
+): Finding {
+  const via = formatDependencyPathNote(explanation, specifier);
+  const finding: Finding = {
+    ruleId,
+    severity,
+    filePath,
+    message: `Layer "${sourceLayer}" must not import layer "${targetLayer}"${via}.`,
+    suggestion: `Allow "${targetLayer}" in architecture-boundaries layer "${sourceLayer}".mayImport, or remove the dependency.`,
+  };
+  if (explanation !== undefined && explanation.path.length > 0) {
+    finding.dependencyPath = explanation.path;
   }
+  if (location?.line !== undefined || location?.column !== undefined) {
+    finding.location = { ...location };
+  }
+  return finding;
+}
+
+function collectTransitiveFindings(
+  ruleId: string,
+  severity: Finding["severity"],
+  layers: readonly ArchitectureLayer[],
+  analysis: AnalysisResult,
+  changedFiles: readonly string[],
+  ignoreTypeOnly: boolean,
+  alreadyReported: Set<string>,
+): Finding[] {
+  const adjacency = buildImportAdjacency(analysis.files, ignoreTypeOnly);
+  const findings: Finding[] = [];
+
+  for (const filePath of [...changedFiles].sort((a, b) => a.localeCompare(b))) {
+    const sourceLayer = layerForPath(layers, filePath);
+    if (sourceLayer === undefined) {
+      continue;
+    }
+    const layer = layers.find((entry) => entry.name === sourceLayer);
+    if (layer === undefined) {
+      continue;
+    }
+    const allowed = new Set(layer.mayImport);
+    const queue = [filePath];
+    const visited = new Set<string>([filePath]);
+    const parent = new Map<string, string>();
+
+    while (queue.length > 0) {
+      const current = queue.shift();
+      if (current === undefined) {
+        break;
+      }
+      for (const next of adjacency.get(current) ?? []) {
+        if (visited.has(next)) {
+          continue;
+        }
+        visited.add(next);
+        parent.set(next, current);
+
+        const targetLayer = layerForPath(layers, next);
+        if (targetLayer !== undefined && !allowed.has(targetLayer)) {
+          const key = `${filePath}|${targetLayer}`;
+          if (!alreadyReported.has(key)) {
+            alreadyReported.add(key);
+            const paths = findDependencyPaths(analysis, filePath, next, {
+              ignoreTypeOnly,
+              maxPaths: 3,
+            });
+            const path =
+              paths[0] ??
+              (() => {
+                const hops = [next];
+                let cursor: string | undefined = next;
+                while (cursor !== undefined && cursor !== filePath) {
+                  cursor = parent.get(cursor);
+                  if (cursor !== undefined) {
+                    hops.unshift(cursor);
+                  }
+                }
+                return hops;
+              })();
+            const explanation: DependencyPathExplanation = {
+              path,
+              kind: path.length > 2 ? "transitive" : "direct",
+              alternates: paths.slice(1),
+            };
+            findings.push(
+              findingFromExplanation(
+                ruleId,
+                severity,
+                filePath,
+                sourceLayer,
+                targetLayer,
+                explanation,
+                undefined,
+                undefined,
+              ),
+            );
+          }
+          continue;
+        }
+        queue.push(next);
+      }
+    }
+  }
+
+  return findings;
 }
 
 export const architectureBoundariesRule: Rule = {
@@ -43,9 +164,9 @@ export const architectureBoundariesRule: Rule = {
   validateOptions(options: unknown): ArchitectureBoundariesOptions {
     const raw = assertPlainObject(options, this.id);
     for (const key of Object.keys(raw)) {
-      if (key !== "layers" && key !== "ignoreTypeOnly") {
+      if (key !== "layers" && key !== "ignoreTypeOnly" && key !== "checkTransitive") {
         throw new Error(
-          `Rule "${this.id}" has unknown option "${key}". Allowed options: layers, ignoreTypeOnly.`,
+          `Rule "${this.id}" has unknown option "${key}". Allowed options: layers, ignoreTypeOnly, checkTransitive.`,
         );
       }
     }
@@ -61,6 +182,12 @@ export const architectureBoundariesRule: Rule = {
     if ("ignoreTypeOnly" in raw) {
       assertBoolean(raw["ignoreTypeOnly"], this.id, "ignoreTypeOnly");
       ignoreTypeOnly = raw["ignoreTypeOnly"];
+    }
+
+    let checkTransitive = false;
+    if ("checkTransitive" in raw) {
+      assertBoolean(raw["checkTransitive"], this.id, "checkTransitive");
+      checkTransitive = raw["checkTransitive"];
     }
 
     const layers: ArchitectureLayer[] = [];
@@ -104,18 +231,21 @@ export const architectureBoundariesRule: Rule = {
       }
     }
 
-    return { layers, ignoreTypeOnly };
+    return { layers, ignoreTypeOnly, checkTransitive };
   },
 
   evaluate(context: RuleContext): Finding[] {
     const options = context.options as ArchitectureBoundariesOptions;
-    const changed = new Set(
-      context.changeSet.files.filter((file) => file.kind !== "deleted").map((file) => file.path),
-    );
+    const changed = [...context.changeSet.files]
+      .filter((file) => file.kind !== "deleted")
+      .map((file) => file.path)
+      .sort((a, b) => a.localeCompare(b));
+    const changedSet = new Set(changed);
     const findings: Finding[] = [];
+    const reported = new Set<string>();
 
     for (const file of context.analysis.files) {
-      if (!changed.has(file.filePath)) {
+      if (!changedSet.has(file.filePath)) {
         continue;
       }
       const sourceLayer = layerForPath(options.layers, file.filePath);
@@ -142,30 +272,37 @@ export const architectureBoundariesRule: Rule = {
         if (allowed.has(targetLayer)) {
           continue;
         }
-        const dependencyPath = dependencyPathFromReference(file.filePath, reference);
-        const via =
-          dependencyPath !== undefined && dependencyPath.length > 2
-            ? ` path: ${formatDependencyPath(dependencyPath)}${
-                reference.viaReExport === true ? " (re-export)" : ""
-              }`
-            : reference.viaReExport === true
-              ? ` via re-export of "${reference.specifier}"`
-              : ` (via "${reference.specifier}")`;
-        const finding: Finding = {
-          ruleId: this.id,
-          severity: context.severity,
-          filePath: file.filePath,
-          message: `Layer "${sourceLayer}" must not import layer "${targetLayer}"${via}.`,
-          suggestion: `Allow "${targetLayer}" in architecture-boundaries layer "${sourceLayer}".mayImport, or remove the dependency.`,
-        };
-        if (dependencyPath !== undefined) {
-          finding.dependencyPath = dependencyPath;
-        }
-        if (reference.location.line !== undefined || reference.location.column !== undefined) {
-          finding.location = { ...reference.location };
-        }
-        findings.push(finding);
+        const explanation = explainDependencyPath(context.analysis, file.filePath, reference, {
+          ignoreTypeOnly: options.ignoreTypeOnly,
+        });
+        reported.add(`${file.filePath}|${targetLayer}`);
+        findings.push(
+          findingFromExplanation(
+            this.id,
+            context.severity,
+            file.filePath,
+            sourceLayer,
+            targetLayer,
+            explanation,
+            reference.specifier,
+            reference.location,
+          ),
+        );
       }
+    }
+
+    if (options.checkTransitive) {
+      findings.push(
+        ...collectTransitiveFindings(
+          this.id,
+          context.severity,
+          options.layers,
+          context.analysis,
+          changed,
+          options.ignoreTypeOnly,
+          reported,
+        ),
+      );
     }
 
     return findings;

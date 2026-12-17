@@ -28,12 +28,16 @@ export {
   buildImportAdjacency,
   findDependencyPaths,
   dependencyPathFromReference,
+  explainDependencyPath,
+  formatDependencyPathNote,
   collectAnalyzerDiagnostics,
   buildArchitectureReport,
   formatArchitectureReportHuman,
 } from "./core/index.js";
 export type {
   FindDependencyPathsOptions,
+  DependencyPathKind,
+  DependencyPathExplanation,
   ArchitectureEdge,
   ArchitectureReport,
   ArchitectureReportDiagnostic,
@@ -238,6 +242,8 @@ export type {
   CommitMessageOptions,
   PackageBoundariesOptions,
   ArchitecturePackage,
+  PackageDiscoverSpec,
+  PackageNameFrom,
 } from "./rules/index.js";
 export { runCli, parseArgs, EXIT_SUCCESS, EXIT_VIOLATIONS, EXIT_ERROR } from "./cli/index.js";
 export { matchGlob, matchAnyGlob, mapGlobPath, globToRegExp } from "./shared/glob.js";
