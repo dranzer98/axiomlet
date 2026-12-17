@@ -29,8 +29,9 @@ describe("runCli", () => {
     expect(result.stdout).toMatch(/no-forbidden-imports/);
     expect(result.stdout).toMatch(/architecture-boundaries/);
     expect(result.stdout).toMatch(/protected-paths/);
-    expect(result.stdout).toMatch(/require-tests-for-changes/);
-    expect(result.stdout).toMatch(/no-circular-dependencies/);
+    expect(result.stdout).toMatch(/required-tests/);
+    expect(result.stdout).toMatch(/file-scope/);
+    expect(result.stdout).not.toMatch(/require-tests-for-changes|no-circular-dependencies/);
   });
 
   it("does not fake policy evaluation for init", async () => {

@@ -9,7 +9,7 @@ export interface TestMapping {
   test: string;
 }
 
-export interface RequireTestsForChangesOptions {
+export interface RequiredTestsOptions {
   mappings: TestMapping[];
 }
 
@@ -22,12 +22,12 @@ async function pathExists(absolutePath: string): Promise<boolean> {
   }
 }
 
-export const requireTestsForChangesRule: Rule = {
-  id: "require-tests-for-changes",
+export const requiredTestsRule: Rule = {
+  id: "required-tests",
   description: "Require corresponding test files when configured source files change.",
   defaultSeverity: "error",
 
-  validateOptions(options: unknown): RequireTestsForChangesOptions {
+  validateOptions(options: unknown): RequiredTestsOptions {
     const raw = assertPlainObject(options, this.id);
     for (const key of Object.keys(raw)) {
       if (key !== "mappings") {
@@ -75,7 +75,7 @@ export const requireTestsForChangesRule: Rule = {
   },
 
   async evaluate(context: RuleContext): Promise<Finding[]> {
-    const options = context.options as RequireTestsForChangesOptions;
+    const options = context.options as RequiredTestsOptions;
     const findings: Finding[] = [];
     const changedPaths = context.changeSet.files
       .filter((file) => file.kind !== "deleted")
@@ -100,7 +100,7 @@ export const requireTestsForChangesRule: Rule = {
           severity: context.severity,
           filePath,
           message: `Changed source "${filePath}" requires test file "${expectedTest}".`,
-          suggestion: `Add ${expectedTest}, or adjust require-tests-for-changes mappings.`,
+          suggestion: `Add ${expectedTest}, or adjust required-tests mappings.`,
         });
       }
     }

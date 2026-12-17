@@ -6,10 +6,10 @@ describe("listBuiltinRules", () => {
     const rules = listBuiltinRules();
     expect(rules.map((rule) => rule.id)).toEqual([
       "architecture-boundaries",
-      "no-circular-dependencies",
+      "file-scope",
       "no-forbidden-imports",
       "protected-paths",
-      "require-tests-for-changes",
+      "required-tests",
     ]);
   });
 });

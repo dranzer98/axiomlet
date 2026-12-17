@@ -81,17 +81,17 @@ export {
   noForbiddenImportsRule,
   architectureBoundariesRule,
   protectedPathsRule,
-  requireTestsForChangesRule,
-  noCircularDependenciesRule,
+  requiredTestsRule,
+  fileScopeRule,
 } from "./rules/index.js";
 export type {
   NoForbiddenImportsOptions,
   ArchitectureBoundariesOptions,
   ArchitectureLayer,
   ProtectedPathsOptions,
-  RequireTestsForChangesOptions,
+  RequiredTestsOptions,
   TestMapping,
-  NoCircularDependenciesOptions,
+  FileScopeOptions,
 } from "./rules/index.js";
 export { runCli, parseArgs, EXIT_SUCCESS, EXIT_VIOLATIONS, EXIT_ERROR } from "./cli/index.js";
 export { matchGlob, matchAnyGlob, mapGlobPath, globToRegExp } from "./shared/glob.js";

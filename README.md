@@ -49,8 +49,8 @@ After build, the `axiomlet` binary is available at `dist/cli/bin.js` (also wired
 - `no-forbidden-imports` — block prohibited import specifiers/paths
 - `architecture-boundaries` — enforce allowed layer dependency directions
 - `protected-paths` — flag changes under protected globs
-- `require-tests-for-changes` — require mapped tests when sources change
-- `no-circular-dependencies` — detect import cycles touching the change set
+- `required-tests` — require mapped tests when sources change
+- `file-scope` — restrict which paths may change (`allow` / `deny` policies)
 
 ## Configuration
 
@@ -88,16 +88,21 @@ rules:
       paths:
         - "src/generated/**"
 
-  require-tests-for-changes:
+  required-tests:
     severity: error
     options:
       mappings:
         - source: "src/**/*.ts"
           test: "tests/**/*.test.ts"
 
-  no-circular-dependencies:
+  file-scope:
     severity: error
-    options: {}
+    options:
+      allow:
+        - "src/**"
+        - "tests/**"
+      deny:
+        - "src/generated/**"
 ```
 
 ## Scripts

@@ -63,7 +63,7 @@ describe("axiomlet check integration", () => {
     expect(result.stdout).toMatch(/error=1/);
   });
 
-  it("detects architecture boundary and circular dependency violations", async () => {
+  it("detects architecture boundary violations", async () => {
     const { root } = await createTempRepo();
     await writeFile(
       path.join(root, ".axiomlet.yml"),
@@ -85,36 +85,50 @@ describe("axiomlet check integration", () => {
         "          mayImport:",
         "            - domain",
         "            - infrastructure",
-        "  no-circular-dependencies:",
-        "    severity: error",
-        "    options: {}",
         "",
       ].join("\n"),
       "utf8",
     );
     await writeRepoFile(root, "src/infrastructure/db.ts", 'export const db = "db";\n');
-    await writeRepoFile(
-      root,
-      "src/domain/b.ts",
-      'import { a } from "./a.js";\nexport const b = a;\n',
-    );
     await commitAll(root, "base");
 
     await writeRepoFile(
       root,
       "src/domain/a.ts",
-      [
-        'import { db } from "../infrastructure/db.js";',
-        'import { b } from "./b.js";',
-        "export const a = db + b;",
-        "",
-      ].join("\n"),
+      ['import { db } from "../infrastructure/db.js";', "export const a = db;", ""].join("\n"),
     );
 
     const result = await runCli(["check"], { cwd: root });
     expect(result.exitCode).toBe(EXIT_VIOLATIONS);
     expect(result.stdout).toMatch(/architecture-boundaries/);
-    expect(result.stdout).toMatch(/no-circular-dependencies/);
+  });
+
+  it("enforces file-scope allow/deny policies", async () => {
+    const { root } = await createTempRepo();
+    await writeFile(
+      path.join(root, ".axiomlet.yml"),
+      [
+        "version: 1",
+        "rules:",
+        "  file-scope:",
+        "    severity: error",
+        "    options:",
+        "      allow:",
+        "        - src/**",
+        "      deny:",
+        "        - src/secret/**",
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+    await commitAll(root, "config");
+    await writeRepoFile(root, "docs/note.md", "# note\n");
+    await writeRepoFile(root, "src/secret/key.ts", "export const k = 1;\n");
+
+    const result = await runCli(["check"], { cwd: root });
+    expect(result.exitCode).toBe(EXIT_VIOLATIONS);
+    expect(result.stdout).toMatch(/file-scope/);
+    expect(result.stdout).toMatch(/outside the allowed file-scope|denied by file-scope/);
   });
 
   it("requires tests for changed sources", async () => {
@@ -124,7 +138,7 @@ describe("axiomlet check integration", () => {
       [
         "version: 1",
         "rules:",
-        "  require-tests-for-changes:",
+        "  required-tests:",
         "    severity: error",
         "    options:",
         "      mappings:",
@@ -139,7 +153,7 @@ describe("axiomlet check integration", () => {
 
     const result = await runCli(["check"], { cwd: root });
     expect(result.exitCode).toBe(EXIT_VIOLATIONS);
-    expect(result.stdout).toMatch(/require-tests-for-changes/);
+    expect(result.stdout).toMatch(/required-tests/);
     expect(result.stdout).toMatch(/tests\/service\.test\.ts/);
   });
 

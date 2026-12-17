@@ -9,8 +9,8 @@ export {
   noForbiddenImportsRule,
   architectureBoundariesRule,
   protectedPathsRule,
-  requireTestsForChangesRule,
-  noCircularDependenciesRule,
+  requiredTestsRule,
+  fileScopeRule,
 } from "./registry.js";
 export type { NoForbiddenImportsOptions } from "./no-forbidden-imports.js";
 export type {
@@ -18,5 +18,5 @@ export type {
   ArchitectureLayer,
 } from "./architecture-boundaries.js";
 export type { ProtectedPathsOptions } from "./protected-paths.js";
-export type { RequireTestsForChangesOptions, TestMapping } from "./require-tests-for-changes.js";
-export type { NoCircularDependenciesOptions } from "./no-circular-dependencies.js";
+export type { RequiredTestsOptions, TestMapping } from "./required-tests.js";
+export type { FileScopeOptions } from "./file-scope.js";

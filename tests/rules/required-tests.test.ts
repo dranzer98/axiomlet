@@ -3,9 +3,9 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { RuleContext } from "../../src/index.js";
-import { requireTestsForChangesRule } from "../../src/rules/index.js";
+import { requiredTestsRule } from "../../src/rules/index.js";
 
-describe("require-tests-for-changes", () => {
+describe("required-tests", () => {
   it("requires mapped test files for changed sources", async () => {
     const root = await mkdtemp(path.join(os.tmpdir(), "axiomlet-req-tests-"));
     await mkdir(path.join(root, "src"), { recursive: true });
@@ -14,7 +14,7 @@ describe("require-tests-for-changes", () => {
     await writeFile(path.join(root, "src", "b.ts"), "export {}\n");
     await writeFile(path.join(root, "tests", "b.test.ts"), "export {}\n");
 
-    const options = requireTestsForChangesRule.validateOptions({
+    const options = requiredTestsRule.validateOptions({
       mappings: [{ source: "src/**/*.ts", test: "tests/**/*.test.ts" }],
     });
     const context: RuleContext = {
@@ -31,8 +31,9 @@ describe("require-tests-for-changes", () => {
       analysis: { files: [] },
     };
 
-    const findings = await requireTestsForChangesRule.evaluate(context);
+    const findings = await requiredTestsRule.evaluate(context);
     expect(findings).toHaveLength(1);
+    expect(findings[0]?.ruleId).toBe("required-tests");
     expect(findings[0]?.filePath).toBe("src/a.ts");
     expect(findings[0]?.message).toMatch(/tests\/a\.test\.ts/);
   });
