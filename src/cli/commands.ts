@@ -425,6 +425,31 @@ async function evaluateRepository(
     };
   }
 
+  let commitSubjects: readonly string[] | undefined;
+  const needsCommitSubjects =
+    rootEnabledRules.some((entry) => entry.rule.id === "commit-message") ||
+    partitions.some((partition) => "commit-message" in partition.effective.rules);
+  if (needsCommitSubjects && changeSet.baseRef !== undefined) {
+    try {
+      commitSubjects = await defaultGitClient.getCommitSubjects({
+        repositoryRoot,
+        baseRef: changeSet.baseRef,
+      });
+    } catch (error) {
+      const message =
+        error instanceof GitError
+          ? error.message
+          : error instanceof Error
+            ? error.message
+            : String(error);
+      return {
+        exitCode: EXIT_ERROR,
+        stdout: "",
+        stderr: `${message}\n`,
+      };
+    }
+  }
+
   const minSeverity: Severity = args.flags.severity ?? "info";
   const findings: Finding[] = [];
   let suppressedCount = 0;
@@ -475,6 +500,7 @@ async function evaluateRepository(
         changeSet: scopedChangeSet,
         rules: enabledRules,
         analysis,
+        ...(commitSubjects !== undefined ? { commitSubjects } : {}),
       });
       partitionFindings = result.findings;
     } catch (error) {

@@ -134,4 +134,22 @@ describe("SystemGitClient", () => {
     expect(renamed?.kind).toBe("renamed");
     expect(renamed?.previousPath).toBe("before.ts");
   });
+
+  it("reads commit subjects for baseRef...HEAD oldest first", async () => {
+    const { root } = await createTempRepo();
+    await writeRepoFile(root, "a.ts", "1\n");
+    await commitAll(root, "base commit");
+    const baseSha = (await gitMutate(root, ["rev-parse", "HEAD"])).trim();
+
+    await writeRepoFile(root, "a.ts", "2\n");
+    await commitAll(root, "feat: first");
+    await writeRepoFile(root, "a.ts", "3\n");
+    await commitAll(root, "feat: second");
+
+    const subjects = await client.getCommitSubjects({
+      repositoryRoot: root,
+      baseRef: baseSha,
+    });
+    expect(subjects).toEqual(["feat: first", "feat: second"]);
+  });
 });

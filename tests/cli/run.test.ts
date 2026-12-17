@@ -45,6 +45,10 @@ describe("runCli", () => {
     expect(result.stdout).toMatch(/required-files/);
     expect(result.stdout).toMatch(/ownership/);
     expect(result.stdout).toMatch(/naming-conventions/);
+    expect(result.stdout).toMatch(/changelog-required/);
+    expect(result.stdout).toMatch(/documentation-required/);
+    expect(result.stdout).toMatch(/required-migrations/);
+    expect(result.stdout).toMatch(/commit-message/);
     expect(result.stdout).not.toMatch(/require-tests-for-changes/);
   });
 

@@ -49,11 +49,15 @@ export function normalizeConfigWithDisables(
     : [];
   const suppressions: SuppressionConfig[] = suppressionsRaw.map((entry) => {
     const paths = Array.isArray(entry["paths"]) ? ([...entry["paths"]] as string[]) : [];
-    return {
+    const normalized: SuppressionConfig = {
       rule: String(entry["rule"]).trim(),
       reason: String(entry["reason"]).trim(),
       paths,
     };
+    if (typeof entry["expires"] === "string" && entry["expires"].trim().length > 0) {
+      normalized.expires = entry["expires"].trim();
+    }
+    return normalized;
   });
 
   const baseline = typeof raw["baseline"] === "string" ? (raw["baseline"] as string).trim() : "";

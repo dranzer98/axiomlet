@@ -1,7 +1,13 @@
 export { findingIdentity, compareIdentities } from "./identity.js";
 export type { SuppressionConfig, BaselineFinding, BaselineDocument } from "./types.js";
 export { BASELINE_VERSION, DEFAULT_BASELINE_FILENAME } from "./types.js";
-export { filterConfigSuppressions, type SuppressionFilterResult } from "./suppressions.js";
+export {
+  filterConfigSuppressions,
+  utcCalendarDate,
+  isValidExpiresDate,
+  type SuppressionFilterResult,
+  type SuppressionFilterOptions,
+} from "./suppressions.js";
 export {
   parseInlineDirectives,
   filterInlineSuppressions,

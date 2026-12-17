@@ -32,6 +32,7 @@ export type {
   BaselineDocument,
   InlineDirective,
   SuppressionFilterResult,
+  SuppressionFilterOptions,
   InlineSuppressionFilterResult,
   BaselineFilterResult,
 } from "./adoption/index.js";
@@ -41,6 +42,8 @@ export {
   BASELINE_VERSION,
   DEFAULT_BASELINE_FILENAME,
   filterConfigSuppressions,
+  utcCalendarDate,
+  isValidExpiresDate,
   parseInlineDirectives,
   filterInlineSuppressions,
   findingsToBaseline,
@@ -178,6 +181,11 @@ export {
   requiredFilesRule,
   ownershipRule,
   namingConventionsRule,
+  changelogRequiredRule,
+  documentationRequiredRule,
+  requiredMigrationsRule,
+  commitMessageRule,
+  COMMIT_MESSAGE_FINDING_PATH,
 } from "./rules/index.js";
 export type {
   NoForbiddenImportsOptions,
@@ -196,6 +204,12 @@ export type {
   NamingConventionsOptions,
   NamingConventionRule,
   NamingStyle,
+  ChangelogRequiredOptions,
+  DocumentationRequiredOptions,
+  DocumentationRequirement,
+  RequiredMigrationsOptions,
+  MigrationMapping,
+  CommitMessageOptions,
 } from "./rules/index.js";
 export { runCli, parseArgs, EXIT_SUCCESS, EXIT_VIOLATIONS, EXIT_ERROR } from "./cli/index.js";
 export { matchGlob, matchAnyGlob, mapGlobPath, globToRegExp } from "./shared/glob.js";

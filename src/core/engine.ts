@@ -21,6 +21,7 @@ function createEngine(): PolicyEngine {
           options: entry.options,
           severity: entry.severity,
           analysis: input.analysis,
+          ...(input.commitSubjects !== undefined ? { commitSubjects: input.commitSubjects } : {}),
         };
         const ruleFindings = await entry.rule.evaluate(context);
         findings.push(...ruleFindings);

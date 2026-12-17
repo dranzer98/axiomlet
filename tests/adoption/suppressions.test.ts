@@ -50,4 +50,26 @@ describe("filterConfigSuppressions", () => {
     expect(result.suppressed).toHaveLength(2);
     expect(result.active.map((f) => f.ruleId)).toEqual(["protected-paths"]);
   });
+
+  it("stops suppressing after expires (inclusive end date)", () => {
+    const suppressions = [
+      {
+        rule: "no-forbidden-imports",
+        reason: "Temporary until cutover",
+        paths: [],
+        expires: "2026-06-01",
+      },
+    ];
+
+    const stillActive = filterConfigSuppressions(findings, suppressions, {
+      asOfDate: "2026-06-01",
+    });
+    expect(stillActive.suppressed).toHaveLength(2);
+
+    const expired = filterConfigSuppressions(findings, suppressions, {
+      asOfDate: "2026-06-02",
+    });
+    expect(expired.suppressed).toHaveLength(0);
+    expect(expired.active).toHaveLength(3);
+  });
 });

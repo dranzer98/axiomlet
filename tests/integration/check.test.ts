@@ -5,7 +5,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { EXIT_ERROR, EXIT_SUCCESS, EXIT_VIOLATIONS } from "../../src/cli/exit-codes.js";
 import { runCli } from "../../src/cli/run.js";
-import { commitAll, createTempRepo, writeRepoFile } from "../git/temp-repo.js";
+import { commitAll, createTempRepo, gitMutate, writeRepoFile } from "../git/temp-repo.js";
 
 describe("axiomlet check integration", () => {
   it("exits 0 when configured rules find no error violations", async () => {
@@ -383,6 +383,64 @@ describe("axiomlet check integration", () => {
     const result = await runCli(["check"], { cwd: root });
     expect(result.exitCode).toBe(EXIT_SUCCESS);
     expect(result.stdout).toMatch(/Suppressed: 1 finding/);
+  });
+
+  it("requires changelog updates and honors suppression expiry", async () => {
+    const { root } = await createTempRepo();
+    await writeFile(
+      path.join(root, ".axiomlet.yml"),
+      [
+        "version: 1",
+        "suppressions:",
+        "  - rule: changelog-required",
+        "    reason: Temporary until release train",
+        "    expires: 2020-01-01",
+        "rules:",
+        "  changelog-required:",
+        "    severity: error",
+        "    options:",
+        "      when:",
+        "        - src/**",
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+    await commitAll(root, "config");
+    await writeRepoFile(root, "src/app.ts", "export {}\n");
+
+    const result = await runCli(["check"], { cwd: root });
+    expect(result.exitCode).toBe(EXIT_VIOLATIONS);
+    expect(result.stdout).toMatch(/changelog-required/);
+    expect(result.stdout).toMatch(/CHANGELOG\.md/);
+  });
+
+  it("enforces commit-message subjects against --base", async () => {
+    const { root } = await createTempRepo();
+    await writeFile(
+      path.join(root, ".axiomlet.yml"),
+      [
+        "version: 1",
+        "rules:",
+        "  commit-message:",
+        "    severity: error",
+        "    options:",
+        "      subjectPattern: '^(feat|fix): .+'",
+        "      forbidPrefixes:",
+        "        - WIP",
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+    await commitAll(root, "config");
+    const baseSha = (await gitMutate(root, ["rev-parse", "HEAD"])).trim();
+
+    await writeRepoFile(root, "src/app.ts", "export {}\n");
+    await commitAll(root, "WIP: not ready");
+
+    const result = await runCli(["check", "--base", baseSha], { cwd: root });
+    expect(result.exitCode).toBe(EXIT_VIOLATIONS);
+    expect(result.stdout).toMatch(/commit-message/);
+    expect(result.stdout).toMatch(/WIP/);
   });
 
   it("baselines known findings and still fails on new ones", async () => {

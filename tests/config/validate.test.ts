@@ -87,6 +87,7 @@ describe("validateRawConfig", () => {
             rule: "no-forbidden-imports",
             reason: "Legacy vendor SDK until migration completes",
             paths: ["src/legacy/**"],
+            expires: "2026-12-31",
           },
         ],
       }),
@@ -97,6 +98,7 @@ describe("validateRawConfig", () => {
         rule: "no-forbidden-imports",
         reason: "Legacy vendor SDK until migration completes",
         paths: ["src/legacy/**"],
+        expires: "2026-12-31",
       },
     ]);
   });
@@ -109,6 +111,36 @@ describe("validateRawConfig", () => {
         suppressions: [{ rule: "protected-paths" }],
       }),
     ).toThrow(/reason/);
+  });
+
+  it("rejects invalid suppression expires values", () => {
+    expect(() =>
+      validateRawConfig({
+        version: 1,
+        rules: {},
+        suppressions: [
+          {
+            rule: "protected-paths",
+            reason: "temporary",
+            expires: "06-01-2026",
+          },
+        ],
+      }),
+    ).toThrow(/YYYY-MM-DD/);
+
+    expect(() =>
+      validateRawConfig({
+        version: 1,
+        rules: {},
+        suppressions: [
+          {
+            rule: "protected-paths",
+            reason: "temporary",
+            expires: "2026-13-40",
+          },
+        ],
+      }),
+    ).toThrow(/valid calendar date/);
   });
 
   it("accepts plugins and rejects empty plugin entries", () => {

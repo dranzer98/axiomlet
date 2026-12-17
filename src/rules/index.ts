@@ -16,6 +16,10 @@ export {
   requiredFilesRule,
   ownershipRule,
   namingConventionsRule,
+  changelogRequiredRule,
+  documentationRequiredRule,
+  requiredMigrationsRule,
+  commitMessageRule,
 } from "./registry.js";
 export type { NoForbiddenImportsOptions } from "./no-forbidden-imports.js";
 export type {
@@ -34,3 +38,11 @@ export type {
   NamingConventionRule,
   NamingStyle,
 } from "./naming-conventions.js";
+export type { ChangelogRequiredOptions } from "./changelog-required.js";
+export type {
+  DocumentationRequiredOptions,
+  DocumentationRequirement,
+} from "./documentation-required.js";
+export type { RequiredMigrationsOptions, MigrationMapping } from "./required-migrations.js";
+export type { CommitMessageOptions } from "./commit-message.js";
+export { COMMIT_MESSAGE_FINDING_PATH } from "./commit-message.js";
