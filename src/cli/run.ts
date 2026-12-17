@@ -4,13 +4,14 @@ import {
   runInit,
   runRules,
   runVersion,
+  type CommandOptions,
   type CommandResult,
 } from "./commands.js";
 import { EXIT_ERROR } from "./exit-codes.js";
 import { formatHelp } from "./help.js";
 import { parseArgs } from "./parse-args.js";
 
-export function runCli(argv: string[]): CommandResult {
+export async function runCli(argv: string[], options: CommandOptions = {}): Promise<CommandResult> {
   const args = parseArgs(argv);
 
   if (args.unknownFlags.length > 0) {
@@ -44,7 +45,7 @@ export function runCli(argv: string[]): CommandResult {
     case "init":
       return runInit(args);
     case "check":
-      return runCheck(args);
+      return runCheck(args, options);
     case "rules":
       return runRules(args);
   }

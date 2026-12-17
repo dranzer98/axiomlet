@@ -1,0 +1,75 @@
+import { describe, expect, it } from "vitest";
+import { ConfigError } from "../../src/config/errors.js";
+import { normalizeConfig } from "../../src/config/normalize.js";
+import { validateRawConfig } from "../../src/config/validate.js";
+
+describe("validateRawConfig", () => {
+  it("accepts a minimal valid config", () => {
+    const raw = validateRawConfig({ version: 1, rules: {} });
+    expect(raw["version"]).toBe(1);
+  });
+
+  it("accepts the CURSOR_PLAN example shape", () => {
+    const raw = validateRawConfig({
+      version: 1,
+      rules: {
+        "no-forbidden-imports": {
+          severity: "error",
+          options: { forbidden: ["@app/infrastructure/*"] },
+        },
+        "protected-paths": {
+          severity: "warning",
+          options: { paths: ["src/generated/**"] },
+        },
+      },
+      include: ["src/**"],
+      exclude: ["**/*.generated.ts"],
+      languages: { typescript: { tsconfig: "tsconfig.json" } },
+    });
+    const config = normalizeConfig(raw);
+    expect(config.version).toBe(1);
+    expect(config.rules["no-forbidden-imports"]?.severity).toBe("error");
+    expect(config.include).toEqual(["src/**"]);
+    expect(config.exclude).toEqual(["**/*.generated.ts"]);
+  });
+
+  it("rejects missing version and rules", () => {
+    expect(() => validateRawConfig({})).toThrow(ConfigError);
+    expect(() => validateRawConfig({ version: 1 })).toThrow(/rules/i);
+    expect(() => validateRawConfig({ rules: {} })).toThrow(/version/i);
+  });
+
+  it("rejects unsupported version and unknown keys", () => {
+    expect(() => validateRawConfig({ version: 2, rules: {} })).toThrow(
+      /Unsupported config version/,
+    );
+    expect(() => validateRawConfig({ version: 1, rules: {}, extra: true })).toThrow(
+      /Unknown top-level key/,
+    );
+  });
+
+  it("rejects invalid severity and non-object rules", () => {
+    expect(() =>
+      validateRawConfig({
+        version: 1,
+        rules: { x: { severity: "fatal" } },
+      }),
+    ).toThrow(/invalid severity/);
+    expect(() => validateRawConfig({ version: 1, rules: { x: "error" } })).toThrow(
+      /must be a mapping/,
+    );
+  });
+
+  it("normalizes omitted options and include/exclude", () => {
+    const config = normalizeConfig(
+      validateRawConfig({
+        version: 1,
+        rules: { "file-scope": { severity: "info" } },
+      }),
+    );
+    expect(config.rules["file-scope"]?.options).toEqual({});
+    expect(config.include).toEqual([]);
+    expect(config.exclude).toEqual([]);
+    expect(config.languages).toEqual({});
+  });
+});

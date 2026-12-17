@@ -10,14 +10,14 @@ Usage:
 
 Commands:
   init                 Create a starter .axiomlet.yml (not implemented yet)
-  check                Run policy checks (not implemented yet)
+  check                Load config and detect Git changes (policy evaluation not implemented yet)
   rules                List available rules (not implemented yet)
   help                 Show this help message
   version              Show version
 
 Options:
-  --staged             Check staged changes only (requires check; not implemented yet)
-  --base <ref>         Compare against a Git ref (requires check; not implemented yet)
+  --staged             Check staged changes only (requires check)
+  --base <ref>         Compare against a Git ref (requires check)
   -h, --help           Show help
   -V, --version        Show version
 

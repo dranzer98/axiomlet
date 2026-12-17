@@ -26,8 +26,33 @@ export type {
 } from "./analyzers/index.js";
 export { AnalyzerRegistry, defaultAnalyzerRegistry } from "./analyzers/index.js";
 
-export type { RuleConfig, AxiomletConfig } from "./config/index.js";
+export type {
+  RuleConfig,
+  AxiomletConfig,
+  LoadConfigResult,
+  LoadConfigOptions,
+} from "./config/index.js";
+export {
+  ConfigError,
+  DEFAULT_CONFIG_FILENAME,
+  SUPPORTED_CONFIG_VERSION,
+  validateRawConfig,
+  normalizeConfig,
+  loadConfig,
+  findConfigDirectory,
+} from "./config/index.js";
+
 export type { GitChangeOptions, GitClient } from "./git/index.js";
+export {
+  SystemGitClient,
+  defaultGitClient,
+  getRepositoryRoot,
+  GitError,
+  parseNameStatusZ,
+  parseNulPathsAsAdded,
+  mergeChangedFiles,
+} from "./git/index.js";
+
 export type { ReportInput, Reporter } from "./reporters/index.js";
 export { listBuiltinRules } from "./rules/index.js";
 export { runCli, parseArgs, EXIT_SUCCESS, EXIT_VIOLATIONS, EXIT_ERROR } from "./cli/index.js";

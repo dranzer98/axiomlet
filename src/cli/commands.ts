@@ -1,3 +1,8 @@
+import path from "node:path";
+import { ConfigError, loadConfig } from "../config/index.js";
+import type { ChangeSet } from "../core/types.js";
+import { defaultGitClient, getRepositoryRoot, GitError } from "../git/index.js";
+import type { GitChangeOptions } from "../git/types.js";
 import { EXIT_ERROR, EXIT_SUCCESS } from "./exit-codes.js";
 import { formatHelp, formatVersion } from "./help.js";
 import type { ParsedArgs } from "./parse-args.js";
@@ -16,11 +21,45 @@ function notImplemented(feature: string): CommandResult {
   };
 }
 
+function formatChangeSummary(changeSet: ChangeSet): string {
+  const counts = {
+    added: 0,
+    modified: 0,
+    deleted: 0,
+    renamed: 0,
+  };
+  for (const file of changeSet.files) {
+    counts[file.kind] += 1;
+  }
+  const mode =
+    changeSet.staged === true
+      ? "staged"
+      : changeSet.baseRef !== undefined
+        ? `base ${changeSet.baseRef}`
+        : "working tree";
+  return [
+    `Changed files (${mode}): ${changeSet.files.length}`,
+    `  added=${counts.added} modified=${counts.modified} deleted=${counts.deleted} renamed=${counts.renamed}`,
+  ].join("\n");
+}
+
+export interface CommandOptions {
+  /** Working directory for config/Git discovery (defaults to process.cwd()). */
+  cwd?: string;
+}
+
 export function runInit(_args: ParsedArgs): CommandResult {
   return notImplemented("axiomlet init");
 }
 
-export function runCheck(args: ParsedArgs): CommandResult {
+/**
+ * Load config and resolve the Git change set, then stop before policy evaluation.
+ * Policy rules arrive in Milestone 4 — this command must not invent findings.
+ */
+export async function runCheck(
+  args: ParsedArgs,
+  options: CommandOptions = {},
+): Promise<CommandResult> {
   if (args.flags.staged && args.flags.base !== undefined) {
     return {
       exitCode: EXIT_ERROR,
@@ -29,13 +68,85 @@ export function runCheck(args: ParsedArgs): CommandResult {
     };
   }
 
-  if (args.flags.staged) {
-    return notImplemented("axiomlet check --staged");
+  const cwd = path.resolve(options.cwd ?? process.cwd());
+
+  let repositoryRoot: string;
+  try {
+    repositoryRoot = await getRepositoryRoot(cwd);
+  } catch (error) {
+    const message =
+      error instanceof GitError
+        ? error.message
+        : error instanceof Error
+          ? error.message
+          : String(error);
+    return {
+      exitCode: EXIT_ERROR,
+      stdout: "",
+      stderr: `${message}\nAxiomlet check must run inside a Git repository.\n`,
+    };
   }
-  if (args.flags.base !== undefined) {
-    return notImplemented(`axiomlet check --base ${args.flags.base}`);
+
+  let configPath: string;
+  let ruleCount: number;
+  try {
+    const loaded = await loadConfig({ cwd, rootDir: repositoryRoot });
+    configPath = loaded.configPath;
+    ruleCount = Object.keys(loaded.config.rules).length;
+  } catch (error) {
+    if (error instanceof ConfigError) {
+      return {
+        exitCode: EXIT_ERROR,
+        stdout: "",
+        stderr: `${error.message}\n`,
+      };
+    }
+    const message = error instanceof Error ? error.message : String(error);
+    return {
+      exitCode: EXIT_ERROR,
+      stdout: "",
+      stderr: `Failed to load configuration: ${message}\n`,
+    };
   }
-  return notImplemented("axiomlet check");
+
+  let changeSet: ChangeSet;
+  try {
+    const gitOptions: GitChangeOptions = { repositoryRoot };
+    if (args.flags.staged) {
+      gitOptions.staged = true;
+    }
+    if (args.flags.base !== undefined) {
+      gitOptions.baseRef = args.flags.base;
+    }
+    changeSet = await defaultGitClient.getChangedFiles(gitOptions);
+  } catch (error) {
+    const message =
+      error instanceof GitError
+        ? error.message
+        : error instanceof Error
+          ? error.message
+          : String(error);
+    return {
+      exitCode: EXIT_ERROR,
+      stdout: "",
+      stderr: `${message}\n`,
+    };
+  }
+
+  const relativeConfig = path.relative(repositoryRoot, configPath) || configPath;
+  const stdout = [
+    `Loaded config: ${relativeConfig} (${ruleCount} rule${ruleCount === 1 ? "" : "s"} configured)`,
+    formatChangeSummary(changeSet),
+    "",
+    "Policy evaluation is not implemented yet (Milestone 4). Config and Git change detection succeeded.",
+    "",
+  ].join("\n");
+
+  return {
+    exitCode: EXIT_ERROR,
+    stdout,
+    stderr: "",
+  };
 }
 
 export function runRules(_args: ParsedArgs): CommandResult {
