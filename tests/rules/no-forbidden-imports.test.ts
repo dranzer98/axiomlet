@@ -62,4 +62,28 @@ describe("no-forbidden-imports", () => {
     expect(findings.map((f) => f.filePath).sort()).toEqual(["src/a.ts", "src/b.ts"]);
     expect(findings.every((f) => f.ruleId === "no-forbidden-imports")).toBe(true);
   });
+
+  it("treats literal package names as matching subpath imports", () => {
+    const findings = noForbiddenImportsRule.evaluate(
+      context({
+        changeSet: { files: [{ path: "src/a.ts", kind: "modified" }] },
+        options: { forbidden: ["lodash"] },
+        analysis: {
+          files: [
+            {
+              filePath: "src/a.ts",
+              languageId: "javascript",
+              imports: [
+                { specifier: "lodash/get", location: { line: 1, column: 1 } },
+                { specifier: "lodash-es", location: { line: 2, column: 1 } },
+              ],
+            },
+          ],
+        },
+      }),
+    ) as Finding[];
+
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.message).toMatch(/lodash\/get/);
+  });
 });

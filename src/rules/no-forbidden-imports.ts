@@ -1,9 +1,32 @@
 import type { Finding, Rule, RuleContext } from "../core/types.js";
-import { matchAnyGlob } from "../shared/glob.js";
+import { matchGlob } from "../shared/glob.js";
+import { pathVariantsForMatch } from "../shared/path-variants.js";
 import { assertPlainObject, assertStringArray } from "./helpers.js";
 
 export interface NoForbiddenImportsOptions {
   forbidden: string[];
+}
+
+/** True when pattern has no `*` wildcards (exact package/path name). */
+function isLiteralPattern(pattern: string): boolean {
+  return !pattern.includes("*");
+}
+
+/**
+ * Match a forbidden pattern against a specifier or resolved path.
+ * Literal patterns also match subpaths (`lodash` matches `lodash/get`).
+ */
+export function matchesForbiddenPattern(pattern: string, candidate: string): boolean {
+  const variants = pathVariantsForMatch(candidate);
+  for (const variant of variants) {
+    if (matchGlob(pattern, variant)) {
+      return true;
+    }
+    if (isLiteralPattern(pattern) && variant.startsWith(`${pattern}/`)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 export const noForbiddenImportsRule: Rule = {
@@ -43,7 +66,9 @@ export const noForbiddenImportsRule: Rule = {
         if (reference.resolvedPath !== undefined) {
           candidates.push(reference.resolvedPath);
         }
-        const matched = candidates.find((candidate) => matchAnyGlob(options.forbidden, candidate));
+        const matched = candidates.find((candidate) =>
+          options.forbidden.some((pattern) => matchesForbiddenPattern(pattern, candidate)),
+        );
         if (matched === undefined) {
           continue;
         }

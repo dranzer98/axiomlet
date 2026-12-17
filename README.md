@@ -6,32 +6,93 @@ Axiomlet is an open-source, local-first engineering policy checker. Your team wr
 
 It complements ESLint, Semgrep, and your test suite. It does not replace them.
 
-> **Status:** MVP complete (Milestones 1-6). Ready for an initial `0.1.0` release candidate. **Not published to npm yet** - install from source until a release is cut.
+> **Status:** `0.1.0` - install from npm or from source.
 
-## Quick start
+## Install
 
-**Requirements:** Node.js 20+, pnpm 10+, Git on `PATH`.
-
-```bash
-git clone https://github.com/dranzer98/axiomlet.git
-cd axiomlet
-pnpm install
-pnpm run build
-
-# Try the CLI
-pnpm axiomlet --help
-pnpm axiomlet init          # in a Git repository
-pnpm axiomlet check         # or: node dist/cli/bin.js check
-pnpm axiomlet rules
-```
-
-Point the built binary at another repo:
+**Requirements:** Node.js 20+, Git on `PATH`.
 
 ```bash
-node /path/to/axiomlet/dist/cli/bin.js check --base main
+# One-off
+npx axiomlet --help
+
+# Or add as a dev dependency
+npm install -D axiomlet
+# pnpm add -D axiomlet
 ```
 
-See a worked example under [`examples/basic-project/`](./examples/basic-project/).
+In a Git repository:
+
+```bash
+npx axiomlet init
+npx axiomlet check
+npx axiomlet rules
+```
+
+## Demonstration
+
+Here is a short, realistic loop: scaffold a policy, introduce a layering violation, and let Axiomlet fail the change set.
+
+```bash
+# 1) New git repo with a tiny layered layout
+mkdir demo && cd demo
+git init
+mkdir -p src/domain src/infrastructure
+echo 'export const id = 1' > src/domain/user.ts
+echo 'export const connect = () => {}' > src/infrastructure/db.ts
+git add -A && git commit -m "base"
+
+# 2) Scaffold policy (edit layers to match your tree)
+npx axiomlet init
+```
+
+Point architecture at your folders (excerpt):
+
+```yaml
+version: 1
+rules:
+  architecture-boundaries:
+    severity: error
+    options:
+      layers:
+        - name: domain
+          paths: ["src/domain/**"]
+          mayImport: [domain]
+        - name: infrastructure
+          paths: ["src/infrastructure/**"]
+          mayImport: [domain, infrastructure]
+  protected-paths:
+    severity: warning
+    options:
+      paths: ["src/generated/**"]
+```
+
+```bash
+# 3) Introduce a domain → infrastructure import (should fail)
+cat > src/domain/leak.ts <<'EOF'
+import { connect } from "../infrastructure/db.js";
+export const bad = connect;
+EOF
+git add src/domain/leak.ts
+
+npx axiomlet check --staged
+```
+
+Expected terminal output (abridged):
+
+```text
+Loaded config: .axiomlet.yml (2 rules enabled)
+Changed files (staged): 1
+  added=1 modified=0 deleted=0 renamed=0
+Language analysis: 2 file(s) analyzed
+
+error architecture-boundaries src/domain/leak.ts Layer "domain" must not import layer "infrastructure" (via "../infrastructure/db.js").
+  suggestion: Allow "infrastructure" in architecture-boundaries layer "domain".mayImport, or remove the dependency.
+
+Summary: 1 finding(s) (error=1 warning=0 info=0)
+```
+
+Exit code `1` means error-severity violations (safe for CI). A worked multi-rule sample lives under [`examples/basic-project/`](./examples/basic-project/).
 
 ## What you can enforce today
 
@@ -95,12 +156,15 @@ Exit codes for `check`: `0` no error findings, `1` error-severity violations, `2
 ## Development scripts
 
 ```bash
+pnpm install
 pnpm run typecheck
 pnpm run lint
 pnpm run format:check
 pnpm run test
 pnpm run build
 ```
+
+From source, run the CLI with `pnpm axiomlet` or `node dist/cli/bin.js`.
 
 ## Versioning
 

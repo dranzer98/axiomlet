@@ -1,5 +1,6 @@
 import type { Finding, Rule, RuleContext } from "../core/types.js";
 import { matchAnyGlob } from "../shared/glob.js";
+import { pathVariantsForMatch } from "../shared/path-variants.js";
 import { assertPlainObject, assertStringArray, isPlainObject } from "./helpers.js";
 
 export interface ArchitectureLayer {
@@ -13,8 +14,9 @@ export interface ArchitectureBoundariesOptions {
 }
 
 function layerForPath(layers: readonly ArchitectureLayer[], filePath: string): string | undefined {
+  const candidates = pathVariantsForMatch(filePath);
   for (const layer of layers) {
-    if (matchAnyGlob(layer.paths, filePath)) {
+    if (candidates.some((candidate) => matchAnyGlob(layer.paths, candidate))) {
       return layer.name;
     }
   }
