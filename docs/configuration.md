@@ -26,6 +26,9 @@ suppressions: []
 # Optional: path to a baseline file of known findings
 baseline: ""
 
+# Optional: local policy packs (paths, directories, or installed package names)
+packs: []
+
 # Optional: local plugin modules (paths or installed package names)
 plugins: []
 
@@ -47,6 +50,7 @@ rules:
 | `suppressions` | no | Array of exceptions. Each entry requires `rule` and a non-empty `reason`; optional `paths` globs and optional `expires` (`YYYY-MM-DD`). See [adoption.md](./adoption.md). |
 | `baseline` | no | Repository-relative path to a baseline JSON file of known findings. See [adoption.md](./adoption.md). |
 | `plugins` | no | Array of local plugin module paths or package names. See [plugins.md](./plugins.md). |
+| `packs` | no | Array of local policy pack paths, directories, or package names. See [packs.md](./packs.md). |
 
 Unknown top-level keys are rejected with a clear error.
 

@@ -13,6 +13,7 @@ const ALLOWED_TOP_LEVEL = new Set([
   "suppressions",
   "baseline",
   "plugins",
+  "packs",
 ]);
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -56,7 +57,7 @@ export function validateRawConfig(raw: unknown, configPath?: string): Record<str
   for (const key of Object.keys(raw)) {
     if (!ALLOWED_TOP_LEVEL.has(key)) {
       throw new ConfigError(
-        `Unknown top-level key "${key}". Allowed keys: version, rules, include, exclude, languages, suppressions, baseline, plugins.`,
+        `Unknown top-level key "${key}". Allowed keys: version, rules, include, exclude, languages, suppressions, baseline, plugins, packs.`,
         configPath,
       );
     }
@@ -218,6 +219,16 @@ export function validateRawConfig(raw: unknown, configPath?: string): Record<str
       const entry = (raw["plugins"] as string[])[i];
       if (entry === undefined || entry.trim().length === 0) {
         throw new ConfigError(`"plugins[${i}]" must be a non-empty string.`, configPath);
+      }
+    }
+  }
+
+  if ("packs" in raw) {
+    assertStringArray(raw["packs"], "packs", configPath);
+    for (let i = 0; i < (raw["packs"] as string[]).length; i += 1) {
+      const entry = (raw["packs"] as string[])[i];
+      if (entry === undefined || entry.trim().length === 0) {
+        throw new ConfigError(`"packs[${i}]" must be a non-empty string.`, configPath);
       }
     }
   }

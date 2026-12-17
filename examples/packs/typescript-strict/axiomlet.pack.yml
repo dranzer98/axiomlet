@@ -1,0 +1,34 @@
+version: 1
+id: typescript-strict
+description: Shared TypeScript baseline policies for application sources
+
+rules:
+  no-forbidden-imports:
+    severity: error
+    options:
+      forbidden:
+        - lodash
+        - moment
+
+  file-scope:
+    severity: error
+    options:
+      allow:
+        - "src/**"
+        - "tests/**"
+        - "docs/**"
+        - "*.md"
+        - "package.json"
+        - "tsconfig*.json"
+        - ".axiomlet.yml"
+
+  naming-conventions:
+    severity: warning
+    options:
+      rules:
+        - paths:
+            - "src/**/*.ts"
+          style: kebab-case
+
+exclude:
+  - "**/*.gen.ts"

@@ -39,6 +39,7 @@ import {
 } from "../core/index.js";
 import { defaultGitClient, getRepositoryRoot, GitError } from "../git/index.js";
 import type { GitChangeOptions } from "../git/types.js";
+import { applyConfiguredPacks } from "../packs/index.js";
 import { loadConfiguredPlugins } from "../plugins/index.js";
 import { filterFindingsByMinSeverity, getReporter, type ReportFormat } from "../reporters/index.js";
 import { getBuiltinRule, listBuiltinRules } from "../rules/index.js";
@@ -221,6 +222,8 @@ interface EvaluationSuccess {
   nestedConfigCount: number;
   /** Number of plugin modules successfully loaded for this run. */
   pluginModuleCount: number;
+  /** Number of policy packs successfully loaded for this run. */
+  packCount: number;
   /**
    * Effective configs keyed by nearest relative directory ("" = root),
    * used to resolve package-local baselines.
@@ -351,6 +354,41 @@ async function evaluateRepository(
       exitCode: EXIT_ERROR,
       stdout: "",
       stderr: `Failed to resolve nested configuration: ${message}\n`,
+    };
+  }
+
+  let packCount: number;
+  try {
+    const rootPacks = await applyConfiguredPacks(config, {
+      baseDir: repositoryRoot,
+      repositoryRoot,
+    });
+    config = rootPacks.config;
+    packCount = rootPacks.packCount;
+
+    for (const partition of partitions) {
+      const applied = await applyConfiguredPacks(partition.effective, {
+        baseDir: repositoryRoot,
+        repositoryRoot,
+      });
+      partition.effective = applied.config;
+      if (applied.packCount > packCount) {
+        packCount = applied.packCount;
+      }
+    }
+  } catch (error) {
+    if (error instanceof ConfigError) {
+      return {
+        exitCode: EXIT_ERROR,
+        stdout: "",
+        stderr: `${error.message}\n`,
+      };
+    }
+    const message = error instanceof Error ? error.message : String(error);
+    return {
+      exitCode: EXIT_ERROR,
+      stdout: "",
+      stderr: `Failed to load policy packs: ${message}\n`,
     };
   }
 
@@ -553,6 +591,7 @@ async function evaluateRepository(
     suppressedCount,
     nestedConfigCount,
     pluginModuleCount,
+    packCount,
     partitionBaselines,
   };
 }
@@ -743,6 +782,7 @@ export async function runCheck(
           ...(evaluation.pluginModuleCount > 0
             ? [`Plugins loaded: ${evaluation.pluginModuleCount}`]
             : []),
+          ...(evaluation.packCount > 0 ? [`Packs loaded: ${evaluation.packCount}`] : []),
           formatChangeSummary(evaluation.changeSet),
           `Language analysis: ${evaluation.analysisFileCount} file(s) analyzed`,
           ...(adoption.suppressedCount > 0
