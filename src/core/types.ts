@@ -31,6 +31,11 @@ export interface Finding {
    * When omitted, reporters fall back to a stable default remediation string.
    */
   suggestion?: string;
+  /**
+   * Optional dependency hop list explaining how the finding source reaches a target
+   * (including endpoints). Reporters print this when present.
+   */
+  dependencyPath?: string[];
 }
 
 export type ChangeKind = "added" | "modified" | "deleted" | "renamed";

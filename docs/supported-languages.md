@@ -46,7 +46,7 @@ Supported today for **import extraction** and import-aware rules (`architecture-
 - `using` and `using static` namespace/type directives
 - Type-like usings (final segment capitalized) map to `.cs` paths under common source roots
 
-Filesystem / Git rules (`protected-paths`, `required-tests`, `required-files`, `required-migrations`, `file-scope`, `ownership`, `naming-conventions`, `changelog-required`, `documentation-required`) apply to **any** changed path, regardless of language. `commit-message` inspects commit subjects for `--base` ranges rather than file contents.
+Filesystem / Git rules (`protected-paths`, `required-tests`, `required-files`, `required-migrations`, `file-scope`, `ownership`, `naming-conventions`, `changelog-required`, `documentation-required`) apply to **any** changed path, regardless of language. Import-graph rules (`architecture-boundaries`, `package-boundaries`, `dependency-allowlist`, `no-forbidden-imports`, `no-circular-dependencies`) use analyzer resolution. `commit-message` inspects commit subjects for `--base` ranges rather than file contents.
 
 ## Not yet supported
 

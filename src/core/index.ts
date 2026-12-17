@@ -20,3 +20,20 @@ export {
   hasErrorFindings,
 } from "./engine.js";
 export { analyzeWithImportClosure, enrichIndirectReExports } from "./expand-analysis.js";
+export {
+  formatDependencyPath,
+  buildImportAdjacency,
+  findDependencyPaths,
+  dependencyPathFromReference,
+  type FindDependencyPathsOptions,
+} from "./dependency-paths.js";
+export {
+  collectAnalyzerDiagnostics,
+  buildArchitectureReport,
+  formatArchitectureReportHuman,
+  type ArchitectureEdge,
+  type ArchitectureReport,
+  type ArchitectureReportDiagnostic,
+  type ArchitectureGroupDefinition,
+  type ArchitectureGroupMembership,
+} from "./architecture-report.js";

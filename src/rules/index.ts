@@ -20,6 +20,7 @@ export {
   documentationRequiredRule,
   requiredMigrationsRule,
   commitMessageRule,
+  packageBoundariesRule,
 } from "./registry.js";
 export type { NoForbiddenImportsOptions } from "./no-forbidden-imports.js";
 export type {
@@ -46,3 +47,4 @@ export type {
 export type { RequiredMigrationsOptions, MigrationMapping } from "./required-migrations.js";
 export type { CommitMessageOptions } from "./commit-message.js";
 export { COMMIT_MESSAGE_FINDING_PATH } from "./commit-message.js";
+export type { PackageBoundariesOptions, ArchitecturePackage } from "./package-boundaries.js";

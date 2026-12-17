@@ -102,10 +102,15 @@ function serializeResult(finding: Finding): SarifResult {
     physicalLocation.region = region;
   }
 
+  const messageText =
+    finding.dependencyPath !== undefined && finding.dependencyPath.length > 0
+      ? `${finding.message} path: ${finding.dependencyPath.join(" -> ")}`
+      : finding.message;
+
   return {
     ruleId: finding.ruleId,
     level: severityToSarifLevel(finding.severity),
-    message: { text: finding.message },
+    message: { text: messageText },
     locations: [{ physicalLocation }],
     properties: { remediation },
   };
@@ -141,8 +146,22 @@ function buildRuleDescriptors(findings: readonly Finding[]): SarifReportingDescr
 export const sarifReporter: Reporter = {
   id: "sarif",
   format(input: ReportInput): string {
-    const rules = buildRuleDescriptors(input.findings);
-    const results = input.findings.map(serializeResult);
+    const diagnosticFindings: Finding[] = (input.diagnostics ?? []).map((diagnostic) => {
+      const finding: Finding = {
+        ruleId: "analyzer",
+        severity: diagnostic.severity === "error" ? "error" : "warning",
+        filePath: diagnostic.filePath,
+        message: diagnostic.message,
+        suggestion: "Fix the analyzer diagnostic (parse/read failure) and re-run.",
+      };
+      if (diagnostic.location !== undefined) {
+        finding.location = { ...diagnostic.location };
+      }
+      return finding;
+    });
+    const allFindings = [...input.findings, ...diagnosticFindings];
+    const rules = buildRuleDescriptors(allFindings);
+    const results = allFindings.map(serializeResult);
     const driver: SarifLog["runs"][number]["tool"]["driver"] = {
       name: TOOL_NAME,
       informationUri: TOOL_INFORMATION_URI,

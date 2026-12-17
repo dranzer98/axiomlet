@@ -19,6 +19,10 @@ A second indented line always shows remediation text:
 - rule-provided `Finding.suggestion` when set
 - otherwise a stable default: review the change or adjust `.axiomlet.yml`
 
+When a finding carries `dependencyPath`, a third line shows the hop list (`path: a -> b -> c`).
+
+Analyzer diagnostics (if any) print after findings as a separate section.
+
 Example:
 
 ```text
@@ -39,14 +43,22 @@ Writes a single JSON document to stdout (no human preamble):
       "filePath": "src/a.ts",
       "message": "Forbidden import \"lodash\"",
       "location": { "line": 1, "column": 10 },
-      "suggestion": "Remove the import or adjust no-forbidden-imports options.forbidden."
+      "suggestion": "Remove the import or adjust no-forbidden-imports options.forbidden.",
+      "dependencyPath": ["src/a.ts", "src/barrel.ts", "src/forbidden.ts"]
     }
   ],
-  "summary": { "error": 1, "warning": 0, "info": 0 }
+  "summary": { "error": 1, "warning": 0, "info": 0 },
+  "diagnostics": [
+    {
+      "filePath": "src/broken.ts",
+      "severity": "error",
+      "message": "Failed to read file: ..."
+    }
+  ]
 }
 ```
 
-`suggestion` is always present (rule text or the default remediation). `location` is omitted when no line/column data exists.
+`suggestion` is always present (rule text or the default remediation). `location` is omitted when no line/column data exists. `dependencyPath` and `diagnostics` are omitted when empty.
 
 ## SARIF (`--format sarif`)
 

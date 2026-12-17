@@ -21,12 +21,17 @@ import {
   createDefaultAnalyzerRegistry,
   explicitTsconfigFromLanguages,
   PathResolver,
+  type AnalysisResult,
 } from "../analyzers/index.js";
 import {
   analyzeWithImportClosure,
+  buildArchitectureReport,
+  collectAnalyzerDiagnostics,
   defaultPolicyEngine,
   filterChangeSet,
+  formatArchitectureReportHuman,
   hasErrorFindings,
+  type ArchitectureGroupDefinition,
   type ChangeSet,
   type Finding,
   type Rule,
@@ -37,6 +42,8 @@ import type { GitChangeOptions } from "../git/types.js";
 import { loadConfiguredPlugins } from "../plugins/index.js";
 import { filterFindingsByMinSeverity, getReporter, type ReportFormat } from "../reporters/index.js";
 import { getBuiltinRule, listBuiltinRules } from "../rules/index.js";
+import { matchAnyGlob } from "../shared/glob.js";
+import { pathVariantsForMatch } from "../shared/path-variants.js";
 import { EXIT_ERROR, EXIT_SUCCESS, EXIT_VIOLATIONS } from "./exit-codes.js";
 import { formatHelp, formatVersion } from "./help.js";
 import { PACKAGE_VERSION } from "./package-meta.js";
@@ -206,6 +213,8 @@ interface EvaluationSuccess {
   enabledRules: Array<{ rule: Rule; options: unknown; severity: Severity }>;
   changeSet: ChangeSet;
   analysisFileCount: number;
+  /** Full language analysis for the change-set import closure. */
+  analysis: AnalysisResult;
   /** Findings after severity + per-package suppressions, before global baseline. */
   findings: Finding[];
   suppressedCount: number;
@@ -539,6 +548,7 @@ async function evaluateRepository(
       ...(changeSet.staged !== undefined ? { staged: changeSet.staged } : {}),
     },
     analysisFileCount: analysis.files.length,
+    analysis,
     findings: inlineFiltered.active,
     suppressedCount,
     nestedConfigCount,
@@ -718,6 +728,7 @@ export async function runCheck(
   }
 
   const findings = adoption.findings;
+  const diagnostics = collectAnalyzerDiagnostics(evaluation.analysis);
   const format: ReportFormat = args.flags.format ?? "human";
   const relativeConfig =
     path.relative(evaluation.repositoryRoot, evaluation.configPath) || evaluation.configPath;
@@ -749,6 +760,7 @@ export async function runCheck(
 
   const stdout = reporter.format({
     findings,
+    ...(diagnostics.length > 0 ? { diagnostics } : {}),
     ...(preamble !== undefined || toolVersion !== undefined
       ? {
           meta: {
@@ -759,9 +771,103 @@ export async function runCheck(
       : {}),
   });
 
+  const hasErrorDiagnostics = diagnostics.some((diagnostic) => diagnostic.severity === "error");
   return {
-    exitCode: hasErrorFindings(findings) ? EXIT_VIOLATIONS : EXIT_SUCCESS,
+    exitCode: hasErrorFindings(findings) || hasErrorDiagnostics ? EXIT_VIOLATIONS : EXIT_SUCCESS,
     stdout,
+    stderr: "",
+  };
+}
+
+function groupsFromConfig(config: AxiomletConfig): ArchitectureGroupDefinition[] {
+  const groups: ArchitectureGroupDefinition[] = [];
+  const architecture = config.rules["architecture-boundaries"];
+  if (architecture?.options !== undefined && typeof architecture.options === "object") {
+    const layers = (architecture.options as { layers?: unknown }).layers;
+    if (Array.isArray(layers)) {
+      for (const layer of layers) {
+        if (
+          typeof layer === "object" &&
+          layer !== null &&
+          typeof (layer as { name?: unknown }).name === "string" &&
+          Array.isArray((layer as { paths?: unknown }).paths)
+        ) {
+          groups.push({
+            kind: "layer",
+            name: (layer as { name: string }).name,
+            paths: [...(layer as { paths: string[] }).paths],
+          });
+        }
+      }
+    }
+  }
+  const packages = config.rules["package-boundaries"];
+  if (packages?.options !== undefined && typeof packages.options === "object") {
+    const entries = (packages.options as { packages?: unknown }).packages;
+    if (Array.isArray(entries)) {
+      for (const entry of entries) {
+        if (
+          typeof entry === "object" &&
+          entry !== null &&
+          typeof (entry as { name?: unknown }).name === "string" &&
+          Array.isArray((entry as { paths?: unknown }).paths)
+        ) {
+          groups.push({
+            kind: "package",
+            name: (entry as { name: string }).name,
+            paths: [...(entry as { paths: string[] }).paths],
+          });
+        }
+      }
+    }
+  }
+  return groups;
+}
+
+function matchGroupPaths(paths: readonly string[], filePath: string): boolean {
+  const candidates = pathVariantsForMatch(filePath);
+  return candidates.some((candidate) => matchAnyGlob(paths, candidate));
+}
+
+/**
+ * Report the change-set import graph, cycles, groups, and analyzer diagnostics.
+ */
+export async function runArchitecture(
+  args: ParsedArgs,
+  options: CommandOptions = {},
+): Promise<CommandResult> {
+  const format = args.flags.format ?? "human";
+  if (format === "sarif") {
+    return {
+      exitCode: EXIT_ERROR,
+      stdout: "",
+      stderr: "architecture does not support --format sarif. Use human or json.\n\n" + formatHelp(),
+    };
+  }
+
+  const evaluation = await evaluateRepository(args, options);
+  if (isCommandResult(evaluation)) {
+    return evaluation;
+  }
+
+  const report = buildArchitectureReport({
+    analysis: evaluation.analysis,
+    changeSet: evaluation.changeSet,
+    groups: groupsFromConfig(evaluation.config),
+    matchGroup: matchGroupPaths,
+  });
+
+  if (format === "json") {
+    return {
+      exitCode: EXIT_SUCCESS,
+      stdout: `${JSON.stringify(report, null, 2)}\n`,
+      stderr: "",
+    };
+  }
+
+  return {
+    exitCode: EXIT_SUCCESS,
+    stdout: formatArchitectureReportHuman(report),
     stderr: "",
   };
 }

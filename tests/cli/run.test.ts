@@ -49,6 +49,7 @@ describe("runCli", () => {
     expect(result.stdout).toMatch(/documentation-required/);
     expect(result.stdout).toMatch(/required-migrations/);
     expect(result.stdout).toMatch(/commit-message/);
+    expect(result.stdout).toMatch(/package-boundaries/);
     expect(result.stdout).not.toMatch(/require-tests-for-changes/);
   });
 

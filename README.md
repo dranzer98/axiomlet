@@ -101,6 +101,7 @@ Exit code `1` means error-severity violations (safe for CI). A worked multi-rule
 | `no-forbidden-imports` | Block prohibited import specifiers/paths |
 | `dependency-allowlist` | Allow only configured import patterns |
 | `architecture-boundaries` | Enforce allowed layer dependency directions |
+| `package-boundaries` | Enforce allowed package dependency directions |
 | `no-circular-dependencies` | Detect cycles among resolved local imports |
 | `protected-paths` | Flag changes under protected globs |
 | `required-tests` | Require mapped tests when sources change |

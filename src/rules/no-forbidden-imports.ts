@@ -1,3 +1,4 @@
+import { dependencyPathFromReference, formatDependencyPath } from "../core/dependency-paths.js";
 import type { Finding, Rule, RuleContext } from "../core/types.js";
 import { matchGlob } from "../shared/glob.js";
 import { pathVariantsForMatch } from "../shared/path-variants.js";
@@ -91,8 +92,15 @@ export const noForbiddenImportsRule: Rule = {
         if (matched === undefined) {
           continue;
         }
+        const dependencyPath = dependencyPathFromReference(file.filePath, reference);
         const via =
-          reference.viaReExport === true ? ` (via re-export from "${reference.specifier}")` : "";
+          dependencyPath !== undefined && dependencyPath.length > 2
+            ? ` path: ${formatDependencyPath(dependencyPath)}${
+                reference.viaReExport === true ? " (re-export)" : ""
+              }`
+            : reference.viaReExport === true
+              ? ` (via re-export from "${reference.specifier}")`
+              : "";
         const finding: Finding = {
           ruleId: this.id,
           severity: context.severity,
@@ -100,6 +108,9 @@ export const noForbiddenImportsRule: Rule = {
           message: `Forbidden import "${reference.specifier}" matches policy pattern${via}.`,
           suggestion: "Remove the import or adjust no-forbidden-imports options.forbidden.",
         };
+        if (dependencyPath !== undefined && dependencyPath.length > 2) {
+          finding.dependencyPath = dependencyPath;
+        }
         if (reference.location.line !== undefined || reference.location.column !== undefined) {
           finding.location = { ...reference.location };
         }

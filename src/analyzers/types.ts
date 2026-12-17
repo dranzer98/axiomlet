@@ -23,6 +23,11 @@ export interface ImportReference {
    * direct import (indirect dependency through a re-export chain).
    */
   viaReExport?: boolean;
+  /**
+   * Intermediate resolved modules in a re-export chain (oldest-first),
+   * excluding the importing seed file and the final `resolvedPath` target.
+   */
+  viaPath?: string[];
 }
 
 export interface AnalyzedFile {

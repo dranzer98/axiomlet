@@ -40,13 +40,16 @@ Each finding includes:
 - Rule ID and severity (`error` | `warning` | `info`)
 - File path, and line/column when available
 - Human-readable message and optional remediation (`suggestion`); reporters always print a remediation (rule text or a stable default)
+- Optional `dependencyPath` hop list when a rule explains how A reaches B
 
 Stable finding identity (rule + path + location + message) powers suppressions and baselines. See [reporting.md](./reporting.md) and [adoption.md](./adoption.md).
 
+`axiomlet architecture` prints the change-set import graph (edges, cycles, groups, diagnostics) without failing on policy violations.
+
 Exit codes for `axiomlet check`:
 
-- `0`: no **error**-severity findings remain after severity, suppression, and baseline filters (warnings alone do not fail)
-- `1`: one or more error-severity violations
+- `0`: no **error**-severity findings remain after severity, suppression, and baseline filters (warnings alone do not fail); no error analyzer diagnostics
+- `1`: one or more error-severity violations or error analyzer diagnostics
 - `2`: configuration, usage, or execution error
 
 ## What Axiomlet is not

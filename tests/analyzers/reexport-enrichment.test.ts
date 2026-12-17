@@ -26,6 +26,7 @@ describe("re-export enrichment", () => {
     expect(indirect).toHaveLength(1);
     expect(indirect[0]?.resolvedPath).toBe("src/infrastructure/db.ts");
     expect(indirect[0]?.specifier).toBe("../domain/index.js");
+    expect(indirect[0]?.viaPath).toEqual(["src/domain/index.ts"]);
   });
 
   it("flags architecture violations through barrel re-exports", async () => {

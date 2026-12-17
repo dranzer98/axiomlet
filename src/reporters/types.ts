@@ -1,3 +1,4 @@
+import type { ArchitectureReportDiagnostic } from "../core/architecture-report.js";
 import type { Finding, Severity } from "../core/types.js";
 
 /**
@@ -23,6 +24,8 @@ export interface ReportMeta {
 export interface ReportInput {
   findings: readonly Finding[];
   meta?: ReportMeta;
+  /** Analyzer diagnostics collected during language analysis. */
+  diagnostics?: readonly ArchitectureReportDiagnostic[];
 }
 
 export interface Reporter {

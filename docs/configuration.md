@@ -63,6 +63,7 @@ Only rules listed under `rules` are enabled (after nested merges). Builtin rule 
 - `no-forbidden-imports`
 - `dependency-allowlist`
 - `architecture-boundaries`
+- `package-boundaries`
 - `no-circular-dependencies`
 - `protected-paths`
 - `required-tests`

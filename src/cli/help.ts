@@ -11,16 +11,17 @@ Usage:
 Commands:
   init                 Scaffold a starter .axiomlet.yml
   check                Evaluate configured policy rules against Git changes
+  architecture         Report import graph / cycles for the change set
   baseline update      Write a baseline of current findings
   rules                List builtin policy rules
   help                 Show this help message
   version              Show version
 
 Options:
-  --staged             Check staged changes only (check / baseline update)
-  --base <ref>         Compare against a Git ref (check / baseline update)
+  --staged             Check staged changes only (check / architecture / baseline update)
+  --base <ref>         Compare against a Git ref (check / architecture / baseline update)
   --format <human|json|sarif>
-                       Output format for check (default: human)
+                       Output format for check (default: human); architecture supports human|json
   --severity <level>    Minimum severity to report: error|warning|info
                        (default: info - report all)
   --baseline [path]    Exclude findings listed in a baseline file
@@ -42,6 +43,8 @@ Examples:
   axiomlet check
   axiomlet check --staged --format json
   axiomlet check --format sarif
+  axiomlet architecture
+  axiomlet architecture --format json --base main
   axiomlet check --baseline
   axiomlet check --update-baseline
   axiomlet baseline update --output .axiomlet-baseline.json

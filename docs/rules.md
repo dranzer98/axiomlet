@@ -42,6 +42,49 @@ no-forbidden-imports:
 
 ---
 
+## `package-boundaries`
+
+**Default severity:** `error`
+
+Define allowed dependency directions between repository packages (path-glob groups). Same matching and re-export attribution as `architecture-boundaries`. Findings include a `dependencyPath` hop list when the edge is indirect.
+
+### Options
+
+| Key | Type | Required | Description |
+| --- | --- | --- | --- |
+| `packages` | `array` | yes | Non-empty list of package definitions |
+| `ignoreTypeOnly` | `boolean` | no | When `true` (default), skip type-only imports |
+
+Each package:
+
+| Key | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | `string` | yes | Package id referenced by `mayImport` |
+| `paths` | `string[]` | yes | Globs for files belonging to the package |
+| `mayImport` | `string[]` | yes | Package names this package may depend on |
+
+### Example
+
+```yaml
+package-boundaries:
+  severity: error
+  options:
+    packages:
+      - name: app
+        paths:
+          - "packages/app/**"
+        mayImport:
+          - app
+          - lib
+      - name: lib
+        paths:
+          - "packages/lib/**"
+        mayImport:
+          - lib
+```
+
+---
+
 ## `architecture-boundaries`
 
 **Default severity:** `error`
