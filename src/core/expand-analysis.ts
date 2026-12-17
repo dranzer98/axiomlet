@@ -10,7 +10,7 @@ import {
 } from "../analyzers/index.js";
 import type { PathResolver } from "../analyzers/shared/tsconfig-paths.js";
 
-const EXTENSION_CANDIDATES = [
+const LEGACY_JS_TS_SUFFIXES = [
   "",
   ".ts",
   ".tsx",
@@ -24,8 +24,29 @@ const EXTENSION_CANDIDATES = [
 
 const MAX_REEXPORT_DEPTH = 16;
 
-function stripJsTsExtension(filePath: string): string {
-  return filePath.replace(/\.(tsx|ts|jsx|js)$/i, "");
+function stripKnownExtension(filePath: string, extensions: readonly string[]): string {
+  const lower = filePath.toLowerCase();
+  for (const ext of extensions) {
+    if (lower.endsWith(ext.toLowerCase())) {
+      return filePath.slice(0, filePath.length - ext.length);
+    }
+  }
+  return filePath;
+}
+
+function buildExtensionCandidates(registry: AnalyzerRegistry): string[] {
+  const extensions = registry.allExtensions();
+  const candidates = new Set<string>(["", ...LEGACY_JS_TS_SUFFIXES]);
+  for (const ext of extensions) {
+    candidates.add(ext);
+    if (ext === ".js" || ext === ".ts" || ext === ".jsx" || ext === ".tsx") {
+      candidates.add(`/index${ext}`);
+    }
+    if (ext === ".py") {
+      candidates.add(`/__init__.py`);
+    }
+  }
+  return [...candidates].sort((a, b) => a.localeCompare(b));
 }
 
 async function resolveExistingRelative(
@@ -34,9 +55,11 @@ async function resolveExistingRelative(
   registry: AnalyzerRegistry,
 ): Promise<string | undefined> {
   const normalized = resolvedPath.replaceAll("\\", "/");
-  const bases = new Set<string>([normalized, stripJsTsExtension(normalized)]);
+  const extensions = registry.allExtensions();
+  const bases = new Set<string>([normalized, stripKnownExtension(normalized, extensions)]);
+  const suffixes = buildExtensionCandidates(registry);
   for (const base of bases) {
-    for (const suffix of EXTENSION_CANDIDATES) {
+    for (const suffix of suffixes) {
       const candidate = `${base}${suffix}`.replace(/\/{2,}/g, "/");
       if (registry.forFile(candidate) === undefined) {
         continue;
@@ -52,11 +75,15 @@ async function resolveExistingRelative(
   return undefined;
 }
 
-function indexAnalyzedFiles(files: readonly AnalyzedFile[]): Map<string, AnalyzedFile> {
+function indexAnalyzedFiles(
+  files: readonly AnalyzedFile[],
+  registry: AnalyzerRegistry,
+): Map<string, AnalyzedFile> {
   const byPath = new Map<string, AnalyzedFile>();
+  const extensions = registry.allExtensions();
   for (const file of files) {
     byPath.set(file.filePath, file);
-    const stripped = stripJsTsExtension(file.filePath);
+    const stripped = stripKnownExtension(file.filePath, extensions);
     if (!byPath.has(stripped)) {
       byPath.set(stripped, file);
     }
@@ -67,16 +94,22 @@ function indexAnalyzedFiles(files: readonly AnalyzedFile[]): Map<string, Analyze
 function lookupAnalyzed(
   byPath: Map<string, AnalyzedFile>,
   resolvedPath: string,
+  registry: AnalyzerRegistry,
 ): AnalyzedFile | undefined {
   const normalized = resolvedPath.replaceAll("\\", "/");
-  return (
-    byPath.get(normalized) ??
-    byPath.get(stripJsTsExtension(normalized)) ??
-    byPath.get(`${stripJsTsExtension(normalized)}.ts`) ??
-    byPath.get(`${stripJsTsExtension(normalized)}.tsx`) ??
-    byPath.get(`${stripJsTsExtension(normalized)}.js`) ??
-    byPath.get(`${stripJsTsExtension(normalized)}.jsx`)
-  );
+  const extensions = registry.allExtensions();
+  const stripped = stripKnownExtension(normalized, extensions);
+  const direct = byPath.get(normalized) ?? byPath.get(stripped);
+  if (direct !== undefined) {
+    return direct;
+  }
+  for (const ext of extensions) {
+    const hit = byPath.get(`${stripped}${ext}`);
+    if (hit !== undefined) {
+      return hit;
+    }
+  }
+  return undefined;
 }
 
 /**
@@ -86,8 +119,9 @@ function lookupAnalyzed(
 export function enrichIndirectReExports(
   analysis: AnalysisResult,
   seedPaths: readonly string[],
+  registry: AnalyzerRegistry = defaultAnalyzerRegistry,
 ): AnalysisResult {
-  const byPath = indexAnalyzedFiles(analysis.files);
+  const byPath = indexAnalyzedFiles(analysis.files, registry);
   const seedSet = new Set(seedPaths);
   const files: AnalyzedFile[] = analysis.files.map((file) => {
     if (!seedSet.has(file.filePath)) {
@@ -126,7 +160,7 @@ export function enrichIndirectReExports(
         }
         visited.add(current.path);
 
-        const target = lookupAnalyzed(byPath, current.path);
+        const target = lookupAnalyzed(byPath, current.path, registry);
         if (target === undefined) {
           continue;
         }
@@ -246,5 +280,5 @@ export async function analyzeWithImportClosure(options: {
 
   allFiles.sort((a, b) => a.filePath.localeCompare(b.filePath));
   const analysis = { files: allFiles };
-  return enrichIndirectReExports(analysis, options.seedPaths);
+  return enrichIndirectReExports(analysis, options.seedPaths, registry);
 }

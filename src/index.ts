@@ -41,15 +41,32 @@ export {
   detectLanguage,
   TYPESCRIPT_EXTENSIONS,
   JAVASCRIPT_EXTENSIONS,
+  PYTHON_EXTENSIONS,
+  GO_EXTENSIONS,
+  JAVA_EXTENSIONS,
+  CSHARP_EXTENSIONS,
   analyzePaths,
   TypeScriptAnalyzer,
   typescriptAnalyzer,
   JavaScriptAnalyzer,
   javascriptAnalyzer,
+  PythonAnalyzer,
+  pythonAnalyzer,
+  GoAnalyzer,
+  goAnalyzer,
+  JavaAnalyzer,
+  javaAnalyzer,
+  CsharpAnalyzer,
+  csharpAnalyzer,
+  createLanguageAnalyzer,
   PathResolver,
   explicitTsconfigFromLanguages,
 } from "./analyzers/index.js";
-export type { PathMapping, PathResolverOptions } from "./analyzers/index.js";
+export type {
+  PathMapping,
+  PathResolverOptions,
+  CreateLanguageAnalyzerOptions,
+} from "./analyzers/index.js";
 
 export type {
   RuleConfig,

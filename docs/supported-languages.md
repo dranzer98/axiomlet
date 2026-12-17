@@ -1,15 +1,21 @@
 # Supported languages
 
-Axiomlet’s **policy engine is language-agnostic**. Language-specific work lives in analyzers that produce normalized import and location data for rules.
+Axiomlet's **policy engine is language-agnostic**. Language-specific work lives in analyzers that produce normalized import and location data for rules.
 
-## MVP (shipped)
+## Supported for import analysis
 
 | Language | Extensions | Analyzer |
 | --- | --- | --- |
 | TypeScript | `.ts`, `.tsx` | TypeScript analyzer (TypeScript compiler API) |
 | JavaScript | `.js`, `.jsx` | JavaScript analyzer |
+| Python | `.py` | Python analyzer (static import / from-import extraction) |
+| Go | `.go` | Go analyzer (import paths and import blocks) |
+| Java | `.java` | Java analyzer (`import` / `import static`) |
+| C# | `.cs` | C# analyzer (`using` / `using static`) |
 
-Supported today for **import extraction** and **architecture / forbidden-import** rules that depend on imports:
+Supported today for **import extraction** and import-aware rules (`architecture-boundaries`, `no-forbidden-imports`, and later allowlist / circular-dependency rules) that depend on imports:
+
+### TypeScript / JavaScript
 
 - Relative and package imports as written in source
 - TypeScript/JavaScript path aliases from nearest (or configured) `tsconfig.json` / `jsconfig.json` `compilerOptions.paths`
@@ -17,7 +23,28 @@ Supported today for **import extraction** and **architecture / forbidden-import*
 - Literal dynamic loads: `import("…")` and `require("…")` (non-literal specifiers are ignored)
 - Type-only imports (`import type`, `export type`, and all-inline `type` bindings), marked so rules can ignore them by default
 - Source locations (line/column) for import statements
-- Diagnostics when a file cannot be parsed (reported; not treated as “clean”)
+- Diagnostics when a file cannot be parsed (reported; not treated as "clean")
+
+### Python
+
+- `import a.b` and multi-name `import` lists
+- `from a.b import …` and relative `from .` / `from ..` forms
+- Relative imports resolve to repository-relative module paths; absolute modules use best-effort package-path mapping
+
+### Go
+
+- Single-line `import "…"` and parenthesized import blocks
+- Relative `./` / `../` import paths resolve when present; other import paths stay as package specifiers
+
+### Java
+
+- `import` and `import static` (including `.*` wildcards)
+- Non-wildcard type imports map to `.java` paths under common source roots (`src/main/java`, `src`, …)
+
+### C#
+
+- `using` and `using static` namespace/type directives
+- Type-like usings (final segment capitalized) map to `.cs` paths under common source roots
 
 Filesystem / Git rules (`protected-paths`, `required-tests`, `file-scope`) apply to **any** changed path, regardless of language.
 
@@ -25,13 +52,13 @@ Filesystem / Git rules (`protected-paths`, `required-tests`, `file-scope`) apply
 
 Analyzers are not implemented for:
 
-- Python, Go, Java, C#, Rust, PHP, Ruby, Kotlin, Swift, and others listed as future targets in the engineering plan
+- Rust, PHP, Ruby, Kotlin, Swift, and others listed as future targets in the engineering plan
 
-Until those analyzers exist, import-based rules will not evaluate those languages. Path-based rules still apply.
+Language-specific forms outside the extractors above (for example full Maven/Gradle or `go.mod` module resolution) are best-effort only.
 
 ## Adding a language (overview)
 
-1. Implement the `LanguageAnalyzer` interface under `src/analyzers/<language>/`.
+1. Implement import extraction and register via `createLanguageAnalyzer` (or a custom `LanguageAnalyzer`) under `src/analyzers/<language>/`.
 2. Register it in the analyzer registry and language detection.
 3. Add fixtures and tests under `tests/analyzers/`.
 4. Document the language here.
