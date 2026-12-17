@@ -13,10 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `package-boundaries` workspace discovery (`discover.roots` for `packages/*`, `apps/*`, `libs/*`, and similar), optional `root` shorthand, and `checkTransitive`.
 - `architecture-boundaries` `checkTransitive` for reachable disallowed layers.
 - GitHub Marketplace listing checklist at [docs/marketplace.md](./docs/marketplace.md).
+- Root [`action.yml`](./action.yml) (Marketplace requires repository-root metadata), kept identical to [`action/action.yml`](./action/action.yml).
 
 ### Changed
 
 - Import-aware rules prefer explained hop lists on `Finding.dependencyPath` instead of embedding full paths only in the message text.
+- Marketplace docs and CI examples document root Action pins (`uses: dranzer98/axiomlet@…`) alongside path pins.
 
 ## [0.2.0] - 2026-12-17
 

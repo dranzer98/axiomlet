@@ -1,6 +1,6 @@
 # GitHub Marketplace listing checklist
 
-Publishing the Axiomlet GitHub Action to the [GitHub Marketplace](https://github.com/marketplace) is a **manual maintainer step**. CI in this repository does not submit or update a Marketplace listing. Do not attempt submission unless you have maintainer access to the `dranzer98/axiomlet` repository (or the org that owns the Action) and GitHub account permissions to publish Actions.
+Publishing the Axiomlet GitHub Action to the [GitHub Marketplace](https://github.com/marketplace) is a **manual maintainer step**. CI in this repository does not submit or update a Marketplace listing. Do not attempt submission unless you have maintainer access to the `dranzer98/axiomlet` repository and GitHub account permissions to publish Actions (including 2FA and accepting the GitHub Marketplace Developer Agreement).
 
 Consumers can already use the Action from the repository by tag or SHA without a Marketplace listing. See [ci.md](./ci.md) and [action/README.md](../action/README.md).
 
@@ -8,30 +8,45 @@ Consumers can already use the Action from the repository by tag or SHA without a
 
 | Check | Notes |
 | --- | --- |
-| Action manifest | `action/action.yml` exists with `name`, `description`, `author`, and `branding` (`icon` + `color`) |
-| Release tag | Annotated tag such as `v0.2.0` that includes `action/action.yml` |
+| Root Action manifest | Repository-root `action.yml` (required for Marketplace). Must include `name`, `description`, `author`, and `branding` (`icon` + `color`) |
+| Path Action copy | `action/action.yml` stays byte-identical to root so `uses: dranzer98/axiomlet/action@…` keeps working |
+| Release tag | Annotated tag (for example `v0.2.1`) whose tree includes **root** `action.yml`. Existing `v0.2.0` does not; publish from a tag after root metadata lands |
 | GitHub Release | Release created for that tag (Marketplace publish is started from a Release) |
-| npm package | Prefer publishing matching `axiomlet@x.y.z` so the Action `version` input pin works |
+| npm package | Prefer publishing matching `axiomlet@x.y.z` so the Action `version` input pin works (`0.2.0` today) |
 | Branding | Current branding: `icon: shield`, `color: blue` (allowed Marketplace values only) |
+| Name uniqueness | `name` in `action.yml` is `Axiomlet Policy Check` (must stay unique on Marketplace; cannot match another Action, a GitHub user/org you do not own, or a Marketplace category) |
 | Credentials | Maintainer GitHub login with permission to publish; no agent/CI secret automates Marketplace submit today |
 
-## Listing steps
+Official docs: [Publishing actions in GitHub Marketplace](https://docs.github.com/en/actions/creating-actions/publishing-actions-in-github-marketplace).
 
-1. Confirm `action/action.yml` fields (`name`, `description`, `branding`) match what you want on the listing card.
-2. Ensure the release tag contains the Action path consumers will use: `dranzer98/axiomlet/action@vX.Y.Z`.
-3. Open the GitHub Release for that tag.
-4. Choose **Publish this Action to the GitHub Marketplace** (wording may vary slightly in the GitHub UI).
-5. Complete the Marketplace form: category, short description, and any required acknowledgements.
-6. Document the consumer pin in README / release notes:
+## Listing steps (GitHub UI)
+
+1. Confirm root `action.yml` fields (`name`, `description`, `branding`) match the listing card. Keep `action/action.yml` in sync (tests enforce this).
+2. Merge the readiness change to `main`, then create an annotated release tag whose commit includes root `action.yml` (do not reuse `v0.2.0` for the first Marketplace publish).
+3. Open **https://github.com/dranzer98/axiomlet/releases/new** (or **Releases** → **Draft a new release**).
+4. Choose the new tag (or create it in the UI from `main`). Set a release title.
+5. If the **Publish this Action to the GitHub Marketplace** checkbox is locked, open the linked **GitHub Marketplace Developer Agreement**, accept it as the repository owner, then return and re-select the tag (accepting the agreement can clear the tag field).
+6. Check **Publish this Action to the GitHub Marketplace**.
+7. Fix any metadata warnings GitHub shows until you see that everything looks good.
+8. Pick a **Primary Category** (recommended: **Code quality** or **Continuous integration**). Optionally add a secondary category.
+9. Complete remaining release fields and click **Publish release** (2FA required).
+10. Document the consumer pins in README / release notes:
 
 ```yaml
-- uses: dranzer98/axiomlet/action@v0.2.0
+# Marketplace / root Action (preferred after listing)
+- uses: dranzer98/axiomlet@v0.2.1
+  with:
+    version: "0.2.0"
+    base: origin/main
+
+# Path Action (still supported; same manifest)
+- uses: dranzer98/axiomlet/action@v0.2.1
   with:
     version: "0.2.0"
     base: origin/main
 ```
 
-7. After publish, spot-check the Marketplace page and a fresh workflow that installs the listed Action.
+11. After publish, spot-check the Marketplace page (expected pattern: `https://github.com/marketplace/actions/<slug>`) and a fresh workflow that installs the listed Action.
 
 ## What not to automate here
 
@@ -41,8 +56,8 @@ Consumers can already use the Action from the repository by tag or SHA without a
 
 ## Verification after listing
 
-- Marketplace search or direct URL shows Axiomlet with the expected branding.
-- A scratch workflow using `uses: dranzer98/axiomlet/action@vX.Y.Z` installs `axiomlet@X.Y.Z` and exits `0` on a clean repo.
+- Marketplace search or direct URL shows **Axiomlet Policy Check** with shield / blue branding.
+- A scratch workflow using `uses: dranzer98/axiomlet@vX.Y.Z` installs `axiomlet@0.2.0` (or the pinned `version`) and exits `0` on a clean repo.
 - SARIF upload example in [action/README.md](../action/README.md) still matches the published inputs.
 
 ## Related docs

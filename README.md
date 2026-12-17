@@ -157,7 +157,7 @@ Exit codes for `check`: `0` no error findings, `1` error-severity violations, `2
 
 ## CI and hooks
 
-- GitHub Action: [`action/`](./action/) (pin `uses: dranzer98/axiomlet/action@v0.2.0` and `version: "0.2.0"`)
+- GitHub Action: root [`action.yml`](./action.yml) (Marketplace) and [`action/`](./action/) (same manifest). Pin `uses: dranzer98/axiomlet/action@v0.2.0` with `version: "0.2.0"` today; root pin `uses: dranzer98/axiomlet@vX.Y.Z` after a tag that includes root metadata
 - Example workflow: [`examples/github-workflows/policy.yml`](./examples/github-workflows/policy.yml)
 - GitLab CI template: [`integrations/gitlab/axiomlet.gitlab-ci.yml`](./integrations/gitlab/axiomlet.gitlab-ci.yml)
 - Hooks: [docs/hooks.md](./docs/hooks.md)
