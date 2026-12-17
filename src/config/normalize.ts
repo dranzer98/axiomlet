@@ -57,6 +57,9 @@ export function normalizeConfigWithDisables(
   });
 
   const baseline = typeof raw["baseline"] === "string" ? (raw["baseline"] as string).trim() : "";
+  const plugins = Array.isArray(raw["plugins"])
+    ? (raw["plugins"] as string[]).map((entry) => entry.trim())
+    : [];
 
   return {
     config: {
@@ -67,6 +70,7 @@ export function normalizeConfigWithDisables(
       languages,
       suppressions,
       baseline,
+      plugins,
     },
     disabledRules,
   };

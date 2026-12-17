@@ -26,6 +26,7 @@ export interface ConfigLayer {
  * - `languages`: shallow merge, overlay keys win
  * - `suppressions`: concatenation (base then overlay)
  * - `baseline`: overlay when non-empty; otherwise base
+ * - `plugins`: concatenation (base then overlay), de-duplicated in order
  */
 export function mergeConfigs(
   base: AxiomletConfig,
@@ -48,6 +49,7 @@ export function mergeConfigs(
   const languages = { ...base.languages, ...overlay.languages };
   const suppressions: SuppressionConfig[] = [...base.suppressions, ...overlay.suppressions];
   const baseline = overlay.baseline.length > 0 ? overlay.baseline : base.baseline;
+  const plugins = uniqueStrings([...base.plugins, ...overlay.plugins]);
 
   return {
     version: 1,
@@ -57,6 +59,7 @@ export function mergeConfigs(
     languages,
     suppressions,
     baseline,
+    plugins,
   };
 }
 

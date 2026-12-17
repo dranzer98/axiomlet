@@ -16,6 +16,7 @@ function baseConfig(overrides: Partial<AxiomletConfig> = {}): AxiomletConfig {
     languages: {},
     suppressions: [],
     baseline: "",
+    plugins: [],
     ...overrides,
   };
 }
@@ -52,6 +53,7 @@ describe("mergeConfigs", () => {
           },
         ],
         baseline: "packages/app/.axiomlet-baseline.json",
+        plugins: ["./plugins/app.mjs"],
       },
       ["no-forbidden-imports"],
     );
@@ -62,9 +64,21 @@ describe("mergeConfigs", () => {
     expect(merged.exclude).toEqual(["**/*.md", "packages/app/**/*.gen.ts"]);
     expect(merged.suppressions).toHaveLength(2);
     expect(merged.baseline).toBe("packages/app/.axiomlet-baseline.json");
+    expect(merged.plugins).toEqual(["./plugins/app.mjs"]);
     expect(merged.languages).toEqual({
       typescript: { tsconfig: "packages/app/tsconfig.json" },
     });
+  });
+
+  it("concatenates and de-duplicates plugins", () => {
+    const merged = mergeConfigs(
+      baseConfig({ plugins: ["./plugins/shared.mjs", "./plugins/a.mjs"] }),
+      baseConfig({
+        rules: {},
+        plugins: ["./plugins/a.mjs", "./plugins/b.mjs"],
+      }),
+    );
+    expect(merged.plugins).toEqual(["./plugins/shared.mjs", "./plugins/a.mjs", "./plugins/b.mjs"]);
   });
 });
 

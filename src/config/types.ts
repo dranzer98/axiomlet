@@ -32,6 +32,11 @@ export interface AxiomletConfig {
    * `.axiomlet-baseline.json`). Empty string means no baseline configured.
    */
   baseline: string;
+  /**
+   * Plugin module specifiers (repository-relative paths, absolute paths, or
+   * locally installed package names). Loaded from disk only; no network fetch.
+   */
+  plugins: string[];
 }
 
 export interface LoadConfigResult {

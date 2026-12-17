@@ -26,6 +26,9 @@ suppressions: []
 # Optional: path to a baseline file of known findings
 baseline: ""
 
+# Optional: local plugin modules (paths or installed package names)
+plugins: []
+
 rules:
   <rule-id>:
     severity: error   # error | warning | info (optional; defaults per rule)
@@ -43,6 +46,7 @@ rules:
 | `languages` | no | Mapping of language id → settings. TypeScript may set `typescript.tsconfig` (repo-relative path to a tsconfig/jsconfig). When omitted, Axiomlet walks up from each source file to the nearest `tsconfig.json` / `jsconfig.json` within the repository and uses its `compilerOptions.paths` / `baseUrl` for alias resolution. |
 | `suppressions` | no | Array of exceptions. Each entry requires `rule` and a non-empty `reason`; optional `paths` globs. See [adoption.md](./adoption.md). |
 | `baseline` | no | Repository-relative path to a baseline JSON file of known findings. See [adoption.md](./adoption.md). |
+| `plugins` | no | Array of local plugin module paths or package names. See [plugins.md](./plugins.md). |
 
 Unknown top-level keys are rejected with a clear error.
 

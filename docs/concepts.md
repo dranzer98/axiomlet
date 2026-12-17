@@ -28,9 +28,10 @@ It complements ESLint, Semgrep, SonarQube, and test runners. It does **not** rep
 1. Discover the Git repository root and load the root `.axiomlet.yml` (plus any nested package configs).
 2. Compute a **change set** (unstaged/working-tree vs `HEAD`, `--staged`, or `--base <ref>`).
 3. Partition changed files by nearest config, merge root→package policies, and apply each effective `include` / `exclude`.
-4. Run language analyzers on the change set (shared analysis graph).
-5. Evaluate enabled rules per package partition.
-6. Filter by `--severity`, apply suppressions and optional baselines, format with the human / JSON / SARIF reporter, and set the exit code.
+4. Load configured local plugins (custom rules and analyzers) from disk.
+5. Run language analyzers on the change set (shared analysis graph, including plugin analyzers).
+6. Evaluate enabled rules per package partition (builtin + plugin rules).
+7. Filter by `--severity`, apply suppressions and optional baselines, format with the human / JSON / SARIF reporter, and set the exit code.
 
 ## Findings
 
