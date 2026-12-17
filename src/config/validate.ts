@@ -4,7 +4,15 @@ import type { Severity } from "../core/types.js";
 
 const SEVERITIES = new Set<Severity>(["error", "warning", "info"]);
 
-const ALLOWED_TOP_LEVEL = new Set(["version", "rules", "include", "exclude", "languages"]);
+const ALLOWED_TOP_LEVEL = new Set([
+  "version",
+  "rules",
+  "include",
+  "exclude",
+  "languages",
+  "suppressions",
+  "baseline",
+]);
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -47,7 +55,7 @@ export function validateRawConfig(raw: unknown, configPath?: string): Record<str
   for (const key of Object.keys(raw)) {
     if (!ALLOWED_TOP_LEVEL.has(key)) {
       throw new ConfigError(
-        `Unknown top-level key "${key}". Allowed keys: version, rules, include, exclude, languages.`,
+        `Unknown top-level key "${key}". Allowed keys: version, rules, include, exclude, languages, suppressions, baseline.`,
         configPath,
       );
     }
@@ -122,6 +130,49 @@ export function validateRawConfig(raw: unknown, configPath?: string): Record<str
         '"languages" must be a mapping of language id to settings.',
         configPath,
       );
+    }
+  }
+
+  if ("baseline" in raw) {
+    const baseline = raw["baseline"];
+    if (typeof baseline !== "string" || baseline.trim().length === 0) {
+      throw new ConfigError('"baseline" must be a non-empty string path when present.', configPath);
+    }
+  }
+
+  if ("suppressions" in raw) {
+    const suppressions = raw["suppressions"];
+    if (!Array.isArray(suppressions)) {
+      throw new ConfigError('"suppressions" must be an array.', configPath);
+    }
+    for (let i = 0; i < suppressions.length; i += 1) {
+      const entry = suppressions[i];
+      if (!isPlainObject(entry)) {
+        throw new ConfigError(
+          `"suppressions[${i}]" must be a mapping with rule and reason.`,
+          configPath,
+        );
+      }
+      for (const key of Object.keys(entry)) {
+        if (key !== "rule" && key !== "reason" && key !== "paths") {
+          throw new ConfigError(
+            `"suppressions[${i}]" has unknown key "${key}". Allowed keys: rule, reason, paths.`,
+            configPath,
+          );
+        }
+      }
+      if (typeof entry["rule"] !== "string" || entry["rule"].trim().length === 0) {
+        throw new ConfigError(`"suppressions[${i}].rule" must be a non-empty string.`, configPath);
+      }
+      if (typeof entry["reason"] !== "string" || entry["reason"].trim().length === 0) {
+        throw new ConfigError(
+          `"suppressions[${i}].reason" is required and must be a non-empty explanation.`,
+          configPath,
+        );
+      }
+      if ("paths" in entry) {
+        assertStringArray(entry["paths"], `suppressions[${i}].paths`, configPath);
+      }
     }
   }
 

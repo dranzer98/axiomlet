@@ -1,7 +1,7 @@
 import type { Severity } from "../core/types.js";
 import type { ReportFormat } from "../reporters/types.js";
 
-export type CliCommand = "init" | "check" | "rules" | "help" | "version";
+export type CliCommand = "init" | "check" | "rules" | "baseline" | "help" | "version";
 
 export interface ParsedArgs {
   command: CliCommand | null;
@@ -15,6 +15,21 @@ export interface ParsedArgs {
     format: ReportFormat | undefined;
     severity: Severity | undefined;
     force: boolean;
+    /**
+     * Explicit baseline path from `--baseline` / `--baseline=<path>`.
+     * Empty string means "use default / config path".
+     * `undefined` means the flag was not passed.
+     */
+    baselinePath: string | undefined;
+    /** When true, ignore config and CLI baseline paths. */
+    noBaseline: boolean;
+    /**
+     * Path for `--update-baseline` / `--update-baseline=<path>`.
+     * Empty string means default / config path. `undefined` means not passed.
+     */
+    updateBaselinePath: string | undefined;
+    /** Optional output path for `baseline update --output`. */
+    output: string | undefined;
   };
   /** Unknown flags that should produce a usage error. */
   unknownFlags: string[];
@@ -45,6 +60,27 @@ function takeValue(
 }
 
 /**
+ * Optional path flag: bare `--flag` means default path (empty string);
+ * `--flag path` / `--flag=path` set an explicit path.
+ */
+function takeOptionalPath(
+  argv: string[],
+  index: number,
+  flagName: string,
+): { value: string; nextIndex: number } {
+  const inline = argv[index];
+  if (inline !== undefined && inline.startsWith(`${flagName}=`)) {
+    const value = inline.slice(`${flagName}=`.length);
+    return { value, nextIndex: index };
+  }
+  const value = argv[index + 1];
+  if (value === undefined || value.startsWith("-")) {
+    return { value: "", nextIndex: index };
+  }
+  return { value, nextIndex: index + 1 };
+}
+
+/**
  * Minimal argv parser. Intentionally hand-rolled to keep dependencies empty.
  */
 export function parseArgs(argv: string[]): ParsedArgs {
@@ -56,6 +92,10 @@ export function parseArgs(argv: string[]): ParsedArgs {
     format: undefined as ReportFormat | undefined,
     severity: undefined as Severity | undefined,
     force: false,
+    baselinePath: undefined as string | undefined,
+    noBaseline: false,
+    updateBaselinePath: undefined as string | undefined,
+    output: undefined as string | undefined,
   };
   const unknownFlags: string[] = [];
   const positionals: string[] = [];
@@ -81,6 +121,10 @@ export function parseArgs(argv: string[]): ParsedArgs {
     }
     if (arg === "--force") {
       flags.force = true;
+      continue;
+    }
+    if (arg === "--no-baseline") {
+      flags.noBaseline = true;
       continue;
     }
     if (arg === "--base" || arg.startsWith("--base=")) {
@@ -115,6 +159,26 @@ export function parseArgs(argv: string[]): ParsedArgs {
       i = nextIndex;
       continue;
     }
+    if (arg === "--baseline" || arg.startsWith("--baseline=")) {
+      const { value, nextIndex } = takeOptionalPath(argv, i, "--baseline");
+      flags.baselinePath = value;
+      i = nextIndex;
+      continue;
+    }
+    if (arg === "--update-baseline" || arg.startsWith("--update-baseline=")) {
+      const { value, nextIndex } = takeOptionalPath(argv, i, "--update-baseline");
+      flags.updateBaselinePath = value;
+      i = nextIndex;
+      continue;
+    }
+    if (arg === "--output" || arg.startsWith("--output=")) {
+      const { value, nextIndex } = takeValue(argv, i, "--output", unknownFlags);
+      if (value !== undefined) {
+        flags.output = value;
+      }
+      i = nextIndex;
+      continue;
+    }
     if (arg.startsWith("-")) {
       unknownFlags.push(arg);
       continue;
@@ -125,6 +189,7 @@ export function parseArgs(argv: string[]): ParsedArgs {
         arg === "init" ||
         arg === "check" ||
         arg === "rules" ||
+        arg === "baseline" ||
         arg === "help" ||
         arg === "version"
       ) {

@@ -18,7 +18,7 @@ Exit `2` if the file already exists and `--force` was not passed.
 
 ### `axiomlet check`
 
-Load config, detect Git changes, analyze, evaluate enabled rules, and print findings.
+Load config, detect Git changes, analyze, evaluate enabled rules, apply suppressions and optional baseline filters, and print findings.
 
 | Option | Description |
 | --- | --- |
@@ -26,6 +26,9 @@ Load config, detect Git changes, analyze, evaluate enabled rules, and print find
 | `--base <ref>` | Compare against a Git ref (mutually exclusive with `--staged`) |
 | `--format human\|json\|sarif` | Output format (default: `human`) |
 | `--severity <level>` | Minimum severity to report: `error`, `warning`, or `info` (default: `info`) |
+| `--baseline [path]` | Exclude findings listed in a baseline file (default / config path when omitted) |
+| `--no-baseline` | Ignore configured and CLI baseline paths |
+| `--update-baseline [path]` | Rewrite the baseline from current findings (after suppressions), then apply it |
 
 Without `--staged` or `--base`, Axiomlet uses the default working-tree change detection against `HEAD`.
 
@@ -33,11 +36,23 @@ Without `--staged` or `--base`, Axiomlet uses the default working-tree change de
 
 | Code | Meaning |
 | --- | --- |
-| `0` | Success / no error-severity findings after the severity filter |
+| `0` | Success / no error-severity findings after severity, suppression, and baseline filters |
 | `1` | Error-severity policy violations |
 | `2` | Configuration, usage, or execution error |
 
-JSON mode (`--format json`) writes a single JSON document to stdout (no human preamble). SARIF mode (`--format sarif`) writes a SARIF 2.1.0 document for GitHub code scanning. Errors still go to stderr with exit `2`. Format details: [reporting.md](./reporting.md).
+JSON mode (`--format json`) writes a single JSON document to stdout (no human preamble). SARIF mode (`--format sarif`) writes a SARIF 2.1.0 document for GitHub code scanning. Errors still go to stderr with exit `2`. Format details: [reporting.md](./reporting.md). Suppressions and baselines: [adoption.md](./adoption.md).
+
+### `axiomlet baseline update`
+
+Write a baseline snapshot of current findings (after suppressions).
+
+| Option | Description |
+| --- | --- |
+| `--staged` / `--base <ref>` | Same change selection as `check` |
+| `--output <path>` | Baseline output path (default: config `baseline` or `.axiomlet-baseline.json`) |
+| `--severity <level>` | Minimum severity included in the snapshot |
+
+Equivalent to `axiomlet check --update-baseline` for the write step; exits `0` when the baseline file is written successfully.
 
 ### `axiomlet rules`
 
@@ -60,5 +75,8 @@ axiomlet check --staged
 axiomlet check --base main
 axiomlet check --format json --severity warning
 axiomlet check --format sarif
+axiomlet check --baseline
+axiomlet check --update-baseline
+axiomlet baseline update --output .axiomlet-baseline.json
 axiomlet rules
 ```

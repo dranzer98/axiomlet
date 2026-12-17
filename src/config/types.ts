@@ -2,6 +2,7 @@
  * Configuration types for `.axiomlet.yml`.
  */
 
+import type { SuppressionConfig } from "../adoption/types.js";
 import type { Severity } from "../core/types.js";
 
 export interface RuleConfig {
@@ -22,6 +23,15 @@ export interface AxiomletConfig {
   exclude: string[];
   /** Language-specific settings; opaque until analyzers consume them (M3+). */
   languages: Record<string, unknown>;
+  /**
+   * Config-level suppressions / exceptions. Each entry requires a non-empty reason.
+   */
+  suppressions: SuppressionConfig[];
+  /**
+   * Optional repository-relative path to a baseline file (default when updating:
+   * `.axiomlet-baseline.json`). Empty string means no baseline configured.
+   */
+  baseline: string;
 }
 
 export interface LoadConfigResult {

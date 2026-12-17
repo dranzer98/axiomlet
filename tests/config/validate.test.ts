@@ -71,5 +71,42 @@ describe("validateRawConfig", () => {
     expect(config.include).toEqual([]);
     expect(config.exclude).toEqual([]);
     expect(config.languages).toEqual({});
+    expect(config.suppressions).toEqual([]);
+    expect(config.baseline).toBe("");
+  });
+
+  it("accepts suppressions with required reasons and baseline path", () => {
+    const config = normalizeConfig(
+      validateRawConfig({
+        version: 1,
+        rules: {},
+        baseline: ".axiomlet-baseline.json",
+        suppressions: [
+          {
+            rule: "no-forbidden-imports",
+            reason: "Legacy vendor SDK until migration completes",
+            paths: ["src/legacy/**"],
+          },
+        ],
+      }),
+    );
+    expect(config.baseline).toBe(".axiomlet-baseline.json");
+    expect(config.suppressions).toEqual([
+      {
+        rule: "no-forbidden-imports",
+        reason: "Legacy vendor SDK until migration completes",
+        paths: ["src/legacy/**"],
+      },
+    ]);
+  });
+
+  it("rejects suppressions without a reason", () => {
+    expect(() =>
+      validateRawConfig({
+        version: 1,
+        rules: {},
+        suppressions: [{ rule: "protected-paths" }],
+      }),
+    ).toThrow(/reason/);
   });
 });

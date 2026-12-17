@@ -22,6 +22,8 @@ describe("runCli", () => {
     expect(result.stdout).toContain("--staged");
     expect(result.stdout).toContain("--format");
     expect(result.stdout).toContain("--severity");
+    expect(result.stdout).toContain("--baseline");
+    expect(result.stdout).toContain("baseline update");
     expect(result.stdout).toContain("axiomlet init");
   });
 

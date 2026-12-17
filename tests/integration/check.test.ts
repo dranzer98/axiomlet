@@ -321,4 +321,103 @@ describe("axiomlet check integration", () => {
     expect(result.exitCode).toBe(EXIT_ERROR);
     expect(result.stderr).toMatch(/Unknown rule "not-a-real-rule"/);
   });
+
+  it("honors config suppressions with required reasons", async () => {
+    const { root } = await createTempRepo();
+    await writeFile(
+      path.join(root, ".axiomlet.yml"),
+      [
+        "version: 1",
+        "suppressions:",
+        "  - rule: no-forbidden-imports",
+        "    reason: Legacy vendor SDK still required",
+        "    paths:",
+        "      - src/legacy/**",
+        "rules:",
+        "  no-forbidden-imports:",
+        "    severity: error",
+        "    options:",
+        "      forbidden:",
+        "        - lodash",
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+    await commitAll(root, "config");
+    await writeRepoFile(root, "src/legacy/a.ts", 'import _ from "lodash";\nexport const x = _;\n');
+
+    const result = await runCli(["check"], { cwd: root });
+    expect(result.exitCode).toBe(EXIT_SUCCESS);
+    expect(result.stdout).toMatch(/Suppressed: 1 finding/);
+    expect(result.stdout).toMatch(/No policy violations found/);
+  });
+
+  it("honors inline suppressions with required reasons", async () => {
+    const { root } = await createTempRepo();
+    await writeFile(
+      path.join(root, ".axiomlet.yml"),
+      [
+        "version: 1",
+        "rules:",
+        "  no-forbidden-imports:",
+        "    severity: error",
+        "    options:",
+        "      forbidden:",
+        "        - lodash",
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+    await commitAll(root, "config");
+    await writeRepoFile(
+      root,
+      "src/app.ts",
+      [
+        "// axiomlet-disable-next-line no-forbidden-imports -- temporary vendor use",
+        'import _ from "lodash";',
+        "export const x = _;",
+        "",
+      ].join("\n"),
+    );
+
+    const result = await runCli(["check"], { cwd: root });
+    expect(result.exitCode).toBe(EXIT_SUCCESS);
+    expect(result.stdout).toMatch(/Suppressed: 1 finding/);
+  });
+
+  it("baselines known findings and still fails on new ones", async () => {
+    const { root } = await createTempRepo();
+    await writeFile(
+      path.join(root, ".axiomlet.yml"),
+      [
+        "version: 1",
+        "baseline: .axiomlet-baseline.json",
+        "rules:",
+        "  no-forbidden-imports:",
+        "    severity: error",
+        "    options:",
+        "      forbidden:",
+        "        - lodash",
+        "        - underscore",
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+    await commitAll(root, "config");
+    await writeRepoFile(root, "src/old.ts", 'import _ from "lodash";\nexport const a = _;\n');
+
+    const update = await runCli(["baseline", "update"], { cwd: root });
+    expect(update.exitCode).toBe(EXIT_SUCCESS);
+    expect(update.stdout).toMatch(/Updated baseline/);
+
+    const clean = await runCli(["check"], { cwd: root });
+    expect(clean.exitCode).toBe(EXIT_SUCCESS);
+    expect(clean.stdout).toMatch(/Baselined:/);
+
+    await writeRepoFile(root, "src/new.ts", 'import us from "underscore";\nexport const b = us;\n');
+    const failing = await runCli(["check"], { cwd: root });
+    expect(failing.exitCode).toBe(EXIT_VIOLATIONS);
+    expect(failing.stdout).toMatch(/underscore/);
+    expect(failing.stdout).not.toMatch(/Forbidden import "lodash"/);
+  });
 });

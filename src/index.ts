@@ -27,6 +27,32 @@ export {
 } from "./core/index.js";
 
 export type {
+  SuppressionConfig,
+  BaselineFinding,
+  BaselineDocument,
+  InlineDirective,
+  SuppressionFilterResult,
+  InlineSuppressionFilterResult,
+  BaselineFilterResult,
+} from "./adoption/index.js";
+export {
+  findingIdentity,
+  compareIdentities,
+  BASELINE_VERSION,
+  DEFAULT_BASELINE_FILENAME,
+  filterConfigSuppressions,
+  parseInlineDirectives,
+  filterInlineSuppressions,
+  findingsToBaseline,
+  baselineIdentitySet,
+  filterBaselineFindings,
+  parseBaselineDocument,
+  loadBaselineFile,
+  writeBaselineFile,
+  writeFindingsBaseline,
+} from "./adoption/index.js";
+
+export type {
   ImportReference,
   AnalyzedFile,
   AnalyzerDiagnostic,
