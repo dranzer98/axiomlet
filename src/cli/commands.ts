@@ -1,10 +1,20 @@
 import path from "node:path";
-import { analyzePaths, defaultAnalyzerRegistry, type AnalysisResult } from "../analyzers/index.js";
-import { ConfigError, loadConfig } from "../config/index.js";
-import type { ChangeSet } from "../core/types.js";
+import { ConfigError, loadConfig, type AxiomletConfig } from "../config/index.js";
+import {
+  analyzeWithImportClosure,
+  defaultPolicyEngine,
+  filterChangeSet,
+  hasErrorFindings,
+  type ChangeSet,
+  type Finding,
+  type Rule,
+  type Severity,
+} from "../core/index.js";
 import { defaultGitClient, getRepositoryRoot, GitError } from "../git/index.js";
 import type { GitChangeOptions } from "../git/types.js";
-import { EXIT_ERROR, EXIT_SUCCESS } from "./exit-codes.js";
+import { getBuiltinRule, listBuiltinRules } from "../rules/index.js";
+import { EXIT_ERROR, EXIT_SUCCESS, EXIT_VIOLATIONS } from "./exit-codes.js";
+import { formatFindings } from "./format-findings.js";
 import { formatHelp, formatVersion } from "./help.js";
 import type { ParsedArgs } from "./parse-args.js";
 
@@ -44,30 +54,51 @@ function formatChangeSummary(changeSet: ChangeSet): string {
   ].join("\n");
 }
 
-function analyzablePaths(changeSet: ChangeSet): string[] {
+function seedAnalyzablePaths(changeSet: ChangeSet): string[] {
   const paths: string[] = [];
   for (const file of changeSet.files) {
     if (file.kind === "deleted") {
       continue;
     }
-    if (defaultAnalyzerRegistry.forFile(file.path) !== undefined) {
-      paths.push(file.path);
-    }
+    paths.push(file.path);
   }
   return paths.sort((a, b) => a.localeCompare(b));
 }
 
-function formatAnalysisSummary(analysis: AnalysisResult, candidateCount: number): string {
-  let importCount = 0;
-  let diagnosticCount = 0;
-  for (const file of analysis.files) {
-    importCount += file.imports.length;
-    diagnosticCount += file.diagnostics?.length ?? 0;
+function resolveEnabledRules(config: AxiomletConfig): Array<{
+  rule: Rule;
+  options: unknown;
+  severity: Severity;
+}> {
+  const enabled: Array<{ rule: Rule; options: unknown; severity: Severity }> = [];
+  const ruleIds = Object.keys(config.rules).sort((a, b) => a.localeCompare(b));
+
+  for (const ruleId of ruleIds) {
+    const rule = getBuiltinRule(ruleId);
+    if (rule === undefined) {
+      throw new ConfigError(
+        `Unknown rule "${ruleId}". Run \`axiomlet rules\` to list builtin rules.`,
+      );
+    }
+    const ruleConfig = config.rules[ruleId];
+    if (ruleConfig === undefined) {
+      continue;
+    }
+    let options: unknown;
+    try {
+      options = rule.validateOptions(ruleConfig.options ?? {});
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      throw new ConfigError(message);
+    }
+    enabled.push({
+      rule,
+      options,
+      severity: ruleConfig.severity ?? rule.defaultSeverity,
+    });
   }
-  return [
-    `Language analysis: ${analysis.files.length} file(s) analyzed (${candidateCount} analyzable path(s))`,
-    `  imports=${importCount} diagnostics=${diagnosticCount}`,
-  ].join("\n");
+
+  return enabled;
 }
 
 export interface CommandOptions {
@@ -80,8 +111,7 @@ export function runInit(_args: ParsedArgs): CommandResult {
 }
 
 /**
- * Load config, resolve the Git change set, and run language analysis.
- * Policy rules arrive in Milestone 4 — this command must not invent findings.
+ * Load config, resolve the Git change set, analyze sources, and evaluate policy rules.
  */
 export async function runCheck(
   args: ParsedArgs,
@@ -115,11 +145,11 @@ export async function runCheck(
   }
 
   let configPath: string;
-  let ruleCount: number;
+  let config: AxiomletConfig;
   try {
     const loaded = await loadConfig({ cwd, rootDir: repositoryRoot });
     configPath = loaded.configPath;
-    ruleCount = Object.keys(loaded.config.rules).length;
+    config = loaded.config;
   } catch (error) {
     if (error instanceof ConfigError) {
       return {
@@ -133,6 +163,25 @@ export async function runCheck(
       exitCode: EXIT_ERROR,
       stdout: "",
       stderr: `Failed to load configuration: ${message}\n`,
+    };
+  }
+
+  let enabledRules: Array<{ rule: Rule; options: unknown; severity: Severity }>;
+  try {
+    enabledRules = resolveEnabledRules(config);
+  } catch (error) {
+    if (error instanceof ConfigError) {
+      return {
+        exitCode: EXIT_ERROR,
+        stdout: "",
+        stderr: `${error.message}\n`,
+      };
+    }
+    const message = error instanceof Error ? error.message : String(error);
+    return {
+      exitCode: EXIT_ERROR,
+      stdout: "",
+      stderr: `Failed to prepare rules: ${message}\n`,
     };
   }
 
@@ -160,12 +209,13 @@ export async function runCheck(
     };
   }
 
-  const candidatePaths = analyzablePaths(changeSet);
-  let analysis: AnalysisResult;
+  changeSet = filterChangeSet(changeSet, config.include, config.exclude);
+
+  let analysis;
   try {
-    analysis = await analyzePaths(defaultAnalyzerRegistry, {
+    analysis = await analyzeWithImportClosure({
       repositoryRoot,
-      filePaths: candidatePaths,
+      seedPaths: seedAnalyzablePaths(changeSet),
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -176,25 +226,53 @@ export async function runCheck(
     };
   }
 
+  let findings: Finding[];
+  try {
+    const result = await defaultPolicyEngine.check({
+      repositoryRoot,
+      changeSet,
+      rules: enabledRules,
+      analysis,
+    });
+    findings = result.findings;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return {
+      exitCode: EXIT_ERROR,
+      stdout: "",
+      stderr: `Policy evaluation failed: ${message}\n`,
+    };
+  }
+
   const relativeConfig = path.relative(repositoryRoot, configPath) || configPath;
   const stdout = [
-    `Loaded config: ${relativeConfig} (${ruleCount} rule${ruleCount === 1 ? "" : "s"} configured)`,
+    `Loaded config: ${relativeConfig} (${enabledRules.length} rule${enabledRules.length === 1 ? "" : "s"} enabled)`,
     formatChangeSummary(changeSet),
-    formatAnalysisSummary(analysis, candidatePaths.length),
+    `Language analysis: ${analysis.files.length} file(s) analyzed`,
     "",
-    "Policy evaluation is not implemented yet (Milestone 4). Config, Git, and language analysis succeeded.",
+    formatFindings(findings),
     "",
   ].join("\n");
 
   return {
-    exitCode: EXIT_ERROR,
+    exitCode: hasErrorFindings(findings) ? EXIT_VIOLATIONS : EXIT_SUCCESS,
     stdout,
     stderr: "",
   };
 }
 
 export function runRules(_args: ParsedArgs): CommandResult {
-  return notImplemented("axiomlet rules");
+  const rules = listBuiltinRules();
+  const lines = [
+    `Builtin rules (${rules.length}):`,
+    ...rules.map((rule) => `  ${rule.id} [${rule.defaultSeverity}] — ${rule.description}`),
+    "",
+  ];
+  return {
+    exitCode: EXIT_SUCCESS,
+    stdout: lines.join("\n"),
+    stderr: "",
+  };
 }
 
 export function runHelp(): CommandResult {

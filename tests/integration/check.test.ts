@@ -3,12 +3,12 @@ import { spawn } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { EXIT_ERROR } from "../../src/cli/exit-codes.js";
+import { EXIT_ERROR, EXIT_SUCCESS, EXIT_VIOLATIONS } from "../../src/cli/exit-codes.js";
 import { runCli } from "../../src/cli/run.js";
 import { commitAll, createTempRepo, writeRepoFile } from "../git/temp-repo.js";
 
 describe("axiomlet check integration", () => {
-  it("loads config and reports git changes without inventing violations", async () => {
+  it("exits 0 when configured rules find no error violations", async () => {
     const { root } = await createTempRepo();
     await writeFile(
       path.join(root, ".axiomlet.yml"),
@@ -29,40 +29,132 @@ describe("axiomlet check integration", () => {
 
     const result = await runCli(["check"], { cwd: root });
 
-    expect(result.exitCode).toBe(EXIT_ERROR);
+    expect(result.exitCode).toBe(EXIT_SUCCESS);
     expect(result.stdout).toMatch(/Loaded config: \.axiomlet\.yml/);
-    expect(result.stdout).toMatch(/1 rule configured/);
-    expect(result.stdout).toMatch(/Changed files \(working tree\):/);
-    expect(result.stdout).toMatch(/Language analysis:/);
-    expect(result.stdout).toMatch(/Policy evaluation is not implemented yet/);
-    expect(result.stdout).not.toMatch(/violation/i);
+    expect(result.stdout).toMatch(/1 rule enabled/);
+    expect(result.stdout).toMatch(/No policy violations found/);
     expect(result.stderr).toBe("");
   });
 
-  it("analyzes changed TypeScript and JavaScript files without inventing rule findings", async () => {
+  it("reports forbidden imports with exit code 1", async () => {
     const { root } = await createTempRepo();
-    await writeFile(path.join(root, ".axiomlet.yml"), "version: 1\nrules: {}\n", "utf8");
+    await writeFile(
+      path.join(root, ".axiomlet.yml"),
+      [
+        "version: 1",
+        "rules:",
+        "  no-forbidden-imports:",
+        "    severity: error",
+        "    options:",
+        "      forbidden:",
+        "        - lodash",
+        "",
+      ].join("\n"),
+      "utf8",
+    );
     await commitAll(root, "add config");
-    await writeRepoFile(
-      root,
-      "src/app.ts",
-      'import { helper } from "./helper.js";\nexport const x = helper;\n',
-    );
-    await writeRepoFile(
-      root,
-      "src/ui.jsx",
-      'import React from "react";\nexport const A = () => <div />;\n',
-    );
-    await writeRepoFile(root, "notes.md", "# notes\n");
+    await writeRepoFile(root, "src/app.ts", 'import _ from "lodash";\nexport const x = _;\n');
 
     const result = await runCli(["check"], { cwd: root });
 
-    expect(result.exitCode).toBe(EXIT_ERROR);
-    expect(result.stdout).toMatch(/Language analysis: 2 file\(s\) analyzed/);
-    expect(result.stdout).toMatch(/imports=2/);
-    expect(result.stdout).toMatch(/Policy evaluation is not implemented yet/);
-    expect(result.stdout).not.toMatch(/no-forbidden-imports|architecture-boundaries|violation/i);
-    expect(result.stderr).toBe("");
+    expect(result.exitCode).toBe(EXIT_VIOLATIONS);
+    expect(result.stdout).toMatch(/no-forbidden-imports/);
+    expect(result.stdout).toMatch(/Forbidden import "lodash"/);
+    expect(result.stdout).toMatch(/error=1/);
+  });
+
+  it("detects architecture boundary violations", async () => {
+    const { root } = await createTempRepo();
+    await writeFile(
+      path.join(root, ".axiomlet.yml"),
+      [
+        "version: 1",
+        "rules:",
+        "  architecture-boundaries:",
+        "    severity: error",
+        "    options:",
+        "      layers:",
+        "        - name: domain",
+        "          paths:",
+        "            - src/domain/**",
+        "          mayImport:",
+        "            - domain",
+        "        - name: infrastructure",
+        "          paths:",
+        "            - src/infrastructure/**",
+        "          mayImport:",
+        "            - domain",
+        "            - infrastructure",
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+    await writeRepoFile(root, "src/infrastructure/db.ts", 'export const db = "db";\n');
+    await commitAll(root, "base");
+
+    await writeRepoFile(
+      root,
+      "src/domain/a.ts",
+      ['import { db } from "../infrastructure/db.js";', "export const a = db;", ""].join("\n"),
+    );
+
+    const result = await runCli(["check"], { cwd: root });
+    expect(result.exitCode).toBe(EXIT_VIOLATIONS);
+    expect(result.stdout).toMatch(/architecture-boundaries/);
+  });
+
+  it("enforces file-scope allow/deny policies", async () => {
+    const { root } = await createTempRepo();
+    await writeFile(
+      path.join(root, ".axiomlet.yml"),
+      [
+        "version: 1",
+        "rules:",
+        "  file-scope:",
+        "    severity: error",
+        "    options:",
+        "      allow:",
+        "        - src/**",
+        "      deny:",
+        "        - src/secret/**",
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+    await commitAll(root, "config");
+    await writeRepoFile(root, "docs/note.md", "# note\n");
+    await writeRepoFile(root, "src/secret/key.ts", "export const k = 1;\n");
+
+    const result = await runCli(["check"], { cwd: root });
+    expect(result.exitCode).toBe(EXIT_VIOLATIONS);
+    expect(result.stdout).toMatch(/file-scope/);
+    expect(result.stdout).toMatch(/outside the allowed file-scope|denied by file-scope/);
+  });
+
+  it("requires tests for changed sources", async () => {
+    const { root } = await createTempRepo();
+    await writeFile(
+      path.join(root, ".axiomlet.yml"),
+      [
+        "version: 1",
+        "rules:",
+        "  required-tests:",
+        "    severity: error",
+        "    options:",
+        "      mappings:",
+        "        - source: src/**/*.ts",
+        "          test: tests/**/*.test.ts",
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+    await commitAll(root, "config");
+    await writeRepoFile(root, "src/service.ts", "export const n = 1;\n");
+
+    const result = await runCli(["check"], { cwd: root });
+    expect(result.exitCode).toBe(EXIT_VIOLATIONS);
+    expect(result.stdout).toMatch(/required-tests/);
+    expect(result.stdout).toMatch(/tests\/service\.test\.ts/);
   });
 
   it("supports --staged and --base flags through the CLI", async () => {
@@ -77,7 +169,7 @@ describe("axiomlet check integration", () => {
     const baseResult = await runCli(["check", "--base", "HEAD~1"], {
       cwd: root,
     });
-    expect(baseResult.exitCode).toBe(EXIT_ERROR);
+    expect(baseResult.exitCode).toBe(EXIT_SUCCESS);
     expect(baseResult.stdout).toMatch(/Changed files \(base HEAD~1\)/);
     expect(baseResult.stdout).toMatch(/modified=1/);
 
@@ -91,6 +183,7 @@ describe("axiomlet check integration", () => {
     });
 
     const stagedResult = await runCli(["check", "--staged"], { cwd: root });
+    expect(stagedResult.exitCode).toBe(EXIT_SUCCESS);
     expect(stagedResult.stdout).toMatch(/Changed files \(staged\)/);
     expect(stagedResult.stdout).toMatch(/added=1/);
   });
@@ -108,5 +201,18 @@ describe("axiomlet check integration", () => {
     const result = await runCli(["check"], { cwd: dir });
     expect(result.exitCode).toBe(EXIT_ERROR);
     expect(result.stderr).toMatch(/Git repository/i);
+  });
+
+  it("rejects unknown rule ids", async () => {
+    const { root } = await createTempRepo();
+    await writeFile(
+      path.join(root, ".axiomlet.yml"),
+      "version: 1\nrules:\n  not-a-real-rule:\n    severity: error\n",
+      "utf8",
+    );
+    await commitAll(root, "bad rule");
+    const result = await runCli(["check"], { cwd: root });
+    expect(result.exitCode).toBe(EXIT_ERROR);
+    expect(result.stderr).toMatch(/Unknown rule "not-a-real-rule"/);
   });
 });

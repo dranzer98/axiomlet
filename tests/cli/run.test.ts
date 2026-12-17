@@ -23,13 +23,21 @@ describe("runCli", () => {
     expect((await runCli(["check", "--wat"])).exitCode).toBe(EXIT_ERROR);
   });
 
-  it("does not fake policy evaluation for init/rules", async () => {
-    for (const argv of [["init"], ["rules"]]) {
-      const result = await runCli(argv);
-      expect(result.exitCode).toBe(EXIT_ERROR);
-      expect(result.stderr).toMatch(/not implemented yet/i);
-      expect(result.stdout).not.toMatch(/violation/i);
-    }
+  it("lists builtin rules", async () => {
+    const result = await runCli(["rules"]);
+    expect(result.exitCode).toBe(EXIT_SUCCESS);
+    expect(result.stdout).toMatch(/no-forbidden-imports/);
+    expect(result.stdout).toMatch(/architecture-boundaries/);
+    expect(result.stdout).toMatch(/protected-paths/);
+    expect(result.stdout).toMatch(/required-tests/);
+    expect(result.stdout).toMatch(/file-scope/);
+    expect(result.stdout).not.toMatch(/require-tests-for-changes|no-circular-dependencies/);
+  });
+
+  it("does not fake policy evaluation for init", async () => {
+    const result = await runCli(["init"]);
+    expect(result.exitCode).toBe(EXIT_ERROR);
+    expect(result.stderr).toMatch(/not implemented yet/i);
   });
 
   it("rejects combining --staged and --base", async () => {
