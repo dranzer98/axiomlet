@@ -2,6 +2,8 @@
 
 Composite action that installs a pinned `axiomlet` package and runs `axiomlet check`.
 
+The Marketplace-listed metadata lives at the repository root [`action.yml`](../action.yml). This directory keeps an identical copy so path pins (`dranzer98/axiomlet/action@…`) keep working.
+
 ## Usage
 
 ```yaml
@@ -13,10 +15,14 @@ Composite action that installs a pinned `axiomlet` package and runs `axiomlet ch
   with:
     node-version: 22
 
+# Path pin (works on existing v0.2.0)
 - uses: dranzer98/axiomlet/action@v0.2.0
   with:
     version: "0.2.0"
     base: origin/main
+
+# Root pin (same manifest) after a release tag that includes repository-root action.yml:
+# - uses: dranzer98/axiomlet@vX.Y.Z
 ```
 
 Pin both the action ref (`@v0.2.0` or a commit SHA) and the `version` input so CI stays reproducible.
@@ -43,8 +49,8 @@ Pin both the action ref (`@v0.2.0` or a commit SHA) and the `version` input so C
 
 ## Inputs
 
-See [action.yml](./action.yml). Prefer `version` pins from npm. Use `package-spec` only when you must install from GitHub before a release is published.
+See [action.yml](./action.yml) (same as root). Prefer `version` pins from npm. Use `package-spec` only when you must install from GitHub before a release is published.
 
 ## Marketplace listing
 
-Publishing to the GitHub Marketplace is a manual maintainer step and requires repository maintainer credentials. Full checklist: [docs/marketplace.md](../docs/marketplace.md). Short pointer: [docs/ci.md](../docs/ci.md#github-marketplace-listing).
+Publishing to the GitHub Marketplace is a manual maintainer step and requires repository maintainer credentials. GitHub only auto-lists the **root** `action.yml`. Full checklist: [docs/marketplace.md](../docs/marketplace.md). Short pointer: [docs/ci.md](../docs/ci.md#github-marketplace-listing).

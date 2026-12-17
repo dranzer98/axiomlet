@@ -24,6 +24,8 @@ jobs:
         with:
           node-version: 22
 
+      # Path pin works on v0.2.0. After a tag with root action.yml, prefer:
+      # uses: dranzer98/axiomlet@vX.Y.Z
       - name: Run Axiomlet
         id: axiomlet
         uses: dranzer98/axiomlet/action@v0.2.0

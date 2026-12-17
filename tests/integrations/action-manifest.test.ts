@@ -8,25 +8,34 @@ const repoRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "
 
 describe("GitHub Action manifest", () => {
   it("defines a composite action with required metadata and inputs", async () => {
-    const text = await readFile(path.join(repoRoot, "action", "action.yml"), "utf8");
+    const text = await readFile(path.join(repoRoot, "action.yml"), "utf8");
     const manifest = parseYaml(text) as {
       name: string;
       description: string;
+      author: string;
       branding: { icon: string; color: string };
       inputs: Record<string, { default?: string }>;
       outputs: Record<string, unknown>;
       runs: { using: string };
     };
 
-    expect(manifest.name).toMatch(/Axiomlet/i);
+    expect(manifest.name).toBe("Axiomlet Policy Check");
     expect(manifest.description.length).toBeGreaterThan(10);
+    expect(manifest.author).toBe("Axiomlet");
     expect(manifest.branding.icon).toBe("shield");
+    expect(manifest.branding.color).toBe("blue");
     expect(manifest.runs.using).toBe("composite");
     expect(manifest.inputs["version"]?.default).toBe("0.2.0");
     expect(manifest.inputs["sarif-file"]).toBeDefined();
     expect(manifest.inputs["fail-on-findings"]?.default).toBe("true");
     expect(manifest.outputs["exit-code"]).toBeDefined();
     expect(manifest.outputs["sarif-file"]).toBeDefined();
+  });
+
+  it("keeps root and action/action.yml identical for Marketplace and path pins", async () => {
+    const root = await readFile(path.join(repoRoot, "action.yml"), "utf8");
+    const nested = await readFile(path.join(repoRoot, "action", "action.yml"), "utf8");
+    expect(nested).toBe(root);
   });
 });
 

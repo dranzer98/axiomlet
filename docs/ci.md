@@ -6,7 +6,7 @@ Axiomlet is designed to run in CI the same way it runs locally: install a **pinn
 
 ## GitHub Action
 
-Composite action: [`action/`](../action/).
+Marketplace listing uses the **repository-root** [`action.yml`](../action.yml). The same manifest is kept under [`action/`](../action/) for path-based pins. Until a release tag that includes root `action.yml` exists, prefer the path pin below (works on `v0.2.0`).
 
 ```yaml
 - uses: actions/checkout@v4
@@ -23,7 +23,7 @@ Composite action: [`action/`](../action/).
     base: origin/main
 ```
 
-Full example with SARIF upload: [`examples/github-workflows/policy.yml`](../examples/github-workflows/policy.yml). Action inputs and outputs: [`action/README.md`](../action/README.md).
+After a Marketplace readiness tag that includes root `action.yml`, you can also pin `uses: dranzer98/axiomlet@vX.Y.Z` (same inputs). Full example with SARIF upload: [`examples/github-workflows/policy.yml`](../examples/github-workflows/policy.yml). Action inputs and outputs: [`action/README.md`](../action/README.md).
 
 ### GitHub code scanning (SARIF)
 
@@ -52,11 +52,11 @@ Publishing the action to the Marketplace is a **manual** maintainer step (not do
 
 Short version:
 
-1. Tag a release that contains `action/action.yml` (for example `v0.2.0`).
-2. Ensure `action.yml` has `name`, `description`, and `branding`.
+1. Ensure **root** `action.yml` exists with `name`, `description`, `author`, and `branding` (and stays identical to `action/action.yml`).
+2. Tag a **new** release whose tree includes root `action.yml` (existing `v0.2.0` does not; use a tag after that change lands).
 3. Create a GitHub Release for that tag.
-4. From the release, follow GitHub's "Publish this Action to the GitHub Marketplace" flow (requires maintainer credentials; do not submit without them).
-5. Document the consumer pin: `uses: dranzer98/axiomlet/action@v0.2.0` with matching `version: "0.2.0"`.
+4. From the release UI, check **Publish this Action to the GitHub Marketplace** (requires maintainer login, Developer Agreement, and 2FA).
+5. Document the consumer pin: `uses: dranzer98/axiomlet@vX.Y.Z` (root / Marketplace) or `uses: dranzer98/axiomlet/action@vX.Y.Z` (path), with matching `version: "0.2.0"`.
 6. Prefer publishing the npm package `axiomlet@0.2.0` before asking consumers to rely on Marketplace defaults.
 
 Until Marketplace publish completes, consumers can still reference the action from this repository by tag or SHA.
