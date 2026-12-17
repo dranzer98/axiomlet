@@ -4,7 +4,7 @@
 
 Axiomlet is an open-source, local-first engineering policy checker. Teams define explicit engineering rules; Axiomlet enforces them consistently against code changes—without LLMs, network calls, or automatic source edits.
 
-> **Status:** Milestone 4 (policy rules). The CLI loads `.axiomlet.yml`, detects changed files, analyzes TypeScript/JavaScript imports, and evaluates the five builtin policy rules. Full reporters and `init` UX arrive in Milestone 5.
+> **Status:** Milestone 5 (reporting and usability). The CLI scaffolds config with `init`, evaluates the five builtin policy rules, and reports findings as human terminal output or JSON with optional severity filtering.
 
 ## Principles
 
@@ -36,13 +36,15 @@ After build, the `axiomlet` binary is available at `dist/cli/bin.js` (also wired
 | --- | --- |
 | `axiomlet --help` | Implemented |
 | `axiomlet --version` | Implemented |
-| `axiomlet init` | Stub (Milestone 5) |
+| `axiomlet init` | Scaffolds starter `.axiomlet.yml` (`--force` to overwrite) |
 | `axiomlet check` | Config + Git + analysis + policy evaluation |
 | `axiomlet check --staged` | Staged change detection |
 | `axiomlet check --base <ref>` | Base-ref change detection |
+| `axiomlet check --format human\|json` | Terminal (default) or JSON reporter |
+| `axiomlet check --severity <level>` | Minimum severity to report (`error`\|`warning`\|`info`) |
 | `axiomlet rules` | Lists builtin rules |
 
-`check` exit codes: `0` no error findings, `1` error-severity violations, `2` configuration/execution errors. Warnings alone do not fail the process.
+`check` exit codes: `0` no error findings (after severity filter), `1` error-severity violations, `2` configuration/execution errors. Warnings alone do not fail the process.
 
 ## Builtin rules
 

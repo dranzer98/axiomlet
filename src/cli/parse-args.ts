@@ -1,3 +1,6 @@
+import type { Severity } from "../core/types.js";
+import type { ReportFormat } from "../reporters/types.js";
+
 export type CliCommand = "init" | "check" | "rules" | "help" | "version";
 
 export interface ParsedArgs {
@@ -9,13 +12,40 @@ export interface ParsedArgs {
     version: boolean;
     staged: boolean;
     base: string | undefined;
+    format: ReportFormat | undefined;
+    severity: Severity | undefined;
+    force: boolean;
   };
   /** Unknown flags that should produce a usage error. */
   unknownFlags: string[];
 }
 
+function takeValue(
+  argv: string[],
+  index: number,
+  flagName: string,
+  unknownFlags: string[],
+): { value: string | undefined; nextIndex: number } {
+  const inline = argv[index];
+  if (inline !== undefined && inline.startsWith(`${flagName}=`)) {
+    const value = inline.slice(`${flagName}=`.length);
+    if (value.length === 0) {
+      unknownFlags.push(`${flagName} (missing value)`);
+      return { value: undefined, nextIndex: index };
+    }
+    return { value, nextIndex: index };
+  }
+
+  const value = argv[index + 1];
+  if (value === undefined || value.startsWith("-")) {
+    unknownFlags.push(`${flagName} (missing value)`);
+    return { value: undefined, nextIndex: index };
+  }
+  return { value, nextIndex: index + 1 };
+}
+
 /**
- * Minimal argv parser. Intentionally hand-rolled to keep Milestone 1 dependencies empty.
+ * Minimal argv parser. Intentionally hand-rolled to keep dependencies empty.
  */
 export function parseArgs(argv: string[]): ParsedArgs {
   const flags = {
@@ -23,6 +53,9 @@ export function parseArgs(argv: string[]): ParsedArgs {
     version: false,
     staged: false,
     base: undefined as string | undefined,
+    format: undefined as ReportFormat | undefined,
+    severity: undefined as Severity | undefined,
+    force: false,
   };
   const unknownFlags: string[] = [];
   const positionals: string[] = [];
@@ -46,23 +79,40 @@ export function parseArgs(argv: string[]): ParsedArgs {
       flags.staged = true;
       continue;
     }
-    if (arg === "--base") {
-      const value = argv[i + 1];
-      if (value === undefined || value.startsWith("-")) {
-        unknownFlags.push("--base (missing value)");
-      } else {
-        flags.base = value;
-        i += 1;
-      }
+    if (arg === "--force") {
+      flags.force = true;
       continue;
     }
-    if (arg.startsWith("--base=")) {
-      const value = arg.slice("--base=".length);
-      if (value.length === 0) {
-        unknownFlags.push("--base (missing value)");
-      } else {
+    if (arg === "--base" || arg.startsWith("--base=")) {
+      const { value, nextIndex } = takeValue(argv, i, "--base", unknownFlags);
+      if (value !== undefined) {
         flags.base = value;
       }
+      i = nextIndex;
+      continue;
+    }
+    if (arg === "--format" || arg.startsWith("--format=")) {
+      const { value, nextIndex } = takeValue(argv, i, "--format", unknownFlags);
+      if (value !== undefined) {
+        if (value === "human" || value === "json") {
+          flags.format = value;
+        } else {
+          unknownFlags.push(`--format (invalid value "${value}"; expected human|json)`);
+        }
+      }
+      i = nextIndex;
+      continue;
+    }
+    if (arg === "--severity" || arg.startsWith("--severity=")) {
+      const { value, nextIndex } = takeValue(argv, i, "--severity", unknownFlags);
+      if (value !== undefined) {
+        if (value === "error" || value === "warning" || value === "info") {
+          flags.severity = value;
+        } else {
+          unknownFlags.push(`--severity (invalid value "${value}"; expected error|warning|info)`);
+        }
+      }
+      i = nextIndex;
       continue;
     }
     if (arg.startsWith("-")) {

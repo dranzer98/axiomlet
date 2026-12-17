@@ -1,5 +1,11 @@
+import { access, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { ConfigError, loadConfig, type AxiomletConfig } from "../config/index.js";
+import {
+  ConfigError,
+  DEFAULT_CONFIG_FILENAME,
+  loadConfig,
+  type AxiomletConfig,
+} from "../config/index.js";
 import {
   analyzeWithImportClosure,
   defaultPolicyEngine,
@@ -12,11 +18,12 @@ import {
 } from "../core/index.js";
 import { defaultGitClient, getRepositoryRoot, GitError } from "../git/index.js";
 import type { GitChangeOptions } from "../git/types.js";
+import { filterFindingsByMinSeverity, getReporter, type ReportFormat } from "../reporters/index.js";
 import { getBuiltinRule, listBuiltinRules } from "../rules/index.js";
 import { EXIT_ERROR, EXIT_SUCCESS, EXIT_VIOLATIONS } from "./exit-codes.js";
-import { formatFindings } from "./format-findings.js";
 import { formatHelp, formatVersion } from "./help.js";
 import type { ParsedArgs } from "./parse-args.js";
+import { STARTER_AXIOMLET_YML } from "./scaffold.js";
 
 export interface CommandResult {
   exitCode: number;
@@ -24,12 +31,13 @@ export interface CommandResult {
   stderr: string;
 }
 
-function notImplemented(feature: string): CommandResult {
-  return {
-    exitCode: EXIT_ERROR,
-    stdout: "",
-    stderr: `${feature} is not implemented yet. See CURSOR_PLAN.md for the milestone roadmap.\n`,
-  };
+async function pathExists(filePath: string): Promise<boolean> {
+  try {
+    await access(filePath);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function formatChangeSummary(changeSet: ChangeSet): string {
@@ -106,8 +114,49 @@ export interface CommandOptions {
   cwd?: string;
 }
 
-export function runInit(_args: ParsedArgs): CommandResult {
-  return notImplemented("axiomlet init");
+/**
+ * Scaffold a starter `.axiomlet.yml` at the repository root (or cwd).
+ */
+export async function runInit(
+  args: ParsedArgs,
+  options: CommandOptions = {},
+): Promise<CommandResult> {
+  const cwd = path.resolve(options.cwd ?? process.cwd());
+
+  let targetDir = cwd;
+  try {
+    targetDir = await getRepositoryRoot(cwd);
+  } catch {
+    // Outside a Git repo: write relative to cwd.
+  }
+
+  const configPath = path.join(targetDir, DEFAULT_CONFIG_FILENAME);
+  const relativePath = path.relative(cwd, configPath) || DEFAULT_CONFIG_FILENAME;
+
+  if ((await pathExists(configPath)) && !args.flags.force) {
+    return {
+      exitCode: EXIT_ERROR,
+      stdout: "",
+      stderr: `${DEFAULT_CONFIG_FILENAME} already exists at ${relativePath}. Re-run with --force to overwrite.\n`,
+    };
+  }
+
+  try {
+    await writeFile(configPath, STARTER_AXIOMLET_YML, "utf8");
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return {
+      exitCode: EXIT_ERROR,
+      stdout: "",
+      stderr: `Failed to write ${DEFAULT_CONFIG_FILENAME}: ${message}\n`,
+    };
+  }
+
+  return {
+    exitCode: EXIT_SUCCESS,
+    stdout: `Created ${relativePath}\nEdit the file to match your repository layers and policies, then run \`axiomlet check\`.\n`,
+    stderr: "",
+  };
 }
 
 /**
@@ -121,10 +170,13 @@ export async function runCheck(
     return {
       exitCode: EXIT_ERROR,
       stdout: "",
-      stderr: "Options --staged and --base cannot be used together.\n",
+      stderr:
+        "Options --staged and --base cannot be used together.\nUse one change-selection mode per run.\n",
     };
   }
 
+  const format: ReportFormat = args.flags.format ?? "human";
+  const minSeverity: Severity = args.flags.severity ?? "info";
   const cwd = path.resolve(options.cwd ?? process.cwd());
 
   let repositoryRoot: string;
@@ -244,15 +296,23 @@ export async function runCheck(
     };
   }
 
+  findings = filterFindingsByMinSeverity(findings, minSeverity);
+
   const relativeConfig = path.relative(repositoryRoot, configPath) || configPath;
-  const stdout = [
-    `Loaded config: ${relativeConfig} (${enabledRules.length} rule${enabledRules.length === 1 ? "" : "s"} enabled)`,
-    formatChangeSummary(changeSet),
-    `Language analysis: ${analysis.files.length} file(s) analyzed`,
-    "",
-    formatFindings(findings),
-    "",
-  ].join("\n");
+  const reporter = getReporter(format);
+  const preamble =
+    format === "human"
+      ? [
+          `Loaded config: ${relativeConfig} (${enabledRules.length} rule${enabledRules.length === 1 ? "" : "s"} enabled)`,
+          formatChangeSummary(changeSet),
+          `Language analysis: ${analysis.files.length} file(s) analyzed`,
+        ]
+      : undefined;
+
+  const stdout = reporter.format({
+    findings,
+    ...(preamble !== undefined ? { meta: { preamble } } : {}),
+  });
 
   return {
     exitCode: hasErrorFindings(findings) ? EXIT_VIOLATIONS : EXIT_SUCCESS,
