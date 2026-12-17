@@ -1,0 +1,43 @@
+# GitLab CI template for Axiomlet.
+# Copy into your project or include the job definitions you need.
+#
+# Pin AXIOMLET_VERSION for reproducible CI. Requires enough Git history for --base
+# (GIT_DEPTH: 0 recommended).
+
+variables:
+  AXIOMLET_VERSION: "0.1.0"
+
+.axiomlet_base:
+  image: node:22-bookworm
+  variables:
+    GIT_DEPTH: "0"
+  before_script:
+    - npm install --global "axiomlet@${AXIOMLET_VERSION}"
+    - |
+      if [ -n "${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-}" ]; then
+        git fetch origin "${CI_MERGE_REQUEST_TARGET_BRANCH_NAME}"
+        export AXIOMLET_BASE="origin/${CI_MERGE_REQUEST_TARGET_BRANCH_NAME}"
+      else
+        export AXIOMLET_BASE="${AXIOMLET_BASE:-origin/main}"
+        git fetch origin "$(echo "${AXIOMLET_BASE}" | sed 's#^origin/##')" || true
+      fi
+
+axiomlet:
+  extends: .axiomlet_base
+  stage: test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - |
+      set +e
+      axiomlet check --base "${AXIOMLET_BASE}"
+      CODE=$?
+      axiomlet check --base "${AXIOMLET_BASE}" --format sarif > axiomlet.sarif
+      set -e
+      exit "${CODE}"
+  artifacts:
+    when: always
+    paths:
+      - axiomlet.sarif
+    expire_in: 1 week

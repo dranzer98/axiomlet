@@ -1,0 +1,151 @@
+name: Axiomlet Policy Check
+description: Run Axiomlet engineering policy checks against Git changes (deterministic, local-first).
+author: Axiomlet
+branding:
+  icon: shield
+  color: blue
+
+inputs:
+  version:
+    description: >-
+      npm version or dist-tag of the axiomlet package to install (pin a release in CI).
+      Ignored when package-spec is set.
+    required: false
+    default: "0.1.0"
+  package-spec:
+    description: >-
+      Full npm install spec override (for example github:dranzer98/axiomlet#v0.1.0).
+      When set, version is ignored.
+    required: false
+    default: ""
+  base:
+    description: Git ref passed to `axiomlet check --base` (mutually exclusive with staged).
+    required: false
+    default: ""
+  staged:
+    description: When "true", run `axiomlet check --staged`.
+    required: false
+    default: "false"
+  format:
+    description: Output format for check (human, json, or sarif).
+    required: false
+    default: "human"
+  severity:
+    description: Minimum severity to report (error, warning, or info).
+    required: false
+    default: "info"
+  baseline:
+    description: Optional baseline path for `axiomlet check --baseline`.
+    required: false
+    default: ""
+  sarif-file:
+    description: >-
+      When set, always write SARIF to this path (in addition to the selected format on stdout
+      when format is not sarif). Useful before github/codeql-action/upload-sarif.
+    required: false
+    default: ""
+  fail-on-findings:
+    description: When "true" (default), exit 1 on error-severity findings.
+    required: false
+    default: "true"
+  working-directory:
+    description: Directory to run the check from (repository checkout root by default).
+    required: false
+    default: "."
+  args:
+    description: Extra arguments appended to `axiomlet check` (advanced).
+    required: false
+    default: ""
+
+outputs:
+  exit-code:
+    description: Exit code from axiomlet check (0, 1, or 2).
+    value: ${{ steps.run.outputs.exit-code }}
+  sarif-file:
+    description: Path to the written SARIF file when sarif-file input was set.
+    value: ${{ steps.run.outputs.sarif-file }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install axiomlet
+      shell: bash
+      run: |
+        set -euo pipefail
+        if [[ -n "${{ inputs.package-spec }}" ]]; then
+          SPEC="${{ inputs.package-spec }}"
+        else
+          SPEC="axiomlet@${{ inputs.version }}"
+        fi
+        echo "Installing ${SPEC}"
+        npm install --global "${SPEC}"
+
+    - name: Run axiomlet check
+      id: run
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        set -uo pipefail
+
+        ARGS=(check)
+        if [[ "${{ inputs.staged }}" == "true" ]]; then
+          ARGS+=(--staged)
+        elif [[ -n "${{ inputs.base }}" ]]; then
+          ARGS+=(--base "${{ inputs.base }}")
+        fi
+        if [[ -n "${{ inputs.severity }}" ]]; then
+          ARGS+=(--severity "${{ inputs.severity }}")
+        fi
+        if [[ -n "${{ inputs.baseline }}" ]]; then
+          ARGS+=(--baseline "${{ inputs.baseline }}")
+        fi
+
+        FORMAT="${{ inputs.format }}"
+        SARIF_FILE="${{ inputs.sarif-file }}"
+        EXTRA='${{ inputs.args }}'
+
+        # shellcheck disable=SC2206
+        if [[ -n "${EXTRA}" ]]; then
+          # Intentional word-splitting for advanced extra args from workflow authors.
+          EXTRA_ARGS=( ${EXTRA} )
+          ARGS+=("${EXTRA_ARGS[@]}")
+        fi
+
+        set +e
+        if [[ "${FORMAT}" == "sarif" ]]; then
+          if [[ -n "${SARIF_FILE}" ]]; then
+            axiomlet "${ARGS[@]}" --format sarif > "${SARIF_FILE}"
+            CODE=$?
+          else
+            axiomlet "${ARGS[@]}" --format sarif
+            CODE=$?
+          fi
+        else
+          axiomlet "${ARGS[@]}" --format "${FORMAT}"
+          CODE=$?
+          if [[ -n "${SARIF_FILE}" ]]; then
+            axiomlet "${ARGS[@]}" --format sarif > "${SARIF_FILE}"
+            SARIF_CODE=$?
+            if [[ ${SARIF_CODE} -eq 2 ]]; then
+              CODE=2
+            elif [[ ${CODE} -eq 0 && ${SARIF_CODE} -ne 0 ]]; then
+              CODE=${SARIF_CODE}
+            fi
+          fi
+        fi
+        set -e
+
+        echo "exit-code=${CODE}" >> "${GITHUB_OUTPUT}"
+        if [[ -n "${SARIF_FILE}" ]]; then
+          echo "sarif-file=${SARIF_FILE}" >> "${GITHUB_OUTPUT}"
+        else
+          echo "sarif-file=" >> "${GITHUB_OUTPUT}"
+        fi
+
+        if [[ ${CODE} -eq 2 ]]; then
+          exit 2
+        fi
+        if [[ "${{ inputs.fail-on-findings }}" == "true" && ${CODE} -eq 1 ]]; then
+          exit 1
+        fi
+        exit 0

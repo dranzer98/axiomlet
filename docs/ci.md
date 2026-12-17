@@ -1,77 +1,97 @@
 # CI integration
 
-Axiomlet is designed to run in CI the same way it runs locally: install Node, build (or install a published package later), then invoke the CLI against your repository’s Git history.
+Axiomlet is designed to run in CI the same way it runs locally: install a **pinned** `axiomlet` release, then invoke the CLI against Git history. Evaluation stays deterministic and local-first (no network in the engine).
 
-## GitHub Actions (consumer workflow)
+**Version pin strategy:** pin both the GitHub Action ref (or GitLab image/job) and the npm package version (`0.1.0` today). Prefer release tags over moving branches. Until a tag exists on GitHub, use a commit SHA for the action and `package-spec` / `npx axiomlet@0.1.0` for the CLI.
 
-Example job that fails the build on error-severity violations compared to `main`:
+## GitHub Action
+
+Composite action: [`action/`](../action/).
 
 ```yaml
-name: Policy
+- uses: actions/checkout@v4
+  with:
+    fetch-depth: 0
 
-on:
-  pull_request:
+- uses: actions/setup-node@v4
+  with:
+    node-version: 22
 
-jobs:
-  axiomlet:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
-      # Until axiomlet is published to npm, install from this repo or a release tarball.
-      - name: Install Axiomlet (from source)
-        run: |
-          git clone --depth 1 https://github.com/dranzer98/axiomlet.git /tmp/axiomlet
-          cd /tmp/axiomlet && pnpm install --frozen-lockfile && pnpm run build
-          echo "/tmp/axiomlet/dist/cli" >> "$GITHUB_PATH"
-          # Or invoke: node /tmp/axiomlet/dist/cli/bin.js
-
-      - name: Install repo dependencies (if needed)
-        run: pnpm install --frozen-lockfile
-        # only if your check needs local packages; the CLI itself does not execute your app
-
-      - name: Run Axiomlet
-        run: node /tmp/axiomlet/dist/cli/bin.js check --base origin/main
+- uses: dranzer98/axiomlet/action@v0.1.0
+  with:
+    version: "0.1.0"
+    base: origin/main
 ```
 
-Simpler variant once a package is published (not yet; see release checklist):
+Full example with SARIF upload: [`examples/github-workflows/policy.yml`](../examples/github-workflows/policy.yml). Action inputs and outputs: [`action/README.md`](../action/README.md).
+
+### GitHub code scanning (SARIF)
 
 ```yaml
-- run: npx axiomlet@0.1.0 check --base origin/main
-```
-
-## GitHub code scanning (SARIF)
-
-```yaml
-- name: Run Axiomlet (SARIF)
+- uses: dranzer98/axiomlet/action@v0.1.0
   id: axiomlet
-  run: node /tmp/axiomlet/dist/cli/bin.js check --base origin/main --format sarif > axiomlet.sarif
-  continue-on-error: true
+  with:
+    version: "0.1.0"
+    base: origin/${{ github.base_ref }}
+    sarif-file: axiomlet.sarif
+    fail-on-findings: "false"
 
-- name: Upload SARIF
-  uses: github/codeql-action/upload-sarif@v3
+- uses: github/codeql-action/upload-sarif@v3
   with:
     sarif_file: axiomlet.sarif
+
+- if: steps.axiomlet.outputs.exit-code == '1'
+  run: exit 1
 ```
 
-`continue-on-error` keeps the upload step reachable when Axiomlet exits `1` on violations. Format field mapping: [reporting.md](./reporting.md).
+Format field mapping: [reporting.md](./reporting.md).
+
+### GitHub Marketplace listing
+
+Publishing the action to the Marketplace is a **manual** maintainer step (not done by CI in this repository). Checklist:
+
+1. Tag a release that contains `action/action.yml` (for example `v0.1.0`).
+2. Ensure `action.yml` has `name`, `description`, and `branding`.
+3. Create a GitHub Release for that tag.
+4. From the release, follow GitHub's "Publish this Action to the GitHub Marketplace" flow.
+5. Document the consumer pin: `uses: dranzer98/axiomlet/action@v0.1.0` with matching `version: "0.1.0"`.
+6. Prefer publishing the npm package `axiomlet@0.1.0` before asking consumers to rely on Marketplace defaults.
+
+Until Marketplace publish completes, consumers can still reference the action from this repository by tag or SHA.
+
+## GitLab CI
+
+Template: [`integrations/gitlab/axiomlet.gitlab-ci.yml`](../integrations/gitlab/axiomlet.gitlab-ci.yml).
+
+Minimal include/copy:
+
+```yaml
+include:
+  - local: path/to/axiomlet.gitlab-ci.yml   # or copy the job into your project
+
+variables:
+  AXIOMLET_VERSION: "0.1.0"
+```
+
+The job installs `axiomlet@${AXIOMLET_VERSION}`, fetches the MR target branch when present, runs `axiomlet check --base`, and stores `axiomlet.sarif` as an artifact.
+
+## Hooks
+
+See [hooks.md](./hooks.md) for pre-commit framework hooks, simple Git hooks, and husky.
 
 ## Tips
 
-- Use `fetch-depth: 0` (or enough history) so `--base` can resolve the ref.
-- Prefer `--base` against the PR target branch for pull requests.
-- Use `--format json` for machine-readable artifacts, or `--format sarif` for code scanning upload.
-- Warnings do not fail the process unless you treat them that way externally; only **error** findings yield exit code `1`.
+- Use `fetch-depth: 0` (GitHub) or `GIT_DEPTH: 0` (GitLab) so `--base` can resolve refs.
+- Prefer `--base` against the PR/MR target branch in CI; use `--staged` in pre-commit hooks.
+- Warnings do not fail the process by themselves; only **error** findings yield exit code `1`.
+- Exit `2` means configuration, usage, or execution error.
 
-## This repository’s CI
+## Manual workflow (without the Action)
 
-Axiomlet’s own GitHub Actions workflow (`.github/workflows/ci.yml`) runs typecheck, lint, format check, tests, build, and a CLI binary smoke (`--version` / `--help`). It does not publish to npm.
+```yaml
+- run: npx --yes axiomlet@0.1.0 check --base origin/main
+```
+
+## This repository's CI
+
+Axiomlet's own GitHub Actions workflow (`.github/workflows/ci.yml`) runs typecheck, lint, format check, tests, build, and a CLI binary smoke (`--version` / `--help`). It does not publish to npm or the Marketplace.

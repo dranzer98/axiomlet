@@ -1,0 +1,34 @@
+# Hook definitions for https://pre-commit.com consumers.
+# In a consuming repo:
+#
+#   repos:
+#     - repo: https://github.com/dranzer98/axiomlet
+#       rev: v0.1.0
+#       hooks:
+#         - id: axiomlet
+#
+# Pin `rev` to a tag or commit. additional_dependencies pins the npm package.
+
+- id: axiomlet
+  name: axiomlet check (staged)
+  description: Run Axiomlet policy checks against staged Git changes
+  entry: axiomlet check --staged
+  language: node
+  language_version: "20.18.0"
+  pass_filenames: false
+  always_run: true
+  additional_dependencies:
+    - axiomlet@0.1.0
+
+- id: axiomlet-pre-push
+  name: axiomlet check (working tree)
+  description: Run Axiomlet policy checks against the working tree vs HEAD
+  entry: axiomlet check
+  language: node
+  language_version: "20.18.0"
+  pass_filenames: false
+  always_run: true
+  stages:
+    - pre-push
+  additional_dependencies:
+    - axiomlet@0.1.0
