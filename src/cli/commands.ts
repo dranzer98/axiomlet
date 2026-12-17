@@ -13,8 +13,10 @@ import {
   ConfigError,
   DEFAULT_CONFIG_FILENAME,
   loadConfig,
+  partitionChangeSetByConfig,
   type AxiomletConfig,
 } from "../config/index.js";
+import { compareFindings } from "../core/types.js";
 import { explicitTsconfigFromLanguages, PathResolver } from "../analyzers/shared/tsconfig-paths.js";
 import {
   analyzeWithImportClosure,
@@ -174,12 +176,20 @@ interface EvaluationSuccess {
   ok: true;
   repositoryRoot: string;
   configPath: string;
+  /** Root (repository) config before nested merges. */
   config: AxiomletConfig;
   enabledRules: Array<{ rule: Rule; options: unknown; severity: Severity }>;
   changeSet: ChangeSet;
   analysisFileCount: number;
-  /** Findings after severity filter, before suppressions/baseline. */
+  /** Findings after severity + per-package suppressions, before global baseline. */
   findings: Finding[];
+  suppressedCount: number;
+  nestedConfigCount: number;
+  /**
+   * Effective configs keyed by nearest relative directory ("" = root),
+   * used to resolve package-local baselines.
+   */
+  partitionBaselines: Array<{ key: string; config: AxiomletConfig; configDirectory: string }>;
 }
 
 type EvaluationResult = EvaluationSuccess | CommandResult;
@@ -188,6 +198,11 @@ function isCommandResult(value: EvaluationResult): value is CommandResult {
   return "exitCode" in value && !("ok" in value);
 }
 
+/**
+ * Resolve a baseline file path relative to the repository root (or absolute).
+ * Nested package `baseline:` values use the same repository-relative convention
+ * as include/exclude globs.
+ */
 function resolveBaselinePath(
   repositoryRoot: string,
   config: AxiomletConfig,
@@ -203,7 +218,8 @@ function resolveBaselinePath(
 }
 
 /**
- * Shared load → change set → analyze → evaluate → severity filter pipeline.
+ * Shared load → change set → analyze → evaluate pipeline.
+ * Partitions changed files by nearest nested `.axiomlet.yml` and merges root→package.
  */
 async function evaluateRepository(
   args: ParsedArgs,
@@ -259,9 +275,9 @@ async function evaluateRepository(
     };
   }
 
-  let enabledRules: Array<{ rule: Rule; options: unknown; severity: Severity }>;
+  let rootEnabledRules: Array<{ rule: Rule; options: unknown; severity: Severity }>;
   try {
-    enabledRules = resolveEnabledRules(config);
+    rootEnabledRules = resolveEnabledRules(config);
   } catch (error) {
     if (error instanceof ConfigError) {
       return {
@@ -302,8 +318,8 @@ async function evaluateRepository(
     };
   }
 
-  changeSet = filterChangeSet(changeSet, config.include, config.exclude);
-
+  // Analyze the full change set before package include/exclude filters so
+  // cross-package import closure stays available to every partition.
   let analysis;
   try {
     const explicitTsconfig = explicitTsconfigFromLanguages(config.languages);
@@ -325,43 +341,122 @@ async function evaluateRepository(
     };
   }
 
-  let findings: Finding[];
+  let partitions;
   try {
-    const result = await defaultPolicyEngine.check({
-      repositoryRoot,
-      changeSet,
-      rules: enabledRules,
-      analysis,
-    });
-    findings = result.findings;
+    partitions = await partitionChangeSetByConfig(repositoryRoot, changeSet);
   } catch (error) {
+    if (error instanceof ConfigError) {
+      return {
+        exitCode: EXIT_ERROR,
+        stdout: "",
+        stderr: `${error.message}\n`,
+      };
+    }
     const message = error instanceof Error ? error.message : String(error);
     return {
       exitCode: EXIT_ERROR,
       stdout: "",
-      stderr: `Policy evaluation failed: ${message}\n`,
+      stderr: `Failed to resolve nested configuration: ${message}\n`,
     };
   }
 
   const minSeverity: Severity = args.flags.severity ?? "info";
-  findings = filterFindingsByMinSeverity(findings, minSeverity);
+  const findings: Finding[] = [];
+  let suppressedCount = 0;
+  const partitionBaselines: EvaluationSuccess["partitionBaselines"] = [];
+  let nestedConfigCount = 0;
+  const filteredFiles: ChangeSet["files"] = [];
+
+  for (const partition of partitions) {
+    if (partition.key !== "") {
+      nestedConfigCount += 1;
+    }
+    partitionBaselines.push({
+      key: partition.key,
+      config: partition.effective,
+      configDirectory: partition.nearestDirectory,
+    });
+
+    let enabledRules: Array<{ rule: Rule; options: unknown; severity: Severity }>;
+    try {
+      enabledRules = resolveEnabledRules(partition.effective);
+    } catch (error) {
+      if (error instanceof ConfigError) {
+        return {
+          exitCode: EXIT_ERROR,
+          stdout: "",
+          stderr: `${error.message}\n`,
+        };
+      }
+      const message = error instanceof Error ? error.message : String(error);
+      return {
+        exitCode: EXIT_ERROR,
+        stdout: "",
+        stderr: `Failed to prepare rules: ${message}\n`,
+      };
+    }
+
+    const scopedChangeSet = filterChangeSet(
+      partition.changeSet,
+      partition.effective.include,
+      partition.effective.exclude,
+    );
+    filteredFiles.push(...scopedChangeSet.files);
+
+    let partitionFindings: Finding[];
+    try {
+      const result = await defaultPolicyEngine.check({
+        repositoryRoot,
+        changeSet: scopedChangeSet,
+        rules: enabledRules,
+        analysis,
+      });
+      partitionFindings = result.findings;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return {
+        exitCode: EXIT_ERROR,
+        stdout: "",
+        stderr: `Policy evaluation failed: ${message}\n`,
+      };
+    }
+
+    partitionFindings = filterFindingsByMinSeverity(partitionFindings, minSeverity);
+    const configFiltered = filterConfigSuppressions(
+      partitionFindings,
+      partition.effective.suppressions,
+    );
+    suppressedCount += configFiltered.suppressed.length;
+    findings.push(...configFiltered.active);
+  }
+
+  findings.sort(compareFindings);
+  filteredFiles.sort((a, b) => a.path.localeCompare(b.path));
+
+  const inlineFiltered = await filterInlineSuppressions(findings, repositoryRoot);
+  suppressedCount += inlineFiltered.suppressed.length;
 
   return {
     ok: true,
     repositoryRoot,
     configPath,
     config,
-    enabledRules,
-    changeSet,
+    enabledRules: rootEnabledRules,
+    changeSet: {
+      files: filteredFiles,
+      ...(changeSet.baseRef !== undefined ? { baseRef: changeSet.baseRef } : {}),
+      ...(changeSet.staged !== undefined ? { staged: changeSet.staged } : {}),
+    },
     analysisFileCount: analysis.files.length,
-    findings,
+    findings: inlineFiltered.active,
+    suppressedCount,
+    nestedConfigCount,
+    partitionBaselines,
   };
 }
 
 async function applyAdoptionFilters(
-  findings: Finding[],
-  repositoryRoot: string,
-  config: AxiomletConfig,
+  evaluation: EvaluationSuccess,
   args: ParsedArgs,
 ): Promise<
   | {
@@ -373,10 +468,9 @@ async function applyAdoptionFilters(
     }
   | CommandResult
 > {
-  const configFiltered = filterConfigSuppressions(findings, config.suppressions);
-  const inlineFiltered = await filterInlineSuppressions(configFiltered.active, repositoryRoot);
-  const suppressedCount = configFiltered.suppressed.length + inlineFiltered.suppressed.length;
-  let active = inlineFiltered.active;
+  const { repositoryRoot, config } = evaluation;
+  let active = [...evaluation.findings];
+  const suppressedCount = evaluation.suppressedCount;
 
   let updateMessage: string | undefined;
   if (args.flags.updateBaselinePath !== undefined) {
@@ -401,13 +495,13 @@ async function applyAdoptionFilters(
 
   let baselinedCount = 0;
   let baselinePathUsed: string | undefined;
-  const shouldApplyBaseline =
-    args.flags.noBaseline !== true &&
-    (args.flags.baselinePath !== undefined ||
-      args.flags.updateBaselinePath !== undefined ||
-      config.baseline.length > 0);
 
-  if (shouldApplyBaseline) {
+  const cliBaselineRequested =
+    args.flags.noBaseline !== true &&
+    (args.flags.baselinePath !== undefined || args.flags.updateBaselinePath !== undefined);
+
+  // Global CLI baseline (or --update-baseline) applies to all findings.
+  if (cliBaselineRequested) {
     const explicit =
       args.flags.baselinePath !== undefined
         ? args.flags.baselinePath
@@ -419,7 +513,6 @@ async function applyAdoptionFilters(
 
     let document: BaselineDocument | undefined;
     try {
-      // Missing file is treated as an empty baseline (adoption-friendly).
       document = await loadBaselineFile(baselineAbsolute, { required: false });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -430,7 +523,6 @@ async function applyAdoptionFilters(
       };
     }
 
-    // After --update-baseline, reload the file we just wrote.
     if (args.flags.updateBaselinePath !== undefined) {
       try {
         document = await loadBaselineFile(baselineAbsolute, { required: true });
@@ -445,8 +537,48 @@ async function applyAdoptionFilters(
     }
 
     const filtered = filterBaselineFindings(active, document);
-    baselinedCount = filtered.baselined.length;
+    baselinedCount += filtered.baselined.length;
     active = filtered.active;
+  } else if (args.flags.noBaseline !== true) {
+    // Package / root config baselines: filter findings per nearest config scope.
+    const remaining: Finding[] = [];
+    const usedPaths: string[] = [];
+    const partitionKeys = evaluation.partitionBaselines.map((partition) => partition.key);
+
+    for (const partition of evaluation.partitionBaselines) {
+      const scoped = active.filter(
+        (finding) => nearestPartitionKey(finding.filePath, partitionKeys) === partition.key,
+      );
+      if (partition.config.baseline.length === 0) {
+        remaining.push(...scoped);
+        continue;
+      }
+
+      const baselineAbsolute = resolveBaselinePath(repositoryRoot, partition.config, undefined);
+      const relative = path.relative(repositoryRoot, baselineAbsolute) || baselineAbsolute;
+      usedPaths.push(relative);
+
+      let document: BaselineDocument | undefined;
+      try {
+        document = await loadBaselineFile(baselineAbsolute, { required: false });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        return {
+          exitCode: EXIT_ERROR,
+          stdout: "",
+          stderr: `Failed to load baseline: ${message}\n`,
+        };
+      }
+
+      const filtered = filterBaselineFindings(scoped, document);
+      baselinedCount += filtered.baselined.length;
+      remaining.push(...filtered.active);
+    }
+
+    active = remaining.sort(compareFindings);
+    if (usedPaths.length > 0) {
+      baselinePathUsed = [...new Set(usedPaths)].sort((a, b) => a.localeCompare(b)).join(", ");
+    }
   }
 
   return {
@@ -456,6 +588,24 @@ async function applyAdoptionFilters(
     baselinePathUsed,
     updateMessage,
   };
+}
+
+/**
+ * Pick the deepest partition key that contains `filePath`.
+ * Keys are repository-relative directories ("" = root).
+ */
+function nearestPartitionKey(filePath: string, keys: readonly string[]): string {
+  const normalized = filePath.replaceAll("\\", "/");
+  const deepestFirst = [...keys].sort((a, b) => b.length - a.length || a.localeCompare(b));
+  for (const key of deepestFirst) {
+    if (key === "") {
+      continue;
+    }
+    if (normalized === key || normalized.startsWith(`${key}/`)) {
+      return key;
+    }
+  }
+  return "";
 }
 
 /**
@@ -470,12 +620,7 @@ export async function runCheck(
     return evaluation;
   }
 
-  const adoption = await applyAdoptionFilters(
-    evaluation.findings,
-    evaluation.repositoryRoot,
-    evaluation.config,
-    args,
-  );
+  const adoption = await applyAdoptionFilters(evaluation, args);
   if ("exitCode" in adoption) {
     return adoption;
   }
@@ -489,6 +634,9 @@ export async function runCheck(
     format === "human"
       ? [
           `Loaded config: ${relativeConfig} (${evaluation.enabledRules.length} rule${evaluation.enabledRules.length === 1 ? "" : "s"} enabled)`,
+          ...(evaluation.nestedConfigCount > 0
+            ? [`Nested package configs: ${evaluation.nestedConfigCount}`]
+            : []),
           formatChangeSummary(evaluation.changeSet),
           `Language analysis: ${evaluation.analysisFileCount} file(s) analyzed`,
           ...(adoption.suppressedCount > 0
@@ -559,12 +707,7 @@ export async function runBaseline(
     return evaluation;
   }
 
-  const adoption = await applyAdoptionFilters(
-    evaluation.findings,
-    evaluation.repositoryRoot,
-    evaluation.config,
-    synthetic,
-  );
+  const adoption = await applyAdoptionFilters(evaluation, synthetic);
   if ("exitCode" in adoption) {
     return adoption;
   }

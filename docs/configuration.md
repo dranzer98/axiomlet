@@ -1,6 +1,6 @@
 # Configuration
 
-Axiomlet reads **`.axiomlet.yml`** from the repository root (or a parent directory when discovering from a subdirectory). Scaffold a starter file with:
+Axiomlet reads **`.axiomlet.yml`** from the repository root (preferred when running inside a Git repo). Nested packages may add their own `.axiomlet.yml` files; see [monorepo.md](./monorepo.md) for merge and override rules. Scaffold a starter file with:
 
 ```bash
 axiomlet init
@@ -50,10 +50,11 @@ Unknown top-level keys are rejected with a clear error.
 
 | Field | Description |
 | --- | --- |
-| `severity` | Overrides the rule’s default severity |
+| `severity` | Overrides the rule's default severity |
 | `options` | Validated by the rule. Extra keys are rejected |
+| `false` | In nested configs, disables an inherited rule id |
 
-Only rules listed under `rules` are enabled. Builtin rule ids:
+Only rules listed under `rules` are enabled (after nested merges). Builtin rule ids:
 
 - `no-forbidden-imports`
 - `dependency-allowlist`
