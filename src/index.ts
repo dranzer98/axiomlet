@@ -133,6 +133,16 @@ export {
   mergeChangedFiles,
 } from "./git/index.js";
 
+export { PLUGIN_API_VERSION } from "./plugins/index.js";
+export type { AxiomletPlugin, LoadedPlugins } from "./plugins/index.js";
+export {
+  extractPluginExport,
+  validatePluginShape,
+  resolvePluginPath,
+  loadPluginsFromPaths,
+  loadConfiguredPlugins,
+} from "./plugins/index.js";
+
 export type {
   FindingSummary,
   ReportFormat,

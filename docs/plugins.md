@@ -1,0 +1,82 @@
+# Plugins
+
+Axiomlet can load **local plugins** that contribute custom policy rules and language analyzers. Plugins keep the core engine deterministic and offline: modules are resolved from the filesystem only (repository-relative paths, absolute paths, or packages already installed under the repository's `node_modules`). Evaluation never fetches packages from the network.
+
+## Configure
+
+```yaml
+version: 1
+
+plugins:
+  - ./tools/axiomlet-plugins/team-rules.mjs
+  # or a locally installed package name:
+  # - @acme/axiomlet-plugin
+
+rules:
+  team/no-todo-comments:
+    severity: warning
+```
+
+In nested monorepos, `plugins` arrays **concatenate** root → package (de-duplicated, order preserved). Specifiers stay repository-relative, like other globs.
+
+`axiomlet check` reports `Plugins loaded: N` in the human preamble when at least one module loads.
+
+## Module contract (`pluginApiVersion: 1`)
+
+Export either:
+
+- named `axiomletPlugin`, or
+- a `default` export object
+
+```js
+export const axiomletPlugin = {
+  pluginApiVersion: 1,
+  rules: [/* Rule objects */],
+  analyzers: [/* LanguageAnalyzer objects */],
+};
+```
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `pluginApiVersion` | yes | Must be `1` |
+| `rules` | no | Array of duck-typed `Rule` objects |
+| `analyzers` | no | Array of duck-typed `LanguageAnalyzer` objects |
+
+At least one of `rules` or `analyzers` must be non-empty.
+
+### Rule shape
+
+| Member | Type | Notes |
+| --- | --- | --- |
+| `id` | `string` | Unique across builtins and plugins |
+| `description` | `string` | Shown by `axiomlet rules` (builtins) and findings |
+| `defaultSeverity` | `error` \| `warning` \| `info` | Used when config omits severity |
+| `validateOptions(options)` | `function` | Throw on invalid options; return normalized options |
+| `evaluate(context)` | `function` | Sync or async; return `Finding[]` |
+
+### Analyzer shape
+
+| Member | Type | Notes |
+| --- | --- | --- |
+| `id` | `string` | Unique across builtins and plugins |
+| `extensions` | `string[]` | Non-empty list (for example `[".txt"]`) |
+| `supports(filePath)` | `function` | Whether this analyzer handles the path |
+| `analyze(request)` | `function` | Async; return `{ files: AnalyzedFile[] }` |
+
+Builtin rule ids and builtin analyzer ids (`typescript`, `javascript`, `python`, `go`, `java`, `csharp`) cannot be redefined. Duplicate ids across plugins also fail the run with exit code `2`.
+
+## Load failures
+
+Missing modules, import errors, unsupported `pluginApiVersion`, invalid shapes, and id collisions are **configuration / execution errors** (exit code `2`), not policy violations.
+
+## Examples
+
+See [examples/plugins/](../examples/plugins/) for a custom rule (`example/no-todo-comments`) and a `.txt` analyzer (`example-plaintext`).
+
+## Library API
+
+The published package exports helpers for hosts that want to validate or load plugins themselves:
+
+- `PLUGIN_API_VERSION`
+- `extractPluginExport` / `validatePluginShape`
+- `resolvePluginPath` / `loadPluginsFromPaths` / `loadConfiguredPlugins`

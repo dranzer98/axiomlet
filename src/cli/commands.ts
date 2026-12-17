@@ -17,7 +17,11 @@ import {
   type AxiomletConfig,
 } from "../config/index.js";
 import { compareFindings } from "../core/types.js";
-import { explicitTsconfigFromLanguages, PathResolver } from "../analyzers/shared/tsconfig-paths.js";
+import {
+  createDefaultAnalyzerRegistry,
+  explicitTsconfigFromLanguages,
+  PathResolver,
+} from "../analyzers/index.js";
 import {
   analyzeWithImportClosure,
   defaultPolicyEngine,
@@ -30,6 +34,7 @@ import {
 } from "../core/index.js";
 import { defaultGitClient, getRepositoryRoot, GitError } from "../git/index.js";
 import type { GitChangeOptions } from "../git/types.js";
+import { loadConfiguredPlugins } from "../plugins/index.js";
 import { filterFindingsByMinSeverity, getReporter, type ReportFormat } from "../reporters/index.js";
 import { getBuiltinRule, listBuiltinRules } from "../rules/index.js";
 import { EXIT_ERROR, EXIT_SUCCESS, EXIT_VIOLATIONS } from "./exit-codes.js";
@@ -86,7 +91,10 @@ function seedAnalyzablePaths(changeSet: ChangeSet): string[] {
   return paths.sort((a, b) => a.localeCompare(b));
 }
 
-function resolveEnabledRules(config: AxiomletConfig): Array<{
+function resolveEnabledRules(
+  config: AxiomletConfig,
+  resolveRule: (ruleId: string) => Rule | undefined = getBuiltinRule,
+): Array<{
   rule: Rule;
   options: unknown;
   severity: Severity;
@@ -95,10 +103,10 @@ function resolveEnabledRules(config: AxiomletConfig): Array<{
   const ruleIds = Object.keys(config.rules).sort((a, b) => a.localeCompare(b));
 
   for (const ruleId of ruleIds) {
-    const rule = getBuiltinRule(ruleId);
+    const rule = resolveRule(ruleId);
     if (rule === undefined) {
       throw new ConfigError(
-        `Unknown rule "${ruleId}". Run \`axiomlet rules\` to list builtin rules.`,
+        `Unknown rule "${ruleId}". Run \`axiomlet rules\` to list builtin rules, or load it via plugins.`,
       );
     }
     const ruleConfig = config.rules[ruleId];
@@ -120,6 +128,23 @@ function resolveEnabledRules(config: AxiomletConfig): Array<{
   }
 
   return enabled;
+}
+
+function createRuleResolver(extraRules: readonly Rule[]): (ruleId: string) => Rule | undefined {
+  const byId = new Map<string, Rule>();
+  for (const rule of listBuiltinRules()) {
+    byId.set(rule.id, rule);
+  }
+  for (const rule of extraRules) {
+    byId.set(rule.id, rule);
+  }
+  return (ruleId: string) => byId.get(ruleId);
+}
+
+function uniqueSorted(values: readonly string[]): string[] {
+  return [...new Set(values.map((value) => value.trim()).filter((value) => value.length > 0))].sort(
+    (a, b) => a.localeCompare(b),
+  );
 }
 
 export interface CommandOptions {
@@ -185,6 +210,8 @@ interface EvaluationSuccess {
   findings: Finding[];
   suppressedCount: number;
   nestedConfigCount: number;
+  /** Number of plugin modules successfully loaded for this run. */
+  pluginModuleCount: number;
   /**
    * Effective configs keyed by nearest relative directory ("" = root),
    * used to resolve package-local baselines.
@@ -275,25 +302,6 @@ async function evaluateRepository(
     };
   }
 
-  let rootEnabledRules: Array<{ rule: Rule; options: unknown; severity: Severity }>;
-  try {
-    rootEnabledRules = resolveEnabledRules(config);
-  } catch (error) {
-    if (error instanceof ConfigError) {
-      return {
-        exitCode: EXIT_ERROR,
-        stdout: "",
-        stderr: `${error.message}\n`,
-      };
-    }
-    const message = error instanceof Error ? error.message : String(error);
-    return {
-      exitCode: EXIT_ERROR,
-      stdout: "",
-      stderr: `Failed to prepare rules: ${message}\n`,
-    };
-  }
-
   let changeSet: ChangeSet;
   try {
     const gitOptions: GitChangeOptions = { repositoryRoot };
@@ -318,29 +326,6 @@ async function evaluateRepository(
     };
   }
 
-  // Analyze the full change set before package include/exclude filters so
-  // cross-package import closure stays available to every partition.
-  let analysis;
-  try {
-    const explicitTsconfig = explicitTsconfigFromLanguages(config.languages);
-    const pathResolver = new PathResolver({
-      repositoryRoot,
-      ...(explicitTsconfig !== undefined ? { explicitTsconfig } : {}),
-    });
-    analysis = await analyzeWithImportClosure({
-      repositoryRoot,
-      seedPaths: seedAnalyzablePaths(changeSet),
-      pathResolver,
-    });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    return {
-      exitCode: EXIT_ERROR,
-      stdout: "",
-      stderr: `Language analysis failed: ${message}\n`,
-    };
-  }
-
   let partitions;
   try {
     partitions = await partitionChangeSetByConfig(repositoryRoot, changeSet);
@@ -357,6 +342,86 @@ async function evaluateRepository(
       exitCode: EXIT_ERROR,
       stdout: "",
       stderr: `Failed to resolve nested configuration: ${message}\n`,
+    };
+  }
+
+  // Union plugin specs from every partition (and root) so analysis sees all analyzers.
+  const pluginSpecifiers = uniqueSorted([
+    ...config.plugins,
+    ...partitions.flatMap((partition) => partition.effective.plugins),
+  ]);
+
+  let pluginRules: Rule[] = [];
+  const analyzerRegistry = createDefaultAnalyzerRegistry();
+  let pluginModuleCount = 0;
+  if (pluginSpecifiers.length > 0) {
+    try {
+      const reservedRuleIds = new Set(listBuiltinRules().map((rule) => rule.id));
+      const reservedAnalyzerIds = new Set(analyzerRegistry.list().map((analyzer) => analyzer.id));
+      const loaded = await loadConfiguredPlugins({
+        specifiers: pluginSpecifiers,
+        baseDir: repositoryRoot,
+        repositoryRoot,
+        reservedRuleIds,
+        reservedAnalyzerIds,
+      });
+      pluginRules = loaded.rules;
+      pluginModuleCount = loaded.modulePaths.length;
+      for (const analyzer of loaded.analyzers) {
+        analyzerRegistry.register(analyzer);
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return {
+        exitCode: EXIT_ERROR,
+        stdout: "",
+        stderr: `Failed to load plugins: ${message}\n`,
+      };
+    }
+  }
+
+  const resolveRule = createRuleResolver(pluginRules);
+
+  let rootEnabledRules: Array<{ rule: Rule; options: unknown; severity: Severity }>;
+  try {
+    rootEnabledRules = resolveEnabledRules(config, resolveRule);
+  } catch (error) {
+    if (error instanceof ConfigError) {
+      return {
+        exitCode: EXIT_ERROR,
+        stdout: "",
+        stderr: `${error.message}\n`,
+      };
+    }
+    const message = error instanceof Error ? error.message : String(error);
+    return {
+      exitCode: EXIT_ERROR,
+      stdout: "",
+      stderr: `Failed to prepare rules: ${message}\n`,
+    };
+  }
+
+  // Analyze the full change set before package include/exclude filters so
+  // cross-package import closure stays available to every partition.
+  let analysis;
+  try {
+    const explicitTsconfig = explicitTsconfigFromLanguages(config.languages);
+    const pathResolver = new PathResolver({
+      repositoryRoot,
+      ...(explicitTsconfig !== undefined ? { explicitTsconfig } : {}),
+    });
+    analysis = await analyzeWithImportClosure({
+      repositoryRoot,
+      seedPaths: seedAnalyzablePaths(changeSet),
+      pathResolver,
+      registry: analyzerRegistry,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return {
+      exitCode: EXIT_ERROR,
+      stdout: "",
+      stderr: `Language analysis failed: ${message}\n`,
     };
   }
 
@@ -379,7 +444,7 @@ async function evaluateRepository(
 
     let enabledRules: Array<{ rule: Rule; options: unknown; severity: Severity }>;
     try {
-      enabledRules = resolveEnabledRules(partition.effective);
+      enabledRules = resolveEnabledRules(partition.effective, resolveRule);
     } catch (error) {
       if (error instanceof ConfigError) {
         return {
@@ -451,6 +516,7 @@ async function evaluateRepository(
     findings: inlineFiltered.active,
     suppressedCount,
     nestedConfigCount,
+    pluginModuleCount,
     partitionBaselines,
   };
 }
@@ -636,6 +702,9 @@ export async function runCheck(
           `Loaded config: ${relativeConfig} (${evaluation.enabledRules.length} rule${evaluation.enabledRules.length === 1 ? "" : "s"} enabled)`,
           ...(evaluation.nestedConfigCount > 0
             ? [`Nested package configs: ${evaluation.nestedConfigCount}`]
+            : []),
+          ...(evaluation.pluginModuleCount > 0
+            ? [`Plugins loaded: ${evaluation.pluginModuleCount}`]
             : []),
           formatChangeSummary(evaluation.changeSet),
           `Language analysis: ${evaluation.analysisFileCount} file(s) analyzed`,

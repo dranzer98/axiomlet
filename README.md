@@ -168,6 +168,7 @@ Exit codes for `check`: `0` no error findings, `1` error-severity violations, `2
 | [docs/reporting.md](./docs/reporting.md) | Human, JSON, and SARIF formats |
 | [docs/adoption.md](./docs/adoption.md) | Suppressions and baselines |
 | [docs/monorepo.md](./docs/monorepo.md) | Nested package configs |
+| [docs/plugins.md](./docs/plugins.md) | Plugin API for custom rules and analyzers |
 | [docs/ci.md](./docs/ci.md) | GitHub Action, GitLab CI, Marketplace notes |
 | [docs/hooks.md](./docs/hooks.md) | pre-commit, Git hooks, husky |
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | Development and PRs |

@@ -73,6 +73,7 @@ describe("validateRawConfig", () => {
     expect(config.languages).toEqual({});
     expect(config.suppressions).toEqual([]);
     expect(config.baseline).toBe("");
+    expect(config.plugins).toEqual([]);
   });
 
   it("accepts suppressions with required reasons and baseline path", () => {
@@ -108,6 +109,25 @@ describe("validateRawConfig", () => {
         suppressions: [{ rule: "protected-paths" }],
       }),
     ).toThrow(/reason/);
+  });
+
+  it("accepts plugins and rejects empty plugin entries", () => {
+    const config = normalizeConfig(
+      validateRawConfig({
+        version: 1,
+        rules: {},
+        plugins: ["./plugins/team.mjs", "  ./plugins/extra.mjs  "],
+      }),
+    );
+    expect(config.plugins).toEqual(["./plugins/team.mjs", "./plugins/extra.mjs"]);
+
+    expect(() =>
+      validateRawConfig({
+        version: 1,
+        rules: {},
+        plugins: ["  "],
+      }),
+    ).toThrow(/plugins\[0\]/);
   });
 
   it("accepts false to disable an inherited rule id", () => {

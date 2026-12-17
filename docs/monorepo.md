@@ -20,6 +20,7 @@ Globs (`include`, `exclude`, suppression `paths`, and `baseline`) are always **r
 | `languages` | Shallow merge; nested keys win |
 | `suppressions` | Concatenate parent then nested (every entry still needs `reason`) |
 | `baseline` | Nested replaces when non-empty; otherwise inherit. Paths are repo-relative |
+| `plugins` | Concatenate parent then nested (de-duplicated, order preserved). Paths are repo-relative |
 
 Disable example in `packages/app/.axiomlet.yml`:
 
