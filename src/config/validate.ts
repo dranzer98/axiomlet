@@ -14,7 +14,56 @@ const ALLOWED_TOP_LEVEL = new Set([
   "baseline",
   "plugins",
   "packs",
+  "conditionals",
+  "profiles",
 ]);
+
+function validateRuleMapping(
+  rules: unknown,
+  field: string,
+  configPath: string | undefined,
+  allowFalse: boolean,
+): asserts rules is Record<string, unknown> {
+  if (!isPlainObject(rules)) {
+    throw new ConfigError(
+      `"${field}" must be a mapping of rule id to rule configuration.`,
+      configPath,
+    );
+  }
+  for (const [ruleId, ruleValue] of Object.entries(rules)) {
+    if (ruleId.trim().length === 0) {
+      throw new ConfigError("Rule ids must be non-empty strings.", configPath);
+    }
+    if (allowFalse && ruleValue === false) {
+      continue;
+    }
+    if (!isPlainObject(ruleValue)) {
+      throw new ConfigError(
+        allowFalse
+          ? `Rule "${ruleId}" must be a mapping with optional severity and options, or false to disable an inherited rule.`
+          : `"${field}.${ruleId}" must be a mapping with optional severity and options.`,
+        configPath,
+      );
+    }
+    for (const key of Object.keys(ruleValue)) {
+      if (key !== "severity" && key !== "options") {
+        throw new ConfigError(
+          `Rule "${ruleId}" has unknown key "${key}". Allowed keys: severity, options.`,
+          configPath,
+        );
+      }
+    }
+    if ("severity" in ruleValue) {
+      const severity = ruleValue["severity"];
+      if (typeof severity !== "string" || !SEVERITIES.has(severity as Severity)) {
+        throw new ConfigError(
+          `Rule "${ruleId}" has invalid severity ${JSON.stringify(severity)}. Expected one of: error, warning, info.`,
+          configPath,
+        );
+      }
+    }
+  }
+}
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -57,7 +106,7 @@ export function validateRawConfig(raw: unknown, configPath?: string): Record<str
   for (const key of Object.keys(raw)) {
     if (!ALLOWED_TOP_LEVEL.has(key)) {
       throw new ConfigError(
-        `Unknown top-level key "${key}". Allowed keys: version, rules, include, exclude, languages, suppressions, baseline, plugins, packs.`,
+        `Unknown top-level key "${key}". Allowed keys: version, rules, include, exclude, languages, suppressions, baseline, plugins, packs, conditionals, profiles.`,
         configPath,
       );
     }
@@ -81,48 +130,7 @@ export function validateRawConfig(raw: unknown, configPath?: string): Record<str
     );
   }
 
-  const rules = raw["rules"];
-  if (!isPlainObject(rules)) {
-    throw new ConfigError(
-      '"rules" must be a mapping of rule id to rule configuration.',
-      configPath,
-    );
-  }
-
-  for (const [ruleId, ruleValue] of Object.entries(rules)) {
-    if (ruleId.trim().length === 0) {
-      throw new ConfigError("Rule ids must be non-empty strings.", configPath);
-    }
-    // `false` disables an inherited rule in nested package configs.
-    if (ruleValue === false) {
-      continue;
-    }
-    if (!isPlainObject(ruleValue)) {
-      throw new ConfigError(
-        `Rule "${ruleId}" must be a mapping with optional severity and options, or false to disable an inherited rule.`,
-        configPath,
-      );
-    }
-
-    for (const key of Object.keys(ruleValue)) {
-      if (key !== "severity" && key !== "options") {
-        throw new ConfigError(
-          `Rule "${ruleId}" has unknown key "${key}". Allowed keys: severity, options.`,
-          configPath,
-        );
-      }
-    }
-
-    if ("severity" in ruleValue) {
-      const severity = ruleValue["severity"];
-      if (typeof severity !== "string" || !SEVERITIES.has(severity as Severity)) {
-        throw new ConfigError(
-          `Rule "${ruleId}" has invalid severity ${JSON.stringify(severity)}. Expected one of: error, warning, info.`,
-          configPath,
-        );
-      }
-    }
-  }
+  validateRuleMapping(raw["rules"], "rules", configPath, true);
 
   if ("include" in raw) {
     assertStringArray(raw["include"], "include", configPath);
@@ -230,6 +238,124 @@ export function validateRawConfig(raw: unknown, configPath?: string): Record<str
       if (entry === undefined || entry.trim().length === 0) {
         throw new ConfigError(`"packs[${i}]" must be a non-empty string.`, configPath);
       }
+    }
+  }
+
+  if ("conditionals" in raw) {
+    const conditionals = raw["conditionals"];
+    if (!Array.isArray(conditionals)) {
+      throw new ConfigError('"conditionals" must be an array.', configPath);
+    }
+    for (let i = 0; i < conditionals.length; i += 1) {
+      const entry = conditionals[i];
+      if (!isPlainObject(entry)) {
+        throw new ConfigError(
+          `"conditionals[${i}]" must be a mapping with when and rules.`,
+          configPath,
+        );
+      }
+      for (const key of Object.keys(entry)) {
+        if (key !== "when" && key !== "rules") {
+          throw new ConfigError(
+            `"conditionals[${i}]" has unknown key "${key}". Allowed keys: when, rules.`,
+            configPath,
+          );
+        }
+      }
+      if (!("when" in entry) || !isPlainObject(entry["when"])) {
+        throw new ConfigError(
+          `"conditionals[${i}].when" must be a mapping with paths and/or env.`,
+          configPath,
+        );
+      }
+      const when = entry["when"] as Record<string, unknown>;
+      for (const key of Object.keys(when)) {
+        if (key !== "paths" && key !== "env") {
+          throw new ConfigError(
+            `"conditionals[${i}].when" has unknown key "${key}". Allowed keys: paths, env.`,
+            configPath,
+          );
+        }
+      }
+      const hasPaths = "paths" in when;
+      const hasEnv = "env" in when;
+      if (!hasPaths && !hasEnv) {
+        throw new ConfigError(
+          `"conditionals[${i}].when" must include paths and/or env.`,
+          configPath,
+        );
+      }
+      if (hasPaths) {
+        assertStringArray(when["paths"], `conditionals[${i}].when.paths`, configPath);
+        if ((when["paths"] as string[]).length === 0) {
+          throw new ConfigError(
+            `"conditionals[${i}].when.paths" must be a non-empty array when set.`,
+            configPath,
+          );
+        }
+      }
+      if (hasEnv) {
+        if (!isPlainObject(when["env"])) {
+          throw new ConfigError(
+            `"conditionals[${i}].when.env" must be a mapping of name to string value.`,
+            configPath,
+          );
+        }
+        const env = when["env"] as Record<string, unknown>;
+        if (Object.keys(env).length === 0) {
+          throw new ConfigError(
+            `"conditionals[${i}].when.env" must be a non-empty mapping when set.`,
+            configPath,
+          );
+        }
+        for (const [envKey, envValue] of Object.entries(env)) {
+          if (envKey.trim().length === 0) {
+            throw new ConfigError(
+              `"conditionals[${i}].when.env" keys must be non-empty strings.`,
+              configPath,
+            );
+          }
+          if (typeof envValue !== "string") {
+            throw new ConfigError(
+              `"conditionals[${i}].when.env.${envKey}" must be a string.`,
+              configPath,
+            );
+          }
+        }
+      }
+      if (!("rules" in entry)) {
+        throw new ConfigError(`"conditionals[${i}].rules" is required.`, configPath);
+      }
+      validateRuleMapping(entry["rules"], `conditionals[${i}].rules`, configPath, false);
+    }
+  }
+
+  if ("profiles" in raw) {
+    if (!isPlainObject(raw["profiles"])) {
+      throw new ConfigError(
+        '"profiles" must be a mapping of profile name to profile definition.',
+        configPath,
+      );
+    }
+    for (const [name, profile] of Object.entries(raw["profiles"] as Record<string, unknown>)) {
+      if (name.trim().length === 0) {
+        throw new ConfigError("Profile names must be non-empty strings.", configPath);
+      }
+      if (!isPlainObject(profile)) {
+        throw new ConfigError(`"profiles.${name}" must be a mapping with rules.`, configPath);
+      }
+      for (const key of Object.keys(profile)) {
+        if (key !== "rules") {
+          throw new ConfigError(
+            `"profiles.${name}" has unknown key "${key}". Allowed keys: rules.`,
+            configPath,
+          );
+        }
+      }
+      if (!("rules" in profile)) {
+        throw new ConfigError(`"profiles.${name}.rules" is required.`, configPath);
+      }
+      validateRuleMapping(profile["rules"], `profiles.${name}.rules`, configPath, false);
     }
   }
 

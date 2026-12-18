@@ -12,6 +12,35 @@ export interface RuleConfig {
 }
 
 /**
+ * Predicate for a conditional policy entry.
+ * At least one of `paths` or `env` must be present after normalization.
+ */
+export interface ConditionalWhen {
+  /** Activate when any active change-set path matches one of these globs. */
+  paths?: string[];
+  /**
+   * Activate when each listed environment variable equals the given string
+   * (read from the process environment at check time).
+   */
+  env?: Record<string, string>;
+}
+
+/**
+ * Additive conditional rule overlay. Matched entries merge into `rules`.
+ */
+export interface ConditionalPolicy {
+  when: ConditionalWhen;
+  rules: Record<string, RuleConfig>;
+}
+
+/**
+ * Named rule overlay selected with `--profile <name>`.
+ */
+export interface ProfileDefinition {
+  rules: Record<string, RuleConfig>;
+}
+
+/**
  * Normalized Axiomlet configuration (version 1).
  */
 export interface AxiomletConfig {
@@ -43,6 +72,16 @@ export interface AxiomletConfig {
    * installed package names). Expanded before evaluation; no network fetch.
    */
   packs: string[];
+  /**
+   * Optional conditional rule overlays. Matched entries merge into `rules`
+   * after packs and before evaluation (additive within `version: 1`).
+   */
+  conditionals: ConditionalPolicy[];
+  /**
+   * Optional named profiles. Selected with CLI `--profile` (additive within
+   * `version: 1`).
+   */
+  profiles: Record<string, ProfileDefinition>;
 }
 
 export interface LoadConfigResult {

@@ -125,6 +125,9 @@ export type {
   ConfigPartition,
   LoadedConfigFile,
   NormalizedConfigWithDisables,
+  ConditionalWhen,
+  ConditionalPolicy,
+  ProfileDefinition,
 } from "./config/index.js";
 export {
   ConfigError,
@@ -142,6 +145,9 @@ export {
   loadConfigLayersForFile,
   nearestConfigKey,
   partitionChangeSetByConfig,
+  conditionalWhenMatches,
+  applySelectedProfiles,
+  applyMatchingConditionals,
 } from "./config/index.js";
 
 export type { GitChangeOptions, GitClient } from "./git/index.js";

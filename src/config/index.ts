@@ -1,4 +1,11 @@
-export type { RuleConfig, AxiomletConfig, LoadConfigResult } from "./types.js";
+export type {
+  RuleConfig,
+  AxiomletConfig,
+  LoadConfigResult,
+  ConditionalWhen,
+  ConditionalPolicy,
+  ProfileDefinition,
+} from "./types.js";
 export { ConfigError } from "./errors.js";
 export { DEFAULT_CONFIG_FILENAME, SUPPORTED_CONFIG_VERSION } from "./defaults.js";
 export { validateRawConfig } from "./validate.js";
@@ -17,3 +24,8 @@ export {
 } from "./resolve-layers.js";
 export { partitionChangeSetByConfig } from "./partition.js";
 export type { ConfigPartition } from "./partition.js";
+export {
+  conditionalWhenMatches,
+  applySelectedProfiles,
+  applyMatchingConditionals,
+} from "./conditionals.js";

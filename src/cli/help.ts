@@ -29,6 +29,7 @@ Options:
   --update-baseline [path]
                        Rewrite the baseline from current findings (check)
   --output <path>      Baseline output path (baseline update)
+  --profile <name>     Enable a named config profile (repeatable; comma-separated ok)
   --force              Overwrite an existing .axiomlet.yml (init)
   -h, --help           Show help
   -V, --version        Show version
