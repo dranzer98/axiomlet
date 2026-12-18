@@ -907,11 +907,12 @@ export async function runArchitecture(
   options: CommandOptions = {},
 ): Promise<CommandResult> {
   const format = args.flags.format ?? "human";
-  if (format === "sarif") {
+  if (format === "sarif" || format === "annotations" || format === "markdown") {
     return {
       exitCode: EXIT_ERROR,
       stdout: "",
-      stderr: "architecture does not support --format sarif. Use human or json.\n\n" + formatHelp(),
+      stderr:
+        `architecture does not support --format ${format}. Use human or json.\n\n` + formatHelp(),
     };
   }
 

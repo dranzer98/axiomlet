@@ -47,6 +47,15 @@ Pin both the action ref (`@v0.2.0` or a commit SHA) and the `version` input so C
   run: exit 1
 ```
 
+## Annotations and job summary
+
+Pass `format: annotations` so findings appear as inline PR annotations. For a job summary, either:
+
+- run a second CLI step that appends `--format markdown` to `$GITHUB_STEP_SUMMARY`, or
+- set `format: markdown` and redirect that Action step's stdout to the summary file in your workflow.
+
+Example workflow: [`examples/github-workflows/pr-reports.yml`](../examples/github-workflows/pr-reports.yml). Format details: [docs/reporting.md](../docs/reporting.md).
+
 ## Inputs
 
 See [action.yml](./action.yml) (same as root). Prefer `version` pins from npm. Use `package-spec` only when you must install from GitHub before a release is published.

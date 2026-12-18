@@ -24,7 +24,7 @@ Load config, detect Git changes, analyze, evaluate enabled rules, apply suppress
 | --- | --- |
 | `--staged` | Use staged changes only |
 | `--base <ref>` | Compare against a Git ref (mutually exclusive with `--staged`). Diffs enable rename (`-M`) and copy (`-C`) detection. |
-| `--format human\|json\|sarif` | Output format (default: `human`) |
+| `--format human\|json\|sarif\|annotations\|markdown` | Output format (default: `human`) |
 | `--severity <level>` | Minimum severity to report: `error`, `warning`, or `info` (default: `info`) |
 | `--baseline [path]` | Exclude findings listed in a baseline file (default / config path when omitted) |
 | `--profile <name>` | Enable a named config profile (repeatable; comma-separated names allowed). See [configuration.md](./configuration.md) |
@@ -41,9 +41,9 @@ Without `--staged` or `--base`, Axiomlet uses the default working-tree change de
 | `1` | Error-severity policy violations |
 | `2` | Configuration, usage, or execution error |
 
-JSON mode (`--format json`) writes a single JSON document to stdout (no human preamble). SARIF mode (`--format sarif`) writes a SARIF 2.1.0 document for GitHub code scanning. Errors still go to stderr with exit `2`. Format details: [reporting.md](./reporting.md). Suppressions and baselines: [adoption.md](./adoption.md).
+JSON mode (`--format json`) writes a single JSON document to stdout (no human preamble). SARIF mode (`--format sarif`) writes a SARIF 2.1.0 document for GitHub code scanning. Annotations mode (`--format annotations`) writes GitHub Actions workflow commands for inline PR annotations. Markdown mode (`--format markdown`) writes a job-summary-friendly Markdown report. Errors still go to stderr with exit `2`. Format details: [reporting.md](./reporting.md). Suppressions and baselines: [adoption.md](./adoption.md).
 
-Analyzer diagnostics (parse/read failures) are included in human, JSON, and SARIF output. Error-severity diagnostics cause exit `1`.
+Analyzer diagnostics (parse/read failures) are included in human, JSON, SARIF, annotations, and markdown output. Error-severity diagnostics cause exit `1`.
 
 ### `axiomlet architecture`
 

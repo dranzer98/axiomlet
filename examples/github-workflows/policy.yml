@@ -1,4 +1,5 @@
-# Example consumer workflow for Axiomlet.
+# Example consumer workflow for Axiomlet (SARIF / code scanning).
+# For PR annotations + job summary, see pr-reports.yml.
 # Copy into your repository as .github/workflows/policy.yml and adjust pins.
 
 name: Policy

@@ -147,6 +147,8 @@ Full schema and rule options: [docs/configuration.md](./docs/configuration.md), 
 | `axiomlet check --base <ref>` | Diff against a Git ref |
 | `axiomlet check --format json` | Machine-readable JSON output |
 | `axiomlet check --format sarif` | SARIF 2.1.0 for GitHub code scanning |
+| `axiomlet check --format annotations` | GitHub Actions workflow commands for PR annotations |
+| `axiomlet check --format markdown` | Markdown for Actions job summaries |
 | `axiomlet check --severity warning` | Minimum severity to report |
 | `axiomlet check --baseline` | Exclude known findings via a baseline file |
 | `axiomlet baseline update` | Snapshot current findings into a baseline |
@@ -158,7 +160,7 @@ Exit codes for `check`: `0` no error findings, `1` error-severity violations, `2
 ## CI and hooks
 
 - GitHub Action: root [`action.yml`](./action.yml) (Marketplace) and [`action/`](./action/) (same manifest). Pin `uses: dranzer98/axiomlet/action@v0.2.0` with `version: "0.2.0"` today; root pin `uses: dranzer98/axiomlet@vX.Y.Z` after a tag that includes root metadata
-- Example workflow: [`examples/github-workflows/policy.yml`](./examples/github-workflows/policy.yml)
+- Example workflows: [`examples/github-workflows/policy.yml`](./examples/github-workflows/policy.yml) (SARIF), [`examples/github-workflows/pr-reports.yml`](./examples/github-workflows/pr-reports.yml) (annotations + job summary)
 - GitLab CI template: [`integrations/gitlab/axiomlet.gitlab-ci.yml`](./integrations/gitlab/axiomlet.gitlab-ci.yml)
 - Hooks: [docs/hooks.md](./docs/hooks.md)
 
@@ -171,7 +173,7 @@ Exit codes for `check`: `0` no error findings, `1` error-severity violations, `2
 | [docs/rules.md](./docs/rules.md) | Builtin rules and options |
 | [docs/supported-languages.md](./docs/supported-languages.md) | Language support |
 | [docs/cli.md](./docs/cli.md) | Commands and flags |
-| [docs/reporting.md](./docs/reporting.md) | Human, JSON, and SARIF formats |
+| [docs/reporting.md](./docs/reporting.md) | Human, JSON, SARIF, annotations, and markdown formats |
 | [docs/adoption.md](./docs/adoption.md) | Suppressions and baselines |
 | [docs/monorepo.md](./docs/monorepo.md) | Nested package configs |
 | [docs/plugins.md](./docs/plugins.md) | Plugin API for custom rules and analyzers |

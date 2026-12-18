@@ -39,6 +39,8 @@ describe("public package API surface", () => {
     expect(typeof getBuiltinRule).toBe("function");
     expect(typeof getReporter).toBe("function");
     expect(REPORT_FORMATS).toContain("json");
+    expect(REPORT_FORMATS).toContain("annotations");
+    expect(REPORT_FORMATS).toContain("markdown");
     expect(typeof parseArgs).toBe("function");
     expect(typeof runCli).toBe("function");
     expect(EXIT_SUCCESS).toBe(0);

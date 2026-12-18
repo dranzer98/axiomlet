@@ -10,7 +10,7 @@ Start here for operator and contributor docs. The package README covers a quick 
 | [Configuration](./configuration.md) | `.axiomlet.yml` schema, nested configs, suppressions |
 | [Rules](./rules.md) | Builtin rule catalog and options |
 | [CLI](./cli.md) | Commands, including `architecture` |
-| [Reporting](./reporting.md) | Human, JSON, SARIF, and `dependencyPath` |
+| [Reporting](./reporting.md) | Human, JSON, SARIF, annotations, markdown, and `dependencyPath` |
 | [Supported languages](./supported-languages.md) | Analyzer coverage |
 | [Adoption](./adoption.md) | Suppressions and baselines |
 | [Monorepo](./monorepo.md) | Nested package configs |

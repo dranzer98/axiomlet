@@ -27,7 +27,11 @@ inputs:
     required: false
     default: "false"
   format:
-    description: Output format for check (human, json, or sarif).
+    description: >-
+      Output format for check (human, json, sarif, annotations, or markdown).
+      Use annotations for inline PR annotations; markdown for GITHUB_STEP_SUMMARY
+      (append the step stdout in a follow-up workflow step, or set format=markdown
+      when the Action step itself is redirected to the summary file).
     required: false
     default: "human"
   severity:

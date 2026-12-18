@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- GitHub Actions annotations reporter (`--format annotations`) and Markdown job-summary reporter (`--format markdown`), plus [`examples/github-workflows/pr-reports.yml`](./examples/github-workflows/pr-reports.yml).
 - Builtin `generated-files` rule for Change consistency: input/output change-set coupling plus optional deterministic stamp validation (local-first; does not run generators).
 - Builtin `api-documentation` rule: export-symbol mentions in docs (plus optional docs change-set coupling), deepening path-only `documentation-required`.
 - Builtin `env-consistency` rule: env keys used in changed sources must appear in declared catalogs (`.env.example`, etc.).
@@ -27,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Import-aware rules prefer explained hop lists on `Finding.dependencyPath` instead of embedding full paths only in the message text.
 - Marketplace docs and CI examples document root Action pins (`uses: dranzer98/axiomlet@…`) alongside path pins.
 - Git name-status diffs enable copy detection (`-C`) alongside rename detection (`-M`).
-- Corrected the 0.1.0 note that claimed a GitHub annotations reporter; only human, JSON, and SARIF reporters ship.
+- Corrected the historical 0.1.0 note that claimed annotations shipped with the first release; annotations and markdown reporters land in Unreleased.
 
 ### Fixed
 

@@ -1,0 +1,70 @@
+# Example: pull-request annotations + Actions job summary.
+# Copy into your repository as .github/workflows/policy.yml (or a companion workflow).
+# The engine stays local-first; this workflow only posts what Axiomlet prints.
+
+name: Policy reports
+
+on:
+  pull_request:
+
+jobs:
+  axiomlet:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Optional: only needed when uploading SARIF to code scanning.
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Axiomlet
+        run: npm install --global axiomlet@0.2.0
+
+      - name: Inline PR annotations
+        id: annotations
+        continue-on-error: true
+        run: |
+          set +e
+          axiomlet check \
+            --base "origin/${{ github.event.pull_request.base.ref }}" \
+            --format annotations
+          echo "exit-code=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Job summary
+        if: always()
+        run: |
+          axiomlet check \
+            --base "origin/${{ github.event.pull_request.base.ref }}" \
+            --format markdown >> "$GITHUB_STEP_SUMMARY" || true
+
+      # Optional: also publish SARIF for code scanning.
+      - name: Write SARIF
+        if: always()
+        run: |
+          axiomlet check \
+            --base "origin/${{ github.event.pull_request.base.ref }}" \
+            --format sarif > axiomlet.sarif || true
+
+      - name: Upload SARIF
+        if: always() && hashFiles('axiomlet.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: axiomlet.sarif
+
+      - name: Fail on policy violations
+        if: steps.annotations.outputs.exit-code == '1'
+        run: |
+          echo "Axiomlet reported error-severity findings."
+          exit 1
+
+      - name: Fail on Axiomlet errors
+        if: steps.annotations.outputs.exit-code == '2'
+        run: |
+          echo "Axiomlet failed with a configuration or execution error."
+          exit 2

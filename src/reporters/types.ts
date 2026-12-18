@@ -5,7 +5,7 @@ import type { Finding, Severity } from "../core/types.js";
  * Reporter contracts for human and machine-readable output.
  */
 
-export type ReportFormat = "human" | "json" | "sarif";
+export type ReportFormat = "human" | "json" | "sarif" | "annotations" | "markdown";
 
 export interface FindingSummary {
   error: number;
@@ -39,5 +39,11 @@ export const SEVERITY_RANK: Record<Severity, number> = {
   error: 3,
 };
 
-export const REPORT_FORMATS: readonly ReportFormat[] = ["human", "json", "sarif"];
+export const REPORT_FORMATS: readonly ReportFormat[] = [
+  "human",
+  "json",
+  "sarif",
+  "annotations",
+  "markdown",
+];
 export const SEVERITY_LEVELS: readonly Severity[] = ["error", "warning", "info"];

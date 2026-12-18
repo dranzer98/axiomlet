@@ -1,6 +1,6 @@
 # Reporting formats
 
-`axiomlet check` supports three output formats via `--format`: `human` (default), `json`, and `sarif`. There is no separate GitHub annotations reporter; use SARIF upload or the human/JSON formats in CI. Exit codes are the same for every format: `0` clean, `1` error-severity violations, `2` config/usage/execution error.
+`axiomlet check` supports five output formats via `--format`: `human` (default), `json`, `sarif`, `annotations`, and `markdown`. Exit codes are the same for every format: `0` clean, `1` error-severity violations, `2` config/usage/execution error.
 
 ## Human (`--format human`, default)
 
@@ -92,3 +92,36 @@ Paths are repository-relative. Empty runs emit `results: []` with an empty `rule
 ```
 
 Use `continue-on-error` (or a dedicated step that always uploads) when you want code scanning alerts even if the check exits `1`. Prefer publishing a pinned `axiomlet` version when available; until then install from source as in [ci.md](./ci.md).
+
+## Annotations (`--format annotations`)
+
+Writes [GitHub Actions workflow commands](https://docs.github.com/en/actions/using-workflows/workflow-commands-for-github-actions#setting-an-error-message) so findings appear as inline pull-request annotations when the command runs inside Actions.
+
+Severity mapping:
+
+| Finding severity | Workflow command |
+| --- | --- |
+| `error` | `::error` |
+| `warning` | `::warning` |
+| `info` | `::notice` |
+
+Each line includes `file`, optional `line` / `col` / `endLine` / `endColumn`, and `title` set to the rule id. The message body includes the finding text, remediation, and optional dependency path. Special characters (`%`, newlines, property delimiters) are percent-encoded per GitHub's rules.
+
+Empty runs emit no lines. Outside Actions the same stdout is plain text and does nothing special; the engine stays local-first.
+
+```bash
+npx axiomlet@0.2.0 check --base origin/main --format annotations
+```
+
+## Markdown (`--format markdown`)
+
+Writes a Markdown report intended for the GitHub Actions job summary (`$GITHUB_STEP_SUMMARY`). The engine only prints Markdown; the workflow appends it.
+
+```yaml
+- name: Axiomlet job summary
+  run: npx axiomlet@0.2.0 check --base origin/main --format markdown >> "$GITHUB_STEP_SUMMARY"
+```
+
+The report includes a title, optional human preamble as blockquotes, finding headings with severity / rule / path, remediation bullets, dependency paths, and analyzer diagnostics when present.
+
+Full pull-request-oriented workflow example (annotations + job summary + optional SARIF): [`examples/github-workflows/pr-reports.yml`](../examples/github-workflows/pr-reports.yml). See also [ci.md](./ci.md).
