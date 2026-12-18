@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Brand assets under [`docs/assets/brand/`](./docs/assets/brand/): replace redrawn geometric SVGs with high-res PNG lockup and symbol crops from the approved original artwork; README showcase uses `logo.png`.
+
 ## [0.3.1] - 2026-12-18
 
 ### Fixed

@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Axiomlet compact mark">
-  <g transform="translate(6.400 16.384) scale(0.512000 0.512000)">
-    <path fill="#061D38" d="M 0 61 L 34.8 0 L 65.2 0 L 100 61 L 78.9 61 L 57.2 16.8 L 42.8 16.8 L 21.1 61 Z"/>
-    <path fill="#0082FD" d="M 46.36 38.68 H 53.64 V 45.6 H 61.84 V 52.88 H 53.64 V 59.800000000000004 H 46.36 V 52.88 H 38.16 V 45.6 H 46.36 Z"/>
-  </g>
-</svg>
