@@ -145,10 +145,18 @@ export function parseArgs(argv: string[]): ParsedArgs {
     if (arg === "--format" || arg.startsWith("--format=")) {
       const { value, nextIndex } = takeValue(argv, i, "--format", unknownFlags);
       if (value !== undefined) {
-        if (value === "human" || value === "json" || value === "sarif") {
+        if (
+          value === "human" ||
+          value === "json" ||
+          value === "sarif" ||
+          value === "annotations" ||
+          value === "markdown"
+        ) {
           flags.format = value;
         } else {
-          unknownFlags.push(`--format (invalid value "${value}"; expected human|json|sarif)`);
+          unknownFlags.push(
+            `--format (invalid value "${value}"; expected human|json|sarif|annotations|markdown)`,
+          );
         }
       }
       i = nextIndex;

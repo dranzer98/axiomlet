@@ -31,7 +31,7 @@ It complements ESLint, Semgrep, SonarQube, and test runners. It does **not** rep
 4. Load configured local plugins (custom rules and analyzers) from disk.
 5. Run language analyzers on the change set (shared analysis graph, including plugin analyzers).
 6. Evaluate enabled rules per package partition (builtin + plugin rules).
-7. Filter by `--severity`, apply suppressions and optional baselines, format with the human / JSON / SARIF reporter, and set the exit code.
+7. Filter by `--severity`, apply suppressions and optional baselines, format with the selected reporter (human / JSON / SARIF / annotations / markdown), and set the exit code.
 
 ## Findings
 

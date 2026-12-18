@@ -20,7 +20,7 @@ Commands:
 Options:
   --staged             Check staged changes only (check / architecture / baseline update)
   --base <ref>         Compare against a Git ref (check / architecture / baseline update)
-  --format <human|json|sarif>
+  --format <human|json|sarif|annotations|markdown>
                        Output format for check (default: human); architecture supports human|json
   --severity <level>    Minimum severity to report: error|warning|info
                        (default: info - report all)
@@ -44,6 +44,8 @@ Examples:
   axiomlet check
   axiomlet check --staged --format json
   axiomlet check --format sarif
+  axiomlet check --format annotations
+  axiomlet check --format markdown
   axiomlet architecture
   axiomlet architecture --format json --base main
   axiomlet check --baseline

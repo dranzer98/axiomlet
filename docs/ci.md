@@ -46,6 +46,25 @@ After a Marketplace readiness tag that includes root `action.yml`, you can also 
 
 Format field mapping: [reporting.md](./reporting.md).
 
+### Pull-request annotations and job summary
+
+The engine stays local-first: it only prints formats. The workflow posts them.
+
+- `--format annotations` emits GitHub workflow commands so findings show as inline PR annotations.
+- `--format markdown` emits Markdown suitable for `$GITHUB_STEP_SUMMARY`.
+
+```yaml
+- name: Annotations
+  run: npx --yes axiomlet@0.2.0 check --base origin/main --format annotations
+  continue-on-error: true
+
+- name: Job summary
+  if: always()
+  run: npx --yes axiomlet@0.2.0 check --base origin/main --format markdown >> "$GITHUB_STEP_SUMMARY"
+```
+
+Full example (annotations, job summary, optional SARIF upload): [`examples/github-workflows/pr-reports.yml`](../examples/github-workflows/pr-reports.yml). Details: [reporting.md](./reporting.md).
+
 ### GitHub Marketplace listing
 
 Publishing the action to the Marketplace is a **manual** maintainer step (not done by CI in this repository). Full checklist, preconditions, and "what not to automate": [marketplace.md](./marketplace.md).
