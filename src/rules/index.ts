@@ -24,6 +24,7 @@ export {
   generatedFilesRule,
   apiDocumentationRule,
   envConsistencyRule,
+  configConsistencyRule,
 } from "./registry.js";
 export type { NoForbiddenImportsOptions } from "./no-forbidden-imports.js";
 export type {
@@ -73,3 +74,5 @@ export {
   extractEnvKeysFromSource,
   expandBraceGlob,
 } from "./env-consistency.js";
+export type { ConfigConsistencyOptions, ConfigConsistencyGroup } from "./config-consistency.js";
+export { getJsonPathValue, canonicalizeConfigValue } from "./config-consistency.js";
