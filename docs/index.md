@@ -8,7 +8,7 @@ Start here for operator and contributor docs. The package README is the first im
 | --- | --- |
 | Install and run the first check | [Getting started](./getting-started.md) |
 | Understand patch completeness and change sets | [Concepts](./concepts.md) |
-| See how the engine is wired | [Architecture](./architecture.md) |
+| See how the engine is wired | [Architecture](./architecture.md) ([pipeline diagram](./assets/architecture-pipeline.svg)) |
 | Configure `.axiomlet.yml` | [Configuration](./configuration.md) |
 | Look up a builtin rule | [Rules catalog](./rules.md) |
 | See language analyzer coverage | [Supported languages](./supported-languages.md) |

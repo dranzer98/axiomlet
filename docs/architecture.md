@@ -4,6 +4,8 @@ Axiomlet separates change selection, language analysis, policy evaluation, and r
 
 ## Pipeline
 
+![Axiomlet check pipeline: Git changes to content providers to analyzers to rules to reporters](./assets/architecture-pipeline.svg)
+
 ```text
 CLI (init / check / rules / architecture / baseline)
   -> load config (.axiomlet.yml, nested packages, packs, plugins)

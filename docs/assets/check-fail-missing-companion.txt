@@ -1,0 +1,11 @@
+$ axiomlet check --staged
+Loaded config: .axiomlet.yml (1 rule enabled)
+Changed files (staged): 1
+  added=0 modified=1 deleted=0 renamed=0
+Language analysis: 1 file(s) analyzed
+
+error required-tests src/user.ts Changed source "src/user.ts" requires test file "tests/user.test.ts" to exist and be included in the same change set.
+  remediation: Satisfy companion mode "exists-and-changed" for tests/user.test.ts, or adjust required-tests mappings.
+
+Summary: 1 finding(s) (error=1 warning=0 info=0)
+exit:1
