@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/brand/logo.svg" alt="Axiomlet" width="280" />
+  <img src="docs/assets/brand/logo.png" alt="Axiomlet" width="280" />
 </p>
 
 # Axiomlet
