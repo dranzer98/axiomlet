@@ -3,6 +3,7 @@ import { apiDocumentationRule } from "./api-documentation.js";
 import { architectureBoundariesRule } from "./architecture-boundaries.js";
 import { changelogRequiredRule } from "./changelog-required.js";
 import { commitMessageRule } from "./commit-message.js";
+import { configConsistencyRule } from "./config-consistency.js";
 import { dependencyAllowlistRule } from "./dependency-allowlist.js";
 import { documentationRequiredRule } from "./documentation-required.js";
 import { envConsistencyRule } from "./env-consistency.js";
@@ -37,6 +38,7 @@ const BUILTIN_RULES: Rule[] = [
   generatedFilesRule,
   apiDocumentationRule,
   envConsistencyRule,
+  configConsistencyRule,
 ].sort((a, b) => a.id.localeCompare(b.id));
 
 const BY_ID = new Map(BUILTIN_RULES.map((rule) => [rule.id, rule]));
@@ -68,4 +70,5 @@ export {
   generatedFilesRule,
   apiDocumentationRule,
   envConsistencyRule,
+  configConsistencyRule,
 };

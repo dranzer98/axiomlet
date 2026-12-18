@@ -9,6 +9,7 @@ describe("listBuiltinRules", () => {
       "architecture-boundaries",
       "changelog-required",
       "commit-message",
+      "config-consistency",
       "dependency-allowlist",
       "documentation-required",
       "env-consistency",

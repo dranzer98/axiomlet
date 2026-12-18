@@ -73,6 +73,7 @@ Only rules listed under `rules` are enabled (after nested merges). Builtin rule 
 - `generated-files`
 - `api-documentation`
 - `env-consistency`
+- `config-consistency`
 - `required-tests`
 - `required-files`
 - `required-migrations`
