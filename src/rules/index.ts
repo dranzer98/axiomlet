@@ -23,6 +23,7 @@ export {
   packageBoundariesRule,
   generatedFilesRule,
   apiDocumentationRule,
+  envConsistencyRule,
 } from "./registry.js";
 export type { NoForbiddenImportsOptions } from "./no-forbidden-imports.js";
 export type {
@@ -66,3 +67,9 @@ export {
 } from "./generated-files.js";
 export type { ApiDocumentationOptions, ApiDocumentationSurface } from "./api-documentation.js";
 export { extractExportedSymbolNames, docsMentionSymbol } from "./api-documentation.js";
+export type { EnvConsistencyOptions } from "./env-consistency.js";
+export {
+  parseDeclaredEnvKeys,
+  extractEnvKeysFromSource,
+  expandBraceGlob,
+} from "./env-consistency.js";
