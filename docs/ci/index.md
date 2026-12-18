@@ -2,7 +2,7 @@
 
 Axiomlet is designed to run in CI the same way it runs locally: install a **pinned** `axiomlet` release, then invoke the CLI against Git history. Evaluation stays deterministic and local-first (no network in the engine).
 
-**Version pin strategy:** pin both the GitHub Action ref (or GitLab image/job) and the npm package version (`0.3.0` today). Prefer release tags over moving branches. Until a tag exists on GitHub, use a commit SHA for the action and `package-spec` / `npx axiomlet@0.3.0` for the CLI.
+**Version pin strategy:** pin both the GitHub Action ref (or GitLab image/job) and the npm package version (`0.3.1` today). Prefer release tags over moving branches. Until a tag exists on GitHub, use a commit SHA for the action and `package-spec` / `npx axiomlet@0.3.1` for the CLI.
 
 ## Guides in this section
 
@@ -25,7 +25,7 @@ Also: [hooks.md](../hooks.md) for pre-commit / husky.
 ## Manual workflow (without the Action)
 
 ```yaml
-- run: npx --yes axiomlet@0.3.0 check --base origin/main
+- run: npx --yes axiomlet@0.3.1 check --base origin/main
 ```
 
 ## This repository's CI

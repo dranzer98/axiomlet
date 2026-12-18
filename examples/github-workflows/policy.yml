@@ -25,13 +25,13 @@ jobs:
         with:
           node-version: 22
 
-      # Root pin: uses: dranzer98/axiomlet@v0.3.0. Path pin:
+      # Root pin: uses: dranzer98/axiomlet@v0.3.1. Path pin:
       # uses: dranzer98/axiomlet@vX.Y.Z
       - name: Run Axiomlet
         id: axiomlet
-        uses: dranzer98/axiomlet/action@v0.3.0
+        uses: dranzer98/axiomlet/action@v0.3.1
         with:
-          version: "0.3.0"
+          version: "0.3.1"
           base: origin/${{ github.event.pull_request.base.ref || github.event.repository.default_branch }}
           sarif-file: axiomlet.sarif
           fail-on-findings: "false"
