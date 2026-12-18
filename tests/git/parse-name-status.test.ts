@@ -29,6 +29,11 @@ describe("parseNameStatusZ", () => {
     ]);
   });
 
+  it("treats copy status as added at the destination", () => {
+    const stdout = ["C100", "src/template.ts", "src/copy.ts", ""].join("\0");
+    expect(parseNameStatusZ(stdout)).toEqual([{ path: "src/copy.ts", kind: "added" }]);
+  });
+
   it("parses untracked paths as added", () => {
     expect(parseNulPathsAsAdded(["fresh.ts", "has space.ts", ""].join("\0"))).toEqual([
       { path: "fresh.ts", kind: "added" },

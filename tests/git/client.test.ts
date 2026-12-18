@@ -135,6 +135,24 @@ describe("SystemGitClient", () => {
     expect(renamed?.previousPath).toBe("before.ts");
   });
 
+  it("detects copied files against --base via -C", async () => {
+    const { root } = await createTempRepo();
+    const body = `${"export const shared = 1;\n".repeat(20)}// marker for copy detection\n`;
+    await writeRepoFile(root, "src/original.ts", body);
+    await commitAll(root, "base commit");
+    const baseSha = (await gitMutate(root, ["rev-parse", "HEAD"])).trim();
+
+    await writeRepoFile(root, "src/copied.ts", body);
+    await commitAll(root, "add copy");
+
+    const changeSet = await client.getChangedFiles({
+      repositoryRoot: root,
+      baseRef: baseSha,
+    });
+    const copied = changeSet.files.find((f) => f.path === "src/copied.ts");
+    expect(copied?.kind).toBe("added");
+  });
+
   it("reads commit subjects for baseRef...HEAD oldest first", async () => {
     const { root } = await createTempRepo();
     await writeRepoFile(root, "a.ts", "1\n");

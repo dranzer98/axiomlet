@@ -26,7 +26,7 @@ It complements ESLint, Semgrep, SonarQube, and test runners. It does **not** rep
 ## How a check works
 
 1. Discover the Git repository root and load the root `.axiomlet.yml` (plus any nested package configs).
-2. Compute a **change set** (unstaged/working-tree vs `HEAD`, `--staged`, or `--base <ref>`).
+2. Compute a **change set** (unstaged/working-tree vs `HEAD`, `--staged`, or `--base <ref>`). Diffs use Git rename (`-M`) and copy (`-C`) detection; copies appear as added at the destination.
 3. Partition changed files by nearest config, merge root→package policies, and apply each effective `include` / `exclude`.
 4. Load configured local plugins (custom rules and analyzers) from disk.
 5. Run language analyzers on the change set (shared analysis graph, including plugin analyzers).

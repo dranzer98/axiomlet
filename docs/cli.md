@@ -23,7 +23,7 @@ Load config, detect Git changes, analyze, evaluate enabled rules, apply suppress
 | Option | Description |
 | --- | --- |
 | `--staged` | Use staged changes only |
-| `--base <ref>` | Compare against a Git ref (mutually exclusive with `--staged`) |
+| `--base <ref>` | Compare against a Git ref (mutually exclusive with `--staged`). Diffs enable rename (`-M`) and copy (`-C`) detection. |
 | `--format human\|json\|sarif` | Output format (default: `human`) |
 | `--severity <level>` | Minimum severity to report: `error`, `warning`, or `info` (default: `info`) |
 | `--baseline [path]` | Exclude findings listed in a baseline file (default / config path when omitted) |
