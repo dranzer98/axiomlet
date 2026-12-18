@@ -11,6 +11,7 @@ describe("listBuiltinRules", () => {
       "commit-message",
       "dependency-allowlist",
       "documentation-required",
+      "env-consistency",
       "file-scope",
       "generated-files",
       "naming-conventions",
