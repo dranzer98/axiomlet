@@ -21,6 +21,7 @@ export {
   requiredMigrationsRule,
   commitMessageRule,
   packageBoundariesRule,
+  generatedFilesRule,
 } from "./registry.js";
 export type { NoForbiddenImportsOptions } from "./no-forbidden-imports.js";
 export type {
@@ -53,3 +54,12 @@ export type {
   PackageDiscoverSpec,
   PackageNameFrom,
 } from "./package-boundaries.js";
+export type { GeneratedFilesOptions, GeneratedFileGroup } from "./generated-files.js";
+export {
+  GENERATED_STAMP_VERSION,
+  GENERATED_STAMP_HEADER,
+  computeGeneratedStampContents,
+  buildGeneratedStampPayload,
+  listFilesMatchingGlobs,
+  globWalkRoot,
+} from "./generated-files.js";

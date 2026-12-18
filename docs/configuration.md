@@ -70,6 +70,7 @@ Only rules listed under `rules` are enabled (after nested merges). Builtin rule 
 - `package-boundaries`
 - `no-circular-dependencies`
 - `protected-paths`
+- `generated-files`
 - `required-tests`
 - `required-files`
 - `required-migrations`

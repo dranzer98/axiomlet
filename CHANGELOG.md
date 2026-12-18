@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Builtin `generated-files` rule for Change consistency: input/output change-set coupling plus optional deterministic stamp validation (local-first; does not run generators).
 - Richer dependency-path explanations (`explainDependencyPath` / `formatDependencyPathNote`) with re-export, transitive, and alternate-path notes on findings.
 - `package-boundaries` workspace discovery (`discover.roots` for `packages/*`, `apps/*`, `libs/*`, and similar), optional `root` shorthand, and `checkTransitive`.
 - `architecture-boundaries` `checkTransitive` for reachable disallowed layers.
