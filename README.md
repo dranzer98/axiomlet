@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/brand/logo.svg" alt="Axiomlet" width="96" height="96" />
+</p>
+
 # Axiomlet
 
 **Check the patch, not just the code.**

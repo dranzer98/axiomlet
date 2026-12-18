@@ -1,4 +1,10 @@
-# CLI assets
+# Assets
+
+## Brand
+
+Logo SVGs (Concept B, patch-in-A) live under [brand/](./brand/). See [brand/README.md](./brand/README.md).
+
+## CLI assets
 
 Genuine captures from the current built CLI (`node dist/cli/bin.js`, displayed as `axiomlet`). Regenerated during the stabilization/docs milestone.
 
