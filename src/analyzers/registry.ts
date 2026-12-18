@@ -1,8 +1,10 @@
+import { cppAnalyzer } from "./cpp/index.js";
 import { csharpAnalyzer } from "./csharp/index.js";
 import { goAnalyzer } from "./go/index.js";
 import { javaAnalyzer } from "./java/index.js";
 import { javascriptAnalyzer } from "./javascript/index.js";
 import { pythonAnalyzer } from "./python/index.js";
+import { rustAnalyzer } from "./rust/index.js";
 import { typescriptAnalyzer } from "./typescript/index.js";
 import type { LanguageAnalyzer } from "./types.js";
 
@@ -64,6 +66,8 @@ export function createDefaultAnalyzerRegistry(): AnalyzerRegistry {
   registry.register(goAnalyzer);
   registry.register(javaAnalyzer);
   registry.register(csharpAnalyzer);
+  registry.register(rustAnalyzer);
+  registry.register(cppAnalyzer);
   return registry;
 }
 

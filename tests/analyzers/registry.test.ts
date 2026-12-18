@@ -42,11 +42,13 @@ describe("AnalyzerRegistry", () => {
 
   it("ships with all built-in language analyzers registered", () => {
     expect(defaultAnalyzerRegistry.list().map((a) => a.id)).toEqual([
+      "cpp",
       "csharp",
       "go",
       "java",
       "javascript",
       "python",
+      "rust",
       "typescript",
     ]);
     expect(defaultAnalyzerRegistry.forFile("src/app.ts")?.id).toBe("typescript");
@@ -55,16 +57,27 @@ describe("AnalyzerRegistry", () => {
     expect(defaultAnalyzerRegistry.forFile("cmd/app.go")?.id).toBe("go");
     expect(defaultAnalyzerRegistry.forFile("App.java")?.id).toBe("java");
     expect(defaultAnalyzerRegistry.forFile("Program.cs")?.id).toBe("csharp");
+    expect(defaultAnalyzerRegistry.forFile("src/lib.rs")?.id).toBe("rust");
+    expect(defaultAnalyzerRegistry.forFile("src/app.cpp")?.id).toBe("cpp");
   });
 
   it("exposes the union of registered extensions", () => {
     expect(defaultAnalyzerRegistry.allExtensions()).toEqual([
+      ".c",
+      ".cc",
+      ".cpp",
       ".cs",
+      ".cxx",
       ".go",
+      ".h",
+      ".hh",
+      ".hpp",
+      ".hxx",
       ".java",
       ".js",
       ".jsx",
       ".py",
+      ".rs",
       ".ts",
       ".tsx",
     ]);

@@ -12,6 +12,15 @@ const EXTENSION_TO_LANGUAGE: Readonly<Record<string, string>> = {
   ".go": "go",
   ".java": "java",
   ".cs": "csharp",
+  ".rs": "rust",
+  ".c": "cpp",
+  ".cc": "cpp",
+  ".cpp": "cpp",
+  ".cxx": "cpp",
+  ".h": "cpp",
+  ".hh": "cpp",
+  ".hpp": "cpp",
+  ".hxx": "cpp",
 };
 
 /**
@@ -46,3 +55,9 @@ export const JAVA_EXTENSIONS = [".java"] as const;
 
 /** Extensions covered by the C# analyzer. */
 export const CSHARP_EXTENSIONS = [".cs"] as const;
+
+/** Extensions covered by the Rust analyzer. */
+export const RUST_EXTENSIONS = [".rs"] as const;
+
+/** Extensions covered by the C/C++ analyzer. */
+export const CPP_EXTENSIONS = [".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx"] as const;
