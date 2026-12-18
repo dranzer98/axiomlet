@@ -1,5 +1,9 @@
 import path from "node:path";
 import type { FileContentProvider } from "../../git/content.js";
+import type { AnalyzerDiagnostic } from "../types.js";
+
+/** Default repo-relative compile database filename when present. */
+export const DEFAULT_COMPILE_COMMANDS_PATH = "compile_commands.json";
 
 /**
  * Read optional `languages.cpp.compileCommands` from normalized Axiomlet config.
@@ -19,6 +23,73 @@ export function explicitCompileCommandsFromLanguages(
     return undefined;
   }
   return compileCommands.trim().replaceAll("\\", "/");
+}
+
+/**
+ * Read optional `languages.cpp.includePaths` from normalized Axiomlet config.
+ */
+export function includePathsFromLanguages(
+  languages: Record<string, unknown> | undefined,
+): string[] | undefined {
+  if (languages === undefined) {
+    return undefined;
+  }
+  const cpp = languages["cpp"];
+  if (typeof cpp !== "object" || cpp === null || Array.isArray(cpp)) {
+    return undefined;
+  }
+  const raw = (cpp as Record<string, unknown>)["includePaths"];
+  if (!Array.isArray(raw)) {
+    return undefined;
+  }
+  return raw.filter((entry): entry is string => typeof entry === "string");
+}
+
+export interface ResolvedCompileCommands {
+  path?: string;
+  /** True when the path came from `languages.cpp.compileCommands`. */
+  explicit: boolean;
+  diagnostics: AnalyzerDiagnostic[];
+}
+
+/**
+ * Resolve which compile_commands.json to use: explicit config, else repo-root default when present.
+ */
+export async function resolveCompileCommandsPath(options: {
+  explicitPath?: string;
+  content: FileContentProvider;
+}): Promise<ResolvedCompileCommands> {
+  if (options.explicitPath !== undefined) {
+    try {
+      if (await options.content.exists(options.explicitPath)) {
+        return { path: options.explicitPath, explicit: true, diagnostics: [] };
+      }
+    } catch {
+      // fall through to missing diagnostic
+    }
+    return {
+      explicit: true,
+      diagnostics: [
+        {
+          message: `Configured languages.cpp.compileCommands not found: ${options.explicitPath}`,
+          severity: "warning",
+        },
+      ],
+    };
+  }
+
+  try {
+    if (await options.content.exists(DEFAULT_COMPILE_COMMANDS_PATH)) {
+      return {
+        path: DEFAULT_COMPILE_COMMANDS_PATH,
+        explicit: false,
+        diagnostics: [],
+      };
+    }
+  } catch {
+    // ignore; treat as absent
+  }
+  return { explicit: false, diagnostics: [] };
 }
 
 /**
@@ -106,6 +177,11 @@ interface CompileCommandEntry {
   file?: string;
 }
 
+export interface IncludePathsFromCompileCommandsResult {
+  includePaths: string[];
+  diagnostics: AnalyzerDiagnostic[];
+}
+
 /**
  * Load include directories for a source file from `compile_commands.json` when present.
  * Offline only: reads the snapshot file; never invokes a compiler.
@@ -115,19 +191,43 @@ export async function includePathsFromCompileCommands(
   filePath: string,
   compileCommandsPath: string,
   content: FileContentProvider,
-): Promise<string[]> {
+): Promise<IncludePathsFromCompileCommandsResult> {
   const read = await content.readText(compileCommandsPath);
   if (!read.ok) {
-    return [];
+    return {
+      includePaths: [],
+      diagnostics: [
+        {
+          message: `Failed to read compile_commands.json (${compileCommandsPath}): ${read.message}`,
+          severity: "warning",
+        },
+      ],
+    };
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(read.content) as unknown;
   } catch {
-    return [];
+    return {
+      includePaths: [],
+      diagnostics: [
+        {
+          message: `Invalid compile_commands.json (${compileCommandsPath}): JSON parse failed`,
+          severity: "warning",
+        },
+      ],
+    };
   }
   if (!Array.isArray(parsed)) {
-    return [];
+    return {
+      includePaths: [],
+      diagnostics: [
+        {
+          message: `Invalid compile_commands.json (${compileCommandsPath}): expected a JSON array`,
+          severity: "warning",
+        },
+      ],
+    };
   }
 
   const normalizedFile = filePath.replaceAll("\\", "/");
@@ -154,7 +254,7 @@ export async function includePathsFromCompileCommands(
     }
   }
   if (matched === undefined) {
-    return [];
+    return { includePaths: [], diagnostics: [] };
   }
 
   const directory =
@@ -175,5 +275,5 @@ export async function includePathsFromCompileCommands(
       relativeDirs.push(relative);
     }
   }
-  return [...new Set(relativeDirs)];
+  return { includePaths: [...new Set(relativeDirs)], diagnostics: [] };
 }

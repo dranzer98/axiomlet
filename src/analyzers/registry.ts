@@ -1,10 +1,10 @@
-import { cppAnalyzer } from "./cpp/index.js";
+import { cppAnalyzerFromLanguages } from "./cpp/index.js";
 import { csharpAnalyzer } from "./csharp/index.js";
 import { goAnalyzer } from "./go/index.js";
 import { javaAnalyzer } from "./java/index.js";
 import { javascriptAnalyzer } from "./javascript/index.js";
 import { pythonAnalyzer } from "./python/index.js";
-import { rustAnalyzer } from "./rust/index.js";
+import { rustAnalyzerFromLanguages, type CargoMetadataRunner } from "./rust/index.js";
 import { typescriptAnalyzer } from "./typescript/index.js";
 import type { LanguageAnalyzer } from "./types.js";
 
@@ -55,10 +55,20 @@ export class AnalyzerRegistry {
   }
 }
 
+export interface CreateDefaultAnalyzerRegistryOptions {
+  /** Normalized Axiomlet `languages` map (typescript.tsconfig, cpp.compileCommands, …). */
+  languages?: Record<string, unknown>;
+  /** Injectable cargo metadata runner for Rust level-2 tests. */
+  cargoMetadataRunner?: CargoMetadataRunner;
+}
+
 /**
  * Create a registry with the built-in language analyzers.
+ * When `languages` is provided, Rust/C++ analyzers honor offline project settings.
  */
-export function createDefaultAnalyzerRegistry(): AnalyzerRegistry {
+export function createDefaultAnalyzerRegistry(
+  options: CreateDefaultAnalyzerRegistryOptions = {},
+): AnalyzerRegistry {
   const registry = new AnalyzerRegistry();
   registry.register(typescriptAnalyzer);
   registry.register(javascriptAnalyzer);
@@ -66,8 +76,14 @@ export function createDefaultAnalyzerRegistry(): AnalyzerRegistry {
   registry.register(goAnalyzer);
   registry.register(javaAnalyzer);
   registry.register(csharpAnalyzer);
-  registry.register(rustAnalyzer);
-  registry.register(cppAnalyzer);
+  registry.register(
+    rustAnalyzerFromLanguages(options.languages, {
+      ...(options.cargoMetadataRunner !== undefined
+        ? { cargoMetadataRunner: options.cargoMetadataRunner }
+        : {}),
+    }),
+  );
+  registry.register(cppAnalyzerFromLanguages(options.languages));
   return registry;
 }
 

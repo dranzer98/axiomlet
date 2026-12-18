@@ -110,10 +110,15 @@ export {
   csharpAnalyzer,
   RustAnalyzer,
   rustAnalyzer,
+  rustAnalyzerFromLanguages,
+  cargoMetadataEnabledFromLanguages,
   CppAnalyzer,
   cppAnalyzer,
   cppAnalyzerFromLanguages,
   explicitCompileCommandsFromLanguages,
+  includePathsFromLanguages,
+  resolveCompileCommandsPath,
+  DEFAULT_COMPILE_COMMANDS_PATH,
   createLanguageAnalyzer,
   PathResolver,
   explicitTsconfigFromLanguages,
@@ -122,6 +127,10 @@ export type {
   PathMapping,
   PathResolverOptions,
   CreateLanguageAnalyzerOptions,
+  CreateDefaultAnalyzerRegistryOptions,
+  RustAnalyzerOptions,
+  CppAnalyzerOptions,
+  CargoMetadataRunner,
 } from "./analyzers/index.js";
 
 export type {
