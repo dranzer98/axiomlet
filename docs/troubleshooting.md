@@ -30,7 +30,7 @@ Practical issues seen with the current CLI and Action. Prefer precise config fix
 
 | Symptom | Likely cause | What to try |
 | --- | --- | --- |
-| Action / CLI version skew | Unpinned `latest` | Pin Action ref and `version: "0.2.0"` together. |
+| Action / CLI version skew | Unpinned `latest` | Pin Action ref and `version: "0.3.0"` together. |
 | Annotations missing on PR | Format printed but workflow did not post | Use `--format annotations` in a step that runs on `pull_request` ([ci/github-actions.md](./ci/github-actions.md)). |
 | Baseline not quieting | Identity mismatch (message/path/line) | Refresh with `axiomlet baseline update`; renames do not inherit unrelated identities ([baselines.md](./baselines.md)). |
 

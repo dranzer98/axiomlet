@@ -15,25 +15,27 @@ The Marketplace-listed metadata lives at the repository root [`action.yml`](../a
   with:
     node-version: 22
 
-# Path pin (works on existing v0.2.0)
-- uses: dranzer98/axiomlet/action@v0.2.0
+# Root / Marketplace pin
+- uses: dranzer98/axiomlet@v0.3.0
   with:
-    version: "0.2.0"
-    base: origin/main
+    version: "0.3.0"
 
-# Root pin (same manifest) after a release tag that includes repository-root action.yml:
-# - uses: dranzer98/axiomlet@vX.Y.Z
+# Path pin
+- uses: dranzer98/axiomlet/action@v0.3.0
+  with:
+    version: "0.3.0"
+    base: origin/main
 ```
 
-Pin both the action ref (`@v0.2.0` or a commit SHA) and the `version` input so CI stays reproducible.
+Pin both the action ref (`@v0.3.0` or a commit SHA) and the `version` input so CI stays reproducible.
 
 ## SARIF upload
 
 ```yaml
-- uses: dranzer98/axiomlet/action@v0.2.0
+- uses: dranzer98/axiomlet/action@v0.3.0
   id: axiomlet
   with:
-    version: "0.2.0"
+    version: "0.3.0"
     base: origin/${{ github.base_ref }}
     sarif-file: axiomlet.sarif
     fail-on-findings: "false"

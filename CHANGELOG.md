@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-18
+
 ### Added
 
 - GitHub Actions annotations reporter (`--format annotations`) and Markdown job-summary reporter (`--format markdown`), plus [`examples/github-workflows/pr-reports.yml`](./examples/github-workflows/pr-reports.yml).
@@ -18,21 +20,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Richer dependency-path explanations (`explainDependencyPath` / `formatDependencyPathNote`) with re-export, transitive, and alternate-path notes on findings.
 - `package-boundaries` workspace discovery (`discover.roots` for `packages/*`, `apps/*`, `libs/*`, and similar), optional `root` shorthand, and `checkTransitive`.
 - `architecture-boundaries` `checkTransitive` for reachable disallowed layers.
+- Level-1 and level-2 offline Rust and C++ language analyzers (import/include resolution without network or compiler invocation).
+- Companion-file modes for relationship rules, plus baseline regression coverage for companion checks.
 - GitHub Marketplace listing checklist at [docs/marketplace.md](./docs/marketplace.md).
 - Root [`action.yml`](./action.yml) (Marketplace requires repository-root metadata), kept identical to [`action/action.yml`](./action/action.yml).
 - Optional `required-tests` `requireInChangeSet` so the mapped test must also appear in the change set (default remains existence on disk).
 - Docs section for companion / relationship rules (`required-files`, `required-tests`, `required-migrations`, `changelog-required`, `documentation-required`) as intentionally separate semantics.
+- Docs consolidation: architecture pipeline, getting started, troubleshooting, per-rule pages, brand logo assets, and genuine CLI screenshot assets under [`docs/assets/`](./docs/assets/).
 
 ### Changed
 
 - Import-aware rules prefer explained hop lists on `Finding.dependencyPath` instead of embedding full paths only in the message text.
 - Marketplace docs and CI examples document root Action pins (`uses: dranzer98/axiomlet@...`) alongside path pins.
 - Git name-status diffs enable copy detection (`-C`) alongside rename detection (`-M`).
-- Corrected the historical 0.1.0 note that claimed annotations shipped with the first release; annotations and markdown reporters land in Unreleased.
+- Staged and base checks analyze Git snapshot file content (not only the working tree) for correctness.
+- Package version set to `0.3.0`; README, Action defaults, and CI/hook pin examples updated toward `0.3.0`.
+- Corrected the historical 0.1.0 note that claimed annotations shipped with the first release; annotations and markdown reporters land in `0.3.0`.
 
 ### Fixed
 
 - Documented Patch completeness (redirected v0.2) as satisfied on `0.2.0`; remaining items are optional polish, not missing features.
+- Stabilized snapshot, companion, Rust, and C++ edge cases after language-analyzer and companion-mode landings.
+
+### Compatibility
+
+- Config schema remains `version: 1` (`SUPPORTED_CONFIG_VERSION`).
+- Plugin API remains `pluginApiVersion: 1` (`PLUGIN_API_VERSION`).
+- See [docs/compatibility.md](./docs/compatibility.md) for what may change vs must not within these versions.
 
 ## [0.2.0] - 2026-12-17
 
@@ -66,6 +80,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Plugin API v1 (local modules only).
 - JSON and SARIF reporters (human is the default CLI format). A GitHub annotations reporter was never shipped.
 
-[Unreleased]: https://github.com/dranzer98/axiomlet/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/dranzer98/axiomlet/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/dranzer98/axiomlet/releases/tag/v0.3.0
 [0.2.0]: https://github.com/dranzer98/axiomlet/releases/tag/v0.2.0
 [0.1.0]: https://github.com/dranzer98/axiomlet/releases/tag/v0.1.0
