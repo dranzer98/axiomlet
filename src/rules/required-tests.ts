@@ -1,35 +1,64 @@
-import { access } from "node:fs/promises";
-import path from "node:path";
 import type { Finding, Rule, RuleContext } from "../core/types.js";
 import { mapGlobPath, matchGlob } from "../shared/glob.js";
+import {
+  activeChangePathSet,
+  evaluateCompanionRequirement,
+  parseCompanionMode,
+  type CompanionMode,
+} from "./companion-modes.js";
 import { assertPlainObject, isPlainObject } from "./helpers.js";
 
 export interface TestMapping {
   source: string;
   test: string;
+  /**
+   * Companion requirement mode. Default `exists` (backward compatible).
+   * Modes check presence and/or patch inclusion only; not whether tests are adequate.
+   */
+  mode: CompanionMode;
 }
 
 export interface RequiredTestsOptions {
   mappings: TestMapping[];
   /**
    * When true, the mapped test path must also appear in the change set
-   * (added, modified, or renamed). Default false: existence on disk is enough.
+   * (added, modified, or renamed), in addition to existing. Default false.
+   * Prefer per-mapping `mode: exists-and-changed` for new configs; this flag
+   * remains for backward compatibility with v0.2 polish configs.
    */
   requireInChangeSet: boolean;
 }
 
-async function pathExists(absolutePath: string): Promise<boolean> {
-  try {
-    await access(absolutePath);
-    return true;
-  } catch {
-    return false;
+function effectiveMode(mappingMode: CompanionMode, requireInChangeSet: boolean): CompanionMode {
+  if (!requireInChangeSet) {
+    return mappingMode;
   }
+  // Legacy flag always meant existence plus patch inclusion.
+  if (mappingMode === "exists" || mappingMode === "changed") {
+    return "exists-and-changed";
+  }
+  return mappingMode;
+}
+
+function failureMessage(
+  mode: CompanionMode,
+  filePath: string,
+  expectedTest: string,
+  failure: "missing-exists" | "missing-changed",
+): string {
+  if (failure === "missing-exists") {
+    return `Changed source "${filePath}" requires test file "${expectedTest}".`;
+  }
+  if (mode === "changed") {
+    return `Changed source "${filePath}" requires test file "${expectedTest}" in the same change set.`;
+  }
+  return `Changed source "${filePath}" requires test file "${expectedTest}" to exist and be included in the same change set.`;
 }
 
 export const requiredTestsRule: Rule = {
   id: "required-tests",
-  description: "Require corresponding test files when configured source files change.",
+  description:
+    "Require corresponding test files (exists / changed / exists-and-changed) when configured source files change.",
   defaultSeverity: "error",
 
   validateOptions(options: unknown): RequiredTestsOptions {
@@ -56,9 +85,9 @@ export const requiredTestsRule: Rule = {
         throw new Error(`Rule "${this.id}" options.mappings[${i}] must be a mapping.`);
       }
       for (const key of Object.keys(entry)) {
-        if (key !== "source" && key !== "test") {
+        if (key !== "source" && key !== "test" && key !== "mode") {
           throw new Error(
-            `Rule "${this.id}" options.mappings[${i}] has unknown key "${key}". Allowed: source, test.`,
+            `Rule "${this.id}" options.mappings[${i}] has unknown key "${key}". Allowed: source, test, mode.`,
           );
         }
       }
@@ -74,7 +103,13 @@ export const requiredTestsRule: Rule = {
           `Rule "${this.id}" options.mappings[${i}].test must be a non-empty string.`,
         );
       }
-      mappings.push({ source, test });
+      const mode = parseCompanionMode(
+        entry["mode"],
+        this.id,
+        `options.mappings[${i}].mode`,
+        "exists",
+      );
+      mappings.push({ source, test, mode });
     }
 
     let requireInChangeSet = false;
@@ -91,17 +126,12 @@ export const requiredTestsRule: Rule = {
   async evaluate(context: RuleContext): Promise<Finding[]> {
     const options = context.options as RequiredTestsOptions;
     const findings: Finding[] = [];
+    const seen = new Set<string>();
+    const activeInChangeSet = activeChangePathSet(context.changeSet);
     const changedPaths = context.changeSet.files
       .filter((file) => file.kind !== "deleted")
       .map((file) => file.path)
       .sort((a, b) => a.localeCompare(b));
-    const activeInChangeSet = new Set(
-      context.changeSet.files
-        .filter(
-          (file) => file.kind === "added" || file.kind === "modified" || file.kind === "renamed",
-        )
-        .map((file) => file.path.replaceAll("\\", "/")),
-    );
 
     for (const filePath of changedPaths) {
       for (const mapping of options.mappings) {
@@ -112,26 +142,33 @@ export const requiredTestsRule: Rule = {
         if (expectedTest === undefined) {
           continue;
         }
-        const absoluteTest = path.resolve(context.repositoryRoot, expectedTest);
-        if (!(await pathExists(absoluteTest))) {
-          findings.push({
-            ruleId: this.id,
-            severity: context.severity,
-            filePath,
-            message: `Changed source "${filePath}" requires test file "${expectedTest}".`,
-            suggestion: `Add ${expectedTest}, or adjust required-tests mappings.`,
-          });
+        const mode = effectiveMode(mapping.mode, options.requireInChangeSet);
+        const dedupeKey = `${filePath}|${expectedTest}|${mode}`;
+        if (seen.has(dedupeKey)) {
           continue;
         }
-        if (options.requireInChangeSet && !activeInChangeSet.has(expectedTest)) {
-          findings.push({
-            ruleId: this.id,
-            severity: context.severity,
-            filePath,
-            message: `Changed source "${filePath}" requires test file "${expectedTest}" in the same change set.`,
-            suggestion: `Include ${expectedTest} in the change set, or set requireInChangeSet: false.`,
-          });
+        const check = await evaluateCompanionRequirement({
+          mode,
+          expectedPath: expectedTest,
+          repositoryRoot: context.repositoryRoot,
+          activeInChangeSet,
+          ...(context.content !== undefined ? { content: context.content } : {}),
+        });
+        if (check.ok || check.failure === undefined) {
+          continue;
         }
+        seen.add(dedupeKey);
+        const suggestion =
+          options.requireInChangeSet && mapping.mode === "exists"
+            ? `Include ${expectedTest} in the change set, or set requireInChangeSet: false.`
+            : `Satisfy companion mode "${mode}" for ${expectedTest}, or adjust required-tests mappings.`;
+        findings.push({
+          ruleId: this.id,
+          severity: context.severity,
+          filePath,
+          message: failureMessage(mode, filePath, expectedTest, check.failure),
+          suggestion,
+        });
       }
     }
 

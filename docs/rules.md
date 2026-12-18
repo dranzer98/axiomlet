@@ -254,9 +254,9 @@ Several builtins couple a changed path to another path. They stay **separate rul
 
 | Rule | What must be true |
 | --- | --- |
-| `required-files` | Companion path **exists on disk** when a matching path changes |
-| `required-tests` | Mapped test path **exists on disk** (default); optional `requireInChangeSet` also requires it in the change set |
-| `required-migrations` | Companion **exists on disk**; on **add/rename** of the trigger, companion must also **join the change set** |
+| `required-files` | Companion path by `mode` (`exists` default, or `changed` / `exists-and-changed`) |
+| `required-tests` | Mapped test by per-mapping `mode` (`exists` default); optional legacy `requireInChangeSet` upgrades to `exists-and-changed` |
+| `required-migrations` | Default hybrid: companion **exists**; on **add/rename**, also **in change set**. Optional `mode` overrides |
 | `changelog-required` | Configured changelog path must be **in the change set** (existence alone is not enough) |
 | `documentation-required` | At least one matching docs path must be **in the change set** |
 | `api-documentation` | Changed API **sources** require docs in the change set (optional) and each **exported symbol** must be mentioned in matching docs |
@@ -270,14 +270,26 @@ Do not treat these as one shared DSL. Shared pieces are only glob matching and `
 
 **Default severity:** `error`
 
-When a changed source file matches a mapping's `source` glob, require that the corresponding test path exists on disk. Optionally also require that test path to appear in the same change set.
+When a changed source file matches a mapping's `source` glob, require a corresponding test companion path. This rule checks **path presence / patch inclusion only**. It does not verify that the test file contains adequate tests.
+
+### Companion modes
+
+Each mapping may set `mode`:
+
+| Mode | Meaning |
+| --- | --- |
+| `exists` (default) | Test path must exist in the selected Git snapshot |
+| `changed` | Test path must appear in the current change set |
+| `exists-and-changed` | Both of the above |
+
+Top-level `requireInChangeSet: true` remains supported for backward compatibility and upgrades the effective mode to `exists-and-changed`.
 
 ### Options
 
 | Key | Type | Required | Description |
 | --- | --- | --- | --- |
-| `mappings` | `array` | yes | Non-empty list of `{ source, test }` glob pairs |
-| `requireInChangeSet` | `boolean` | no | When `true`, the mapped test must be added, modified, or renamed in the change set. Default `false` (existence on disk only). |
+| `mappings` | `array` | yes | Non-empty list of `{ source, test, mode? }` glob pairs |
+| `requireInChangeSet` | `boolean` | no | When `true`, upgrades effective mode to `exists-and-changed` (backward compatible). Prefer per-mapping `mode`. Default `false`. |
 
 Path mapping rewrites the matched source path into the test path using parallel glob segments (for example `src/**/*.ts` → `tests/**/*.test.ts` maps `src/foo/bar.ts` → `tests/foo/bar.test.ts`).
 
@@ -290,7 +302,10 @@ required-tests:
     mappings:
       - source: "src/**/*.ts"
         test: "tests/**/*.test.ts"
-    # Optional: also require the test file in this change set
+      - source: "src/api/**/*.ts"
+        test: "tests/api/**/*.test.ts"
+        mode: exists-and-changed
+    # Optional legacy flag (prefer mode above):
     # requireInChangeSet: true
 ```
 
@@ -384,13 +399,23 @@ no-circular-dependencies:
 
 **Default severity:** `error`
 
-When a changed path matches a `when` glob, require companion files to exist on disk (not necessarily in the change set). See [Companion and relationship rules](#companion-and-relationship-rules). Literal `require` entries are used as-is; patterns with `*` / `**` are mapped with the same wildcard substitution as `required-tests`.
+When a changed path matches a `when` glob, require companion files under an explicit mode. See [Companion and relationship rules](#companion-and-relationship-rules). Literal `require` entries are used as-is; patterns with `*` / `**` are mapped with the same wildcard substitution as `required-tests`.
+
+This rule checks **path presence / patch inclusion only**. It does not validate companion file contents.
+
+### Companion modes
+
+| Mode | Meaning |
+| --- | --- |
+| `exists` (default) | Companion must exist in the selected Git snapshot |
+| `changed` | Companion must appear in the current change set |
+| `exists-and-changed` | Both of the above |
 
 ### Options
 
 | Key | Type | Required | Description |
 | --- | --- | --- | --- |
-| `requirements` | `array` | yes | Non-empty list of `{ when, require }` entries |
+| `requirements` | `array` | yes | Non-empty list of `{ when, require, mode?, name? }` entries |
 
 ### Example
 
@@ -402,9 +427,16 @@ required-files:
       - when: "packages/*/src/**"
         require:
           - "packages/*/README.md"
-      - when: "src/**/*.ts"
+      - name: public-api-documentation
+        when: "src/public-api/**/*.ts"
         require:
-          - "docs/API.md"
+          - "docs/api/**/*.md"
+        mode: changed
+      - name: database-migrations
+        when: "src/database/schema/**/*.ts"
+        require:
+          - "migrations/**/*.sql"
+        mode: exists-and-changed
 ```
 
 ---
@@ -413,13 +445,15 @@ required-files:
 
 **Default severity:** `error`
 
-Migration companion enforcement (intentionally stricter than `required-files`; see [Companion and relationship rules](#companion-and-relationship-rules)). Companions must exist on disk. Additionally, when the triggering path is **added** or **renamed**, each resolved companion must also appear in the same change set (so new up migrations cannot land without their down/docs companions).
+Migration companion enforcement (intentionally stricter than `required-files` by default; see [Companion and relationship rules](#companion-and-relationship-rules)). By default (no `mode`), companions must exist in the selected snapshot, and when the triggering path is **added** or **renamed**, each resolved companion must also appear in the same change set. Set `mode` to use the standard companion modes (`exists` / `changed` / `exists-and-changed`) instead of that legacy hybrid.
+
+This rule does not validate migration SQL correctness or framework semantics.
 
 ### Options
 
 | Key | Type | Required | Description |
 | --- | --- | --- | --- |
-| `mappings` | `array` | yes | Non-empty list of `{ when, require }` entries |
+| `mappings` | `array` | yes | Non-empty list of `{ when, require, mode? }` entries |
 
 ### Example
 
@@ -432,6 +466,10 @@ required-migrations:
         require:
           - "db/migrations/*.down.sql"
           - "docs/migrations/*.md"
+      - when: "src/database/schema/**/*.ts"
+        require:
+          - "migrations/**/*.sql"
+        mode: exists-and-changed
 ```
 
 ---
@@ -440,7 +478,7 @@ required-migrations:
 
 **Default severity:** `error`
 
-When matching paths change, require that a configured changelog file is **included in the change set** (added, modified, or renamed). Existence alone is not enough. This is change-set coupling, not on-disk companion existence; see [Companion and relationship rules](#companion-and-relationship-rules).
+When matching paths change, require that a configured changelog file is **included in the change set** (added, modified, or renamed). Existence alone is not enough. This is change-set coupling, not on-disk companion existence; see [Companion and relationship rules](#companion-and-relationship-rules). This rule does not validate changelog formatting or Keep-a-Changelog section structure.
 
 ### Options
 
@@ -471,7 +509,7 @@ changelog-required:
 
 **Default severity:** `error`
 
-When changed paths match a requirement's `when` globs, require that at least one path matching that requirement's `docs` globs is also in the change set.
+When changed paths match a requirement's `when` globs, require that at least one path matching that requirement's `docs` globs is also in the change set. This is a **path / patch-inclusion** check. It does not verify that documentation accurately describes an API or exported symbol.
 
 ### Options
 

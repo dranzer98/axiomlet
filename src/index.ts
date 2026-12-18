@@ -256,6 +256,7 @@ export {
   configConsistencyRule,
   getJsonPathValue,
   canonicalizeConfigValue,
+  COMPANION_MODES,
 } from "./rules/index.js";
 export type {
   NoForbiddenImportsOptions,
@@ -279,6 +280,7 @@ export type {
   DocumentationRequirement,
   RequiredMigrationsOptions,
   MigrationMapping,
+  CompanionMode,
   CommitMessageOptions,
   PackageBoundariesOptions,
   ArchitecturePackage,

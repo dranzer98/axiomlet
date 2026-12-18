@@ -1,25 +1,27 @@
-import { access } from "node:fs/promises";
-import path from "node:path";
 import type { Finding, Rule, RuleContext } from "../core/types.js";
 import { mapGlobPath, matchGlob } from "../shared/glob.js";
+import {
+  activeChangePathSet,
+  evaluateCompanionRequirement,
+  parseCompanionMode,
+  type CompanionMode,
+} from "./companion-modes.js";
 import { assertPlainObject, assertStringArray, isPlainObject } from "./helpers.js";
 
 export interface FileRequirement {
   when: string;
   require: string[];
+  /** Optional label for clearer findings. */
+  name?: string;
+  /**
+   * Companion requirement mode. Default `exists` (backward compatible).
+   * Modes check presence and/or patch inclusion only; not file contents.
+   */
+  mode: CompanionMode;
 }
 
 export interface RequiredFilesOptions {
   requirements: FileRequirement[];
-}
-
-async function pathExists(absolutePath: string): Promise<boolean> {
-  try {
-    await access(absolutePath);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 function expandRequiredPath(
@@ -33,9 +35,27 @@ function expandRequiredPath(
   return mapGlobPath(changedPath, when, required);
 }
 
+function failureMessage(
+  mode: CompanionMode,
+  filePath: string,
+  expected: string,
+  failure: "missing-exists" | "missing-changed",
+  name?: string,
+): string {
+  const label = name !== undefined ? ` (${name})` : "";
+  if (failure === "missing-exists") {
+    return `Changed path "${filePath}" requires file "${expected}"${label}.`;
+  }
+  if (mode === "changed") {
+    return `Changed path "${filePath}" requires "${expected}" in the same change set${label}.`;
+  }
+  return `Changed path "${filePath}" requires "${expected}" to exist and be included in the same change set${label}.`;
+}
+
 export const requiredFilesRule: Rule = {
   id: "required-files",
-  description: "Require configured companion files to exist when matching paths change.",
+  description:
+    "Require configured companion files (exists / changed / exists-and-changed) when matching paths change.",
   defaultSeverity: "error",
 
   validateOptions(options: unknown): RequiredFilesOptions {
@@ -64,9 +84,9 @@ export const requiredFilesRule: Rule = {
         throw new Error(`Rule "${this.id}" options.requirements[${i}] must be a mapping.`);
       }
       for (const key of Object.keys(entry)) {
-        if (key !== "when" && key !== "require") {
+        if (key !== "when" && key !== "require" && key !== "mode" && key !== "name") {
           throw new Error(
-            `Rule "${this.id}" options.requirements[${i}] has unknown key "${key}". Allowed: when, require.`,
+            `Rule "${this.id}" options.requirements[${i}] has unknown key "${key}". Allowed: when, require, mode, name.`,
           );
         }
       }
@@ -82,9 +102,27 @@ export const requiredFilesRule: Rule = {
           `Rule "${this.id}" options.requirements[${i}].require must be a non-empty array.`,
         );
       }
+      const mode = parseCompanionMode(
+        entry["mode"],
+        this.id,
+        `options.requirements[${i}].mode`,
+        "exists",
+      );
+      const nameRaw = entry["name"];
+      let name: string | undefined;
+      if (nameRaw !== undefined) {
+        if (typeof nameRaw !== "string" || nameRaw.trim().length === 0) {
+          throw new Error(
+            `Rule "${this.id}" options.requirements[${i}].name must be a non-empty string when set.`,
+          );
+        }
+        name = nameRaw.trim();
+      }
       requirements.push({
         when,
         require: [...(entry["require"] as string[])],
+        mode,
+        ...(name !== undefined ? { name } : {}),
       });
     }
     return { requirements };
@@ -93,6 +131,8 @@ export const requiredFilesRule: Rule = {
   async evaluate(context: RuleContext): Promise<Finding[]> {
     const options = context.options as RequiredFilesOptions;
     const findings: Finding[] = [];
+    const seen = new Set<string>();
+    const activeInChangeSet = activeChangePathSet(context.changeSet);
     const changedPaths = context.changeSet.files
       .filter((file) => file.kind !== "deleted")
       .map((file) => file.path)
@@ -108,16 +148,33 @@ export const requiredFilesRule: Rule = {
           if (expected === undefined) {
             continue;
           }
-          const absolute = path.resolve(context.repositoryRoot, expected);
-          if (await pathExists(absolute)) {
+          const dedupeKey = `${filePath}|${expected}|${requirement.mode}|${requirement.name ?? ""}`;
+          if (seen.has(dedupeKey)) {
             continue;
           }
+          const check = await evaluateCompanionRequirement({
+            mode: requirement.mode,
+            expectedPath: expected,
+            repositoryRoot: context.repositoryRoot,
+            activeInChangeSet,
+            ...(context.content !== undefined ? { content: context.content } : {}),
+          });
+          if (check.ok || check.failure === undefined) {
+            continue;
+          }
+          seen.add(dedupeKey);
           findings.push({
             ruleId: this.id,
             severity: context.severity,
             filePath,
-            message: `Changed path "${filePath}" requires file "${expected}".`,
-            suggestion: `Add ${expected}, or adjust required-files requirements.`,
+            message: failureMessage(
+              requirement.mode,
+              filePath,
+              expected,
+              check.failure,
+              requirement.name,
+            ),
+            suggestion: `Satisfy companion mode "${requirement.mode}" for ${expected}, or adjust required-files requirements.`,
           });
         }
       }
