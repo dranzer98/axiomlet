@@ -7,6 +7,8 @@ import {
   GO_EXTENSIONS,
   JAVA_EXTENSIONS,
   CSHARP_EXTENSIONS,
+  RUST_EXTENSIONS,
+  CPP_EXTENSIONS,
 } from "../../src/analyzers/index.js";
 
 describe("detectLanguage", () => {
@@ -19,6 +21,9 @@ describe("detectLanguage", () => {
     expect(detectLanguage("cmd/app.go")).toBe("go");
     expect(detectLanguage("App.java")).toBe("java");
     expect(detectLanguage("Program.cs")).toBe("csharp");
+    expect(detectLanguage("src/lib.rs")).toBe("rust");
+    expect(detectLanguage("src/app.cpp")).toBe("cpp");
+    expect(detectLanguage("src/app.hpp")).toBe("cpp");
   });
 
   it("returns undefined for unsupported paths", () => {
@@ -34,5 +39,7 @@ describe("detectLanguage", () => {
     expect([...GO_EXTENSIONS]).toEqual([".go"]);
     expect([...JAVA_EXTENSIONS]).toEqual([".java"]);
     expect([...CSHARP_EXTENSIONS]).toEqual([".cs"]);
+    expect([...RUST_EXTENSIONS]).toEqual([".rs"]);
+    expect([...CPP_EXTENSIONS]).toEqual([".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx"]);
   });
 });

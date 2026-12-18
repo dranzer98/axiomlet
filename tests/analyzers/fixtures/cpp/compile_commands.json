@@ -1,0 +1,7 @@
+[
+  {
+    "directory": ".",
+    "command": "c++ -Iinclude -c src/with_angle.cpp -o with_angle.o",
+    "file": "src/with_angle.cpp"
+  }
+]

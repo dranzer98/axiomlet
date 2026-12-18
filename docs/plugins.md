@@ -63,7 +63,7 @@ At least one of `rules` or `analyzers` must be non-empty.
 | `supports(filePath)` | `function` | Whether this analyzer handles the path |
 | `analyze(request)` | `function` | Async; return `{ files: AnalyzedFile[] }` |
 
-Builtin rule ids and builtin analyzer ids (`typescript`, `javascript`, `python`, `go`, `java`, `csharp`) cannot be redefined. Duplicate ids across plugins also fail the run with exit code `2`.
+Builtin rule ids and builtin analyzer ids (`typescript`, `javascript`, `python`, `go`, `java`, `csharp`, `rust`, `cpp`) cannot be redefined. Duplicate ids across plugins also fail the run with exit code `2`.
 
 ## Load failures
 
