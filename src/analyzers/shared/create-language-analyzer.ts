@@ -43,6 +43,7 @@ export function createLanguageAnalyzer(options: CreateLanguageAnalyzerOptions): 
             filePath,
             languageId: id,
             extractImports,
+            ...(request.content !== undefined ? { content: request.content } : {}),
           }),
         );
       }

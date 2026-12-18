@@ -22,6 +22,7 @@ function createEngine(): PolicyEngine {
           severity: entry.severity,
           analysis: input.analysis,
           ...(input.commitSubjects !== undefined ? { commitSubjects: input.commitSubjects } : {}),
+          ...(input.content !== undefined ? { content: input.content } : {}),
         };
         const ruleFindings = await entry.rule.evaluate(context);
         findings.push(...ruleFindings);

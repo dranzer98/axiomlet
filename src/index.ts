@@ -150,7 +150,15 @@ export {
   applyMatchingConditionals,
 } from "./config/index.js";
 
-export type { GitChangeOptions, GitClient } from "./git/index.js";
+export type {
+  GitChangeOptions,
+  GitClient,
+  FileContentProvider,
+  FileContentSource,
+  FileContentReadResult,
+  FileContentFailureReason,
+  CreateFileContentProviderOptions,
+} from "./git/index.js";
 export {
   SystemGitClient,
   defaultGitClient,
@@ -159,6 +167,10 @@ export {
   parseNameStatusZ,
   parseNulPathsAsAdded,
   mergeChangedFiles,
+  createFileContentProvider,
+  createWorkingTreeContentProvider,
+  contentSourceForChangeSet,
+  normalizeRepositoryRelativePath,
 } from "./git/index.js";
 
 export { PLUGIN_API_VERSION } from "./plugins/index.js";

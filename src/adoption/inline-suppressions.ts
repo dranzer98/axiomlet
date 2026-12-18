@@ -1,6 +1,6 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import type { Finding } from "../core/types.js";
+import type { FileContentProvider } from "../git/content.js";
+import { createWorkingTreeContentProvider } from "../git/content.js";
 
 /**
  * Inline directive forms (reason after `--` is required):
@@ -80,6 +80,11 @@ function directiveCoversFinding(directive: InlineDirective, finding: Finding): b
   return line === directive.commentLine + 1;
 }
 
+export interface InlineSuppressionFilterOptions {
+  /** Snapshot-aware reader; defaults to working tree under repositoryRoot. */
+  content?: FileContentProvider;
+}
+
 /**
  * Filter findings using inline directives found in repository source files.
  * Reads each unique filePath at most once. Missing files are skipped (no match).
@@ -87,11 +92,14 @@ function directiveCoversFinding(directive: InlineDirective, finding: Finding): b
 export async function filterInlineSuppressions(
   findings: readonly Finding[],
   repositoryRoot: string,
+  options?: InlineSuppressionFilterOptions,
 ): Promise<InlineSuppressionFilterResult> {
   const needsLine = findings.some((finding) => finding.location?.line !== undefined);
   if (!needsLine) {
     return { active: [...findings], suppressed: [] };
   }
+
+  const content = options?.content ?? createWorkingTreeContentProvider(repositoryRoot);
 
   const pathsNeeded = new Set<string>();
   for (const finding of findings) {
@@ -103,10 +111,13 @@ export async function filterInlineSuppressions(
   const directivesByPath = new Map<string, InlineDirective[]>();
   const sortedPaths = [...pathsNeeded].sort((a, b) => a.localeCompare(b));
   for (const relative of sortedPaths) {
-    const absolute = path.join(repositoryRoot, relative);
     try {
-      const source = await readFile(absolute, "utf8");
-      directivesByPath.set(relative, parseInlineDirectives(source));
+      const read = await content.readText(relative);
+      if (!read.ok) {
+        directivesByPath.set(relative, []);
+        continue;
+      }
+      directivesByPath.set(relative, parseInlineDirectives(read.content));
     } catch {
       // Missing or unreadable: treat as no inline directives.
       directivesByPath.set(relative, []);

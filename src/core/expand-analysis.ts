@@ -1,4 +1,3 @@
-import { access } from "node:fs/promises";
 import path from "node:path";
 import {
   analyzePaths,
@@ -9,6 +8,8 @@ import {
   type ImportReference,
 } from "../analyzers/index.js";
 import type { PathResolver } from "../analyzers/shared/tsconfig-paths.js";
+import type { FileContentProvider } from "../git/content.js";
+import { createWorkingTreeContentProvider } from "../git/content.js";
 
 const LEGACY_JS_TS_SUFFIXES = [
   "",
@@ -53,7 +54,9 @@ async function resolveExistingRelative(
   repositoryRoot: string,
   resolvedPath: string,
   registry: AnalyzerRegistry,
+  content: FileContentProvider,
 ): Promise<string | undefined> {
+  void path.resolve(repositoryRoot);
   const normalized = resolvedPath.replaceAll("\\", "/");
   const extensions = registry.allExtensions();
   const bases = new Set<string>([normalized, stripKnownExtension(normalized, extensions)]);
@@ -65,8 +68,9 @@ async function resolveExistingRelative(
         continue;
       }
       try {
-        await access(path.resolve(repositoryRoot, candidate));
-        return candidate;
+        if (await content.exists(candidate)) {
+          return candidate;
+        }
       } catch {
         // try next candidate
       }
@@ -220,10 +224,13 @@ export async function analyzeWithImportClosure(options: {
   seedPaths: string[];
   registry?: AnalyzerRegistry;
   pathResolver?: PathResolver;
+  /** Snapshot-aware content; defaults to working tree. */
+  content?: FileContentProvider;
   /** Safety bound on total files analyzed. */
   maxFiles?: number;
 }): Promise<AnalysisResult> {
   const registry = options.registry ?? defaultAnalyzerRegistry;
+  const content = options.content ?? createWorkingTreeContentProvider(options.repositoryRoot);
   const maxFiles = options.maxFiles ?? 500;
   const analyzed = new Set<string>();
   const allFiles: AnalysisResult["files"] = [];
@@ -248,6 +255,7 @@ export async function analyzeWithImportClosure(options: {
     const analyzeRequest = {
       repositoryRoot: options.repositoryRoot,
       filePaths: limited,
+      content,
       ...(options.pathResolver !== undefined ? { pathResolver: options.pathResolver } : {}),
     };
     const result = await analyzePaths(registry, analyzeRequest);
@@ -265,11 +273,12 @@ export async function analyzeWithImportClosure(options: {
           options.repositoryRoot,
           reference.resolvedPath,
           registry,
+          content,
         );
         if (existing === undefined) {
           continue;
         }
-        // Prefer the on-disk path (e.g. `.ts`) over the ESM specifier path (`.js`)
+        // Prefer the snapshot path (e.g. `.ts`) over the ESM specifier path (`.js`)
         // so policy globs that include extensions still match.
         reference.resolvedPath = existing;
         if (analyzed.has(existing)) {
