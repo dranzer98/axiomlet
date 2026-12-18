@@ -2,14 +2,36 @@
 
 Axiomlet is a **deterministic engineering policy checker**. Teams write explicit rules in `.axiomlet.yml`; Axiomlet evaluates those rules against **Git changes** in the repository and reports structured findings.
 
-## What Axiomlet is for
+**Check the patch, not just the code.** The primary question is whether the selected change set satisfies explicit companion and policy requirements, not whether every file in the tree would pass a whole-program linter.
 
-- Preventing architectural drift (layer boundaries, forbidden imports)
-- Guarding protected paths (generated code, lockfiles you treat as sacred)
-- Enforcing test-file expectations when sources change
-- Restricting which paths may change under a given policy (`file-scope`)
+## What Axiomlet checks
+
+- Architectural drift (layer and package boundaries, forbidden imports, allowlists, cycles)
+- Protected and generated paths
+- Companion requirements: tests, files, migrations, changelog, documentation (presence and/or inclusion in the patch)
+- Change-scope policies (`file-scope`, ownership, naming, commit subjects for `--base` ranges)
+- Optional consistency rules (API docs, env/config alignment) when enabled
 
 It complements ESLint, Semgrep, SonarQube, and test runners. It does **not** replace them, and it does **not** rewrite your source.
+
+## Patch completeness
+
+Several rules ask whether a change is *complete* relative to configured companions:
+
+| Mode | Meaning |
+| --- | --- |
+| `exists` | Companion path is present in the selected snapshot |
+| `changed` | Companion path appears in the current change set |
+| `exists-and-changed` | Both |
+
+Modes check presence and/or patch inclusion only. They do **not** prove that tests are adequate, migrations are correct, or docs are accurate.
+
+## Policy versus analyzers
+
+- **Filesystem / Git rules** apply to any changed path (protected paths, companions, ownership, naming, commit messages).
+- **Import-aware rules** need language analyzers that produce normalized import edges (architecture, package boundaries, forbidden imports, allowlists, cycles).
+
+The policy engine stays language-agnostic; analyzers are pluggable. See [supported-languages.md](./supported-languages.md) and [architecture.md](./architecture.md).
 
 ## Core principles
 
@@ -17,21 +39,31 @@ It complements ESLint, Semgrep, SonarQube, and test runners. It does **not** rep
 | --- | --- |
 | Deterministic | Same repo state + same config → same findings |
 | Local-first | Core engine needs no network |
-| No LLM | MVP does not call models or external APIs |
+| No LLM | Core does not call models or external APIs |
 | Language-agnostic core | Policy evaluation is separate from language parsers |
 | Explainable | Every finding names the rule, location, and reason |
 | Read-only | Never modifies source files |
 | Incremental | Analyzes changed files (and import closure when needed) |
 
+## Working tree, staged, and base
+
+| Mode | Changed paths | File text / companion `exists` |
+| --- | --- | --- |
+| Default | Working tree vs `HEAD` (includes untracked) | Working tree |
+| `--staged` | Index vs `HEAD` | Git index |
+| `--base <ref>` | Diff against that ref | `HEAD` (committed tip of the evaluated range) |
+
+Deleted seeds are skipped for content analysis. Missing or binary reads become structured failures or analyzer diagnostics.
+
 ## How a check works
 
 1. Discover the Git repository root and load the root `.axiomlet.yml` (plus any nested package configs).
-2. Compute a **change set** (unstaged/working-tree vs `HEAD`, `--staged`, or `--base <ref>`). Diffs use Git rename (`-M`) and copy (`-C`) detection; copies appear as added at the destination.
+2. Compute a **change set** (working-tree, `--staged`, or `--base <ref>`). Diffs use Git rename (`-M`) and copy (`-C`) detection; copies appear as added at the destination.
 3. Partition changed files by nearest config, merge root→package policies, and apply each effective `include` / `exclude`.
 4. Load configured local plugins (custom rules and analyzers) from disk.
 5. Run language analyzers on the change set (shared analysis graph, including plugin analyzers).
 6. Evaluate enabled rules per package partition (builtin + plugin rules).
-7. Filter by `--severity`, apply suppressions and optional baselines, format with the selected reporter (human / JSON / SARIF / annotations / markdown), and set the exit code.
+7. Filter by `--severity`, apply suppressions and optional baselines, format with the selected reporter, and set the exit code.
 
 ## Findings
 
@@ -39,23 +71,22 @@ Each finding includes:
 
 - Rule ID and severity (`error` | `warning` | `info`)
 - File path, and line/column when available
-- Human-readable message and optional remediation (`suggestion`); reporters always print a remediation (rule text or a stable default)
-- Optional `dependencyPath` hop list when a rule explains how A reaches B (re-export chains, BFS transitive paths, and alternate-path counts in messages)
+- Human-readable message and optional remediation (`suggestion`)
+- Optional `dependencyPath` hop list when a rule explains how A reaches B
 
-Stable finding identity (rule + path + location + message) powers suppressions and baselines. See [reporting.md](./reporting.md) and [adoption.md](./adoption.md).
-
-`axiomlet architecture` prints the change-set import graph (edges, cycles, groups, diagnostics) without failing on policy violations.
+Stable finding identity powers suppressions and baselines. See [reporting.md](./reporting.md), [adoption.md](./adoption.md), and [baselines.md](./baselines.md).
 
 Exit codes for `axiomlet check`:
 
-- `0`: no **error**-severity findings remain after severity, suppression, and baseline filters (warnings alone do not fail); no error analyzer diagnostics
+- `0`: no **error**-severity findings remain after filters; no error analyzer diagnostics
 - `1`: one or more error-severity violations or error analyzer diagnostics
 - `2`: configuration, usage, or execution error
 
-## What Axiomlet is not
+## What Axiomlet does not attempt to prove
 
 - Not an AI code reviewer
 - Not a hosted dashboard or SaaS product
 - Not a formatter or auto-fixer
-- Not a substitute for your unit/integration test suite
-- Not a multi-language linter beyond the shipped analyzers (see [supported-languages.md](./supported-languages.md))
+- Not a substitute for your unit/integration test suite (companions check presence/inclusion, not adequacy)
+- Not full compiler / rustc / libclang resolution (see analyzer limits)
+- Not a multi-language linter beyond the shipped analyzers ([supported-languages.md](./supported-languages.md))

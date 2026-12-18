@@ -7,4 +7,4 @@
 | [`git-hooks/`](./git-hooks/) | Simple `pre-commit` / `pre-push` scripts |
 | [`../.pre-commit-hooks.yaml`](../.pre-commit-hooks.yaml) | pre-commit.com hook definitions |
 
-Docs: [ci.md](../docs/ci.md), [hooks.md](../docs/hooks.md).
+Docs: [ci.md](../docs/ci/index.md), [hooks.md](../docs/hooks.md).

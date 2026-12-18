@@ -43,7 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Governance suite: expired suppressions, commit-subject rules, package-boundary helpers.
 - Compatibility documentation for public API, config `version: 1`, and Plugin API v1.
 - Broader integration coverage across packs, monorepo, governance, and architecture paths.
-- Docs index at [docs/README.md](./docs/README.md).
+- Docs index at [docs/index.md](./docs/index.md).
 
 ### Changed
 

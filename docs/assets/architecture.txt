@@ -1,0 +1,18 @@
+$ axiomlet architecture
+Architecture report
+Changed files: 3
+Analyzed files: 3
+Edges: 1
+Cycles (touching change set): 0
+Analyzer diagnostics: 0
+
+Groups:
+  layer domain: 2 file(s)
+    src/domain/leak.ts
+    src/domain/user.ts
+  layer infrastructure: 1 file(s)
+    src/infrastructure/db.ts
+
+Edges:
+  src/domain/leak.ts -> src/infrastructure/db.ts (../infrastructure/db.js)
+exit:0

@@ -2,7 +2,7 @@
 
 Publishing the Axiomlet GitHub Action to the [GitHub Marketplace](https://github.com/marketplace) is a **manual maintainer step**. CI in this repository does not submit or update a Marketplace listing. Do not attempt submission unless you have maintainer access to the `dranzer98/axiomlet` repository and GitHub account permissions to publish Actions (including 2FA and accepting the GitHub Marketplace Developer Agreement).
 
-Consumers can already use the Action from the repository by tag or SHA without a Marketplace listing. See [ci.md](./ci.md) and [action/README.md](../action/README.md).
+Consumers can already use the Action from the repository by tag or SHA without a Marketplace listing. See [ci.md](./ci/index.md) and [action/README.md](../action/README.md).
 
 ## Preconditions
 
@@ -62,6 +62,6 @@ Official docs: [Publishing actions in GitHub Marketplace](https://docs.github.co
 
 ## Related docs
 
-- [ci.md](./ci.md) - GitHub Actions and GitLab CI usage
+- [ci.md](./ci/index.md) - GitHub Actions and GitLab CI usage
 - [action/README.md](../action/README.md) - Action inputs and SARIF upload
 - [compatibility.md](./compatibility.md) - Version pinning guidance

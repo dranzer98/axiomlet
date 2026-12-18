@@ -1,0 +1,45 @@
+# Troubleshooting
+
+Practical issues seen with the current CLI and Action. Prefer precise config fixes over weakening policies globally.
+
+## Configuration
+
+| Symptom | Likely cause | What to try |
+| --- | --- | --- |
+| Exit `2` on start | Unknown keys, invalid rule options, bad YAML | Read the error text; fail-closed validation rejects extras. See [configuration.md](./configuration.md). |
+| Rule never fires | Rule not listed under `rules`, or path excluded | `axiomlet rules`; check `include` / `exclude` and nested package partitions ([monorepo.md](./monorepo.md)). |
+| Companion finding on every run | Mode expects `changed` or `exists-and-changed` | Confirm companion mode in [rules](./rules.md); `exists` only checks snapshot presence. |
+
+## Git and change sets
+
+| Symptom | Likely cause | What to try |
+| --- | --- | --- |
+| `--base` cannot resolve ref | Shallow clone | `fetch-depth: 0` / `GIT_DEPTH: 0` ([ci/index.md](./ci/index.md)). |
+| `--staged` disagrees with editor buffer | Analysis uses the index, not dirty WT bytes | Stage the intended content, or run without `--staged`. |
+| Deleted companion still "exists" on `--staged` | Companion blob remains in the index | Stage the deletion too, or use working-tree check. |
+
+## Analyzers
+
+| Symptom | Likely cause | What to try |
+| --- | --- | --- |
+| Rust level-2 edges missing under `--staged` / `--base` | `cargo metadata` runs only for working-tree snapshots | Expect level-1 syntax resolution off WT; see [supported-languages.md](./supported-languages.md). |
+| C++ angle include unresolved | No matching `compile_commands` entry or `includePaths` | Exact/suffix path match only (not basename). Configure `languages.cpp`. |
+| TS path alias wrong on `--staged` | tsconfig discovery still reads the working tree | Keep staged tsconfig aligned with WT, or check without `--staged` until snapshot-aware tsconfig lands. |
+
+## CI
+
+| Symptom | Likely cause | What to try |
+| --- | --- | --- |
+| Action / CLI version skew | Unpinned `latest` | Pin Action ref and `version: "0.2.0"` together. |
+| Annotations missing on PR | Format printed but workflow did not post | Use `--format annotations` in a step that runs on `pull_request` ([ci/github-actions.md](./ci/github-actions.md)). |
+| Baseline not quieting | Identity mismatch (message/path/line) | Refresh with `axiomlet baseline update`; renames do not inherit unrelated identities ([baselines.md](./baselines.md)). |
+
+## Debugging tips
+
+```bash
+npx axiomlet check --format json
+npx axiomlet architecture --format json
+npx axiomlet check --severity info
+```
+
+JSON and architecture output show analyzers diagnostics and import edges without guessing. Still read-only: Axiomlet will not edit your tree.

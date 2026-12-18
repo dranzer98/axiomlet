@@ -55,14 +55,14 @@ Supported today for **import extraction** and import-aware rules (`architecture-
 - Legacy `extern crate`
 - Path-module candidates: `mod foo;` maps to `foo.rs` / `foo/mod.rs` (existence checked via the snapshot)
 - Items gated by `#[cfg(...)]` are skipped conservatively
-- **Level 2 (optional, offline):** when Cargo is on `PATH`, Axiomlet may run `cargo metadata --no-deps --offline` to map workspace/package names to lib roots and resolve `crate::...` / path-dep `use other_crate::...` edges. Disable with `languages.rust.cargoMetadata: false`. If Cargo is missing or offline metadata fails, analysis falls back to level 1 and emits a warning diagnostic.
+- **Level 2 (optional, offline):** when Cargo is on `PATH` and the content snapshot is the **working tree**, Axiomlet may run `cargo metadata --no-deps --offline` to map workspace/package names to lib roots and resolve `crate::...` / path-dep `use other_crate::...` edges. Disable with `languages.rust.cargoMetadata: false`. For `--staged` / `--base` snapshots, level 2 is skipped (Cargo only sees the working tree). If Cargo is missing or offline metadata fails, analysis falls back to level 1 and emits a warning diagnostic.
 - **Not** full rustc resolution, Cargo registry downloads, macro-generated modules, or edition-accurate rename resolution. Never downloads crates.
 
 ### C / C++ (level 1 syntax-aware; level 2 compile database)
 
 - Quoted and angle `#include` / `#include_next` outside limited `#if 0` disabled regions
 - Quoted includes resolve next to the source file when that path exists; configured include directories are searched afterward
-- **Level 2 (optional, offline):** angle includes resolve via `languages.cpp.includePaths` and/or `-I` / `-isystem` / `-iquote` directories from `compile_commands.json`. Set `languages.cpp.compileCommands` to an explicit repo-relative path, or place `compile_commands.json` at the repository root for auto-discovery. Missing/invalid configured databases produce warning diagnostics.
+- **Level 2 (optional, offline):** angle includes resolve via `languages.cpp.includePaths` and/or `-I` / `-isystem` / `-iquote` directories from `compile_commands.json`. Entries match by exact or suffix path (not basename alone). Set `languages.cpp.compileCommands` to an explicit repo-relative path, or place `compile_commands.json` at the repository root for auto-discovery. Missing/invalid configured databases produce warning diagnostics.
 - **Not** full preprocessor correctness, modules, or libclang/LLVM-backed compile graphs. Offline only; no mandatory compiler toolchain.
 
 Filesystem / Git rules (`protected-paths`, `required-tests`, `required-files`, `required-migrations`, `file-scope`, `ownership`, `naming-conventions`, `changelog-required`, `documentation-required`) apply to **any** changed path, regardless of language. Import-graph rules (`architecture-boundaries`, `package-boundaries`, `dependency-allowlist`, `no-forbidden-imports`, `no-circular-dependencies`) use analyzer resolution. `commit-message` inspects commit subjects for `--base` ranges rather than file contents.

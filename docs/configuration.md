@@ -53,8 +53,8 @@ rules:
 | `include` | no | Glob list; when non-empty, only matching changed paths are considered |
 | `exclude` | no | Glob list; matching changed paths are dropped |
 | `languages` | no | Mapping of language id → settings. TypeScript may set `typescript.tsconfig` (repo-relative path to a tsconfig/jsconfig). When omitted, Axiomlet walks up from each source file to the nearest `tsconfig.json` / `jsconfig.json` within the repository and uses its `compilerOptions.paths` / `baseUrl` for alias resolution. Rust may set `rust.cargoMetadata` (`true` by default) to allow offline `cargo metadata --no-deps --offline`. C/C++ may set `cpp.compileCommands` (repo-relative `compile_commands.json`) and/or `cpp.includePaths` (repo-relative `-I` directories); when `compileCommands` is omitted, a root `compile_commands.json` is auto-discovered when present. |
-| `suppressions` | no | Array of exceptions. Each entry requires `rule` and a non-empty `reason`; optional `paths` globs and optional `expires` (`YYYY-MM-DD`). See [adoption.md](./adoption.md). |
-| `baseline` | no | Repository-relative path to a baseline JSON file of known findings. See [adoption.md](./adoption.md). |
+| `suppressions` | no | Array of exceptions. Each entry requires `rule` and a non-empty `reason`; optional `paths` globs and optional `expires` (`YYYY-MM-DD`). See [adoption.md](./adoption.md) and [baselines.md](./baselines.md). |
+| `baseline` | no | Repository-relative path to a baseline JSON file of known findings. See [adoption.md](./adoption.md) and [baselines.md](./baselines.md). |
 | `plugins` | no | Array of local plugin module paths or package names. See [plugins.md](./plugins.md). |
 | `packs` | no | Array of local policy pack paths, directories, or package names. See [packs.md](./packs.md). |
 | `conditionals` | no | Array of `{ when, rules }` overlays. Matched entries merge into `rules` after packs (see below). |

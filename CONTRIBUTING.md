@@ -20,17 +20,35 @@ node dist/cli/bin.js --help
 
 ## Guidelines
 
-- Follow the product principles: deterministic, local-first, no LLM in the core engine, language-agnostic core.
+- Follow the product principles: deterministic, local-first, no LLM in the core engine, language-agnostic core, read-only analysis.
 - Prefer small, focused changes with tests. Every new rule or analyzer needs fixtures and tests.
-- Do not claim unimplemented functionality works (especially in README/docs).
+- Do not claim unimplemented functionality works (especially in README/docs). Prefer precise language about patch completeness versus whole-tree linting.
 - Do not add dependencies without a clear need.
 - Keep the core engine independent of TypeScript-specific APIs and CLI details.
 - Never execute repository source code during analysis; never modify user source files.
+- Prefer ASCII punctuation in repo copy (no em dashes).
 
 ## Docs and examples
 
-- User-facing docs live in `docs/`. Update them when behavior or CLI flags change.
-- The demo under `examples/basic-project/` should stay runnable with the built CLI; keep its `.axiomlet.yml` honest.
+User-facing docs live under `docs/`:
+
+| Path | Role |
+| --- | --- |
+| `docs/index.md` | Landing / task navigation |
+| `docs/getting-started.md` | Learning path |
+| `docs/concepts.md`, `docs/architecture.md` | Product and engine concepts |
+| `docs/rules/*.md` | Per-rule reference |
+| `docs/ci/` | CI integrations |
+| `docs/assets/` | Genuine CLI captures (with alt text in Markdown) |
+
+Update the matching page when behavior or CLI flags change. Do not leave empty stub pages. The demo under `examples/basic-project/` should stay runnable with the built CLI; keep its `.axiomlet.yml` honest.
+
+## Adding a rule or analyzer
+
+1. Implement under `src/rules/` or `src/analyzers/<language>/` with validation and tests.
+2. Register in the appropriate registry.
+3. Document in `docs/rules/<id>.md` or `docs/supported-languages.md`.
+4. Keep claims limited to what tests cover.
 
 ## Versioning
 
