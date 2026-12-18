@@ -26,7 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Import-aware rules prefer explained hop lists on `Finding.dependencyPath` instead of embedding full paths only in the message text.
-- Marketplace docs and CI examples document root Action pins (`uses: dranzer98/axiomlet@…`) alongside path pins.
+- Marketplace docs and CI examples document root Action pins (`uses: dranzer98/axiomlet@...`) alongside path pins.
 - Git name-status diffs enable copy detection (`-C`) alongside rename detection (`-M`).
 - Corrected the historical 0.1.0 note that claimed annotations shipped with the first release; annotations and markdown reporters land in Unreleased.
 

@@ -1,17 +1,8 @@
-import { access } from "node:fs/promises";
 import path from "node:path";
+import { pathExists } from "../shared/repo-files.js";
 import { DEFAULT_CONFIG_FILENAME } from "./defaults.js";
 import type { ConfigLayer } from "./merge.js";
 import { loadConfigFile } from "./load-file.js";
-
-async function pathExists(filePath: string): Promise<boolean> {
-  try {
-    await access(filePath);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 /**
  * Walk from `startDir` up to `rootDir` (inclusive) and load every `.axiomlet.yml`.

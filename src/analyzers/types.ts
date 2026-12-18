@@ -15,7 +15,7 @@ export interface ImportReference {
   location: SourceLocation;
   /** true for `import type` / equivalent type-only imports when known. */
   isTypeOnly?: boolean;
-  /** true for `export … from` / `export * from` re-exports. */
+  /** true for `export ... from` / `export * from` re-exports. */
   isReExport?: boolean;
   /** true for literal `import()` / `require()` dynamic loads. */
   isDynamic?: boolean;

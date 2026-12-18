@@ -56,7 +56,7 @@ export class AnalyzerRegistry {
 }
 
 export interface CreateDefaultAnalyzerRegistryOptions {
-  /** Normalized Axiomlet `languages` map (typescript.tsconfig, cpp.compileCommands, …). */
+  /** Normalized Axiomlet `languages` map (typescript.tsconfig, cpp.compileCommands, ...). */
   languages?: Record<string, unknown>;
   /** Injectable cargo metadata runner for Rust level-2 tests. */
   cargoMetadataRunner?: CargoMetadataRunner;

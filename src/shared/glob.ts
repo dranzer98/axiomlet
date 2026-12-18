@@ -102,3 +102,18 @@ export function mapGlobPath(
   }
   return result.replace(/\/{2,}/g, "/");
 }
+
+/**
+ * Expand a required companion path. Literal paths (no `*`) are normalized;
+ * patterns with wildcards are mapped from `changedPath` via `when` → `required`.
+ */
+export function expandRequiredPath(
+  changedPath: string,
+  when: string,
+  required: string,
+): string | undefined {
+  if (!required.includes("*")) {
+    return required.replaceAll("\\", "/");
+  }
+  return mapGlobPath(changedPath, when, required);
+}

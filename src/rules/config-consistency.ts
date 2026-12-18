@@ -1,9 +1,10 @@
-import { access, readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { parse as parseYaml } from "yaml";
 import type { Finding, Rule, RuleContext } from "../core/types.js";
+import { isActiveChange } from "../shared/change-set.js";
 import { matchAnyGlob } from "../shared/glob.js";
-import { listFilesMatchingGlobs } from "../shared/repo-files.js";
+import { listFilesMatchingGlobs, pathExists } from "../shared/repo-files.js";
 import { assertPlainObject, assertStringArray, isPlainObject } from "./helpers.js";
 
 export type ConfigConsistencyGroup =
@@ -24,19 +25,6 @@ export type ConfigConsistencyGroup =
 
 export interface ConfigConsistencyOptions {
   groups: ConfigConsistencyGroup[];
-}
-
-function isActiveChange(kind: string): boolean {
-  return kind === "added" || kind === "modified" || kind === "renamed";
-}
-
-async function pathExists(absolutePath: string): Promise<boolean> {
-  try {
-    await access(absolutePath);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 /**

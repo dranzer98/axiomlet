@@ -1,20 +1,11 @@
-import { access } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { LanguageAnalyzer } from "../analyzers/types.js";
 import type { Rule } from "../core/types.js";
+import { pathExists } from "../shared/repo-files.js";
 import { extractPluginExport } from "./validate.js";
 import type { LoadedPlugins } from "./types.js";
-
-async function pathExists(filePath: string): Promise<boolean> {
-  try {
-    await access(filePath);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 /**
  * Resolve a plugin specifier to an absolute filesystem path.

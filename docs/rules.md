@@ -132,7 +132,7 @@ package-boundaries:
 
 Define allowed dependency directions between repository layers. Uses language-analyzer import resolution for TypeScript/JavaScript.
 
-Relative imports and tsconfig/jsconfig path aliases are matched against layer path globs. TypeScript ESM specifier paths (for example `./foo.js` resolving while the file is `foo.ts`) are normalized so extension-filtered globs like `src/**/*.ts` still apply. Indirect dependencies through barrel re-exports (`export … from`) are attributed to the importing file. Findings use dependency-path explanations (`direct`, `re-export`, or `transitive`) with hop lists on `Finding.dependencyPath`. Package imports without a resolved path (for example `@nestjs/common` when it is not a path alias) are not attributed to a layer.
+Relative imports and tsconfig/jsconfig path aliases are matched against layer path globs. TypeScript ESM specifier paths (for example `./foo.js` resolving while the file is `foo.ts`) are normalized so extension-filtered globs like `src/**/*.ts` still apply. Indirect dependencies through barrel re-exports (`export ... from`) are attributed to the importing file. Findings use dependency-path explanations (`direct`, `re-export`, or `transitive`) with hop lists on `Finding.dependencyPath`. Package imports without a resolved path (for example `@nestjs/common` when it is not a path alias) are not attributed to a layer.
 
 ### Options
 

@@ -1,18 +1,9 @@
-import { access } from "node:fs/promises";
 import path from "node:path";
+import { pathExists } from "../shared/repo-files.js";
 import { DEFAULT_CONFIG_FILENAME } from "./defaults.js";
 import { ConfigError } from "./errors.js";
 import { loadConfigFile } from "./load-file.js";
 import type { LoadConfigResult } from "./types.js";
-
-async function pathExists(filePath: string): Promise<boolean> {
-  try {
-    await access(filePath);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 /**
  * Walk from startDir toward filesystem root looking for `.axiomlet.yml`.

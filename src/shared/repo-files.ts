@@ -2,7 +2,8 @@ import { access, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { matchAnyGlob } from "./glob.js";
 
-async function pathExists(absolutePath: string): Promise<boolean> {
+/** True when `absolutePath` is readable on disk. */
+export async function pathExists(absolutePath: string): Promise<boolean> {
   try {
     await access(absolutePath);
     return true;

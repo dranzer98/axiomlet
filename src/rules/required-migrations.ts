@@ -1,5 +1,5 @@
 import type { Finding, Rule, RuleContext } from "../core/types.js";
-import { mapGlobPath, matchGlob } from "../shared/glob.js";
+import { expandRequiredPath, matchGlob } from "../shared/glob.js";
 import {
   activeChangePathSet,
   changeByPathMap,
@@ -23,17 +23,6 @@ export interface MigrationMapping {
 
 export interface RequiredMigrationsOptions {
   mappings: MigrationMapping[];
-}
-
-function expandRequiredPath(
-  changedPath: string,
-  when: string,
-  required: string,
-): string | undefined {
-  if (!required.includes("*")) {
-    return required.replaceAll("\\", "/");
-  }
-  return mapGlobPath(changedPath, when, required);
 }
 
 export const requiredMigrationsRule: Rule = {

@@ -3,9 +3,10 @@ import path from "node:path";
 import ts from "typescript";
 import type { Finding, Rule, RuleContext } from "../core/types.js";
 import { scriptKindForPath } from "../analyzers/shared/extract-imports.js";
+import { isActiveChange } from "../shared/change-set.js";
 import { matchAnyGlob } from "../shared/glob.js";
-import { assertBoolean, assertPlainObject, assertStringArray, isPlainObject } from "./helpers.js";
 import { listFilesMatchingGlobs } from "../shared/repo-files.js";
+import { assertBoolean, assertPlainObject, assertStringArray, isPlainObject } from "./helpers.js";
 
 export interface ApiDocumentationSurface {
   /** Globs for public API source files (TypeScript / JavaScript). */
@@ -25,10 +26,6 @@ export interface ApiDocumentationSurface {
 
 export interface ApiDocumentationOptions {
   surfaces: ApiDocumentationSurface[];
-}
-
-function isActiveChange(kind: string): boolean {
-  return kind === "added" || kind === "modified" || kind === "renamed";
 }
 
 function pushName(names: Set<string>, name: string, ignore: ReadonlySet<string>): void {
