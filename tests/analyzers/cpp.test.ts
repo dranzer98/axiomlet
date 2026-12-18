@@ -126,4 +126,35 @@ describe("CppAnalyzer", () => {
     expect(missing.path).toBeUndefined();
     expect(missing.diagnostics[0]?.severity).toBe("warning");
   });
+
+  it("does not bind compile_commands flags by basename alone", async () => {
+    const { mkdir, mkdtemp, writeFile } = await import("node:fs/promises");
+    const os = await import("node:os");
+    const root = await mkdtemp(path.join(os.tmpdir(), "axiomlet-cpp-basename-"));
+    await mkdir(path.join(root, "src", "a"), { recursive: true });
+    await mkdir(path.join(root, "other"), { recursive: true });
+    await mkdir(path.join(root, "include_b"), { recursive: true });
+    await writeFile(path.join(root, "src", "a", "app.cpp"), "#include <hdr.h>\n", "utf8");
+    await writeFile(path.join(root, "other", "app.cpp"), "int x = 1;\n", "utf8");
+    await writeFile(path.join(root, "include_b", "hdr.h"), "#pragma once\n", "utf8");
+    await writeFile(
+      path.join(root, "compile_commands.json"),
+      JSON.stringify([
+        {
+          directory: root,
+          file: "other/app.cpp",
+          command: "c++ -Iinclude_b -c other/app.cpp",
+        },
+      ]),
+      "utf8",
+    );
+
+    const analyzer = new CppAnalyzer({ compileCommandsPath: "compile_commands.json" });
+    const result = await analyzer.analyze({
+      repositoryRoot: root,
+      filePaths: ["src/a/app.cpp"],
+    });
+    const hdr = result.files[0]?.imports.find((entry) => entry.specifier === "hdr.h");
+    expect(hdr?.resolvedPath).toBeUndefined();
+  });
 });

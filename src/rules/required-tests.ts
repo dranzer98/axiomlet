@@ -33,8 +33,9 @@ function effectiveMode(mappingMode: CompanionMode, requireInChangeSet: boolean):
   if (!requireInChangeSet) {
     return mappingMode;
   }
-  // Legacy flag always meant existence plus patch inclusion.
-  if (mappingMode === "exists" || mappingMode === "changed") {
+  // Legacy flag meant existence plus patch inclusion. Only upgrade the default
+  // `exists` mode; explicit `changed` must stay patch-inclusion-only.
+  if (mappingMode === "exists") {
     return "exists-and-changed";
   }
   return mappingMode;

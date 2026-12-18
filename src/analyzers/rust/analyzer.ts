@@ -73,13 +73,8 @@ async function resolveCandidates(
           // try next candidate
         }
       }
-      // Prefer the first candidate as a best-effort path when nothing exists yet.
-      if (reference.resolvedPath === undefined) {
-        const fallback = candidates[0];
-        if (fallback !== undefined) {
-          reference.resolvedPath = fallback;
-        }
-      }
+      // Leave unresolved when no candidate exists. Inventing a path creates false
+      // import edges for architecture / circular-dependency rules.
     }
     imports.push(reference);
   }
@@ -161,6 +156,12 @@ async function loadOptionalCargoMetadata(
   options: RustAnalyzerOptions,
 ): Promise<{ metadata?: CargoMetadataSuccess; diagnostics: AnalyzerDiagnostic[] }> {
   if (options.cargoMetadata === false) {
+    return { diagnostics: [] };
+  }
+
+  // cargo metadata always reads the working tree. For staged/base snapshots, stay
+  // on level-1 syntax resolution so index/HEAD analysis is not polluted by WT crates.
+  if (content.source !== "working-tree") {
     return { diagnostics: [] };
   }
 
