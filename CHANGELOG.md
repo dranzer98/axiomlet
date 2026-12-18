@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Brand assets: primary horizontal lockup (outlined A + nested plus + wordmark) replaces Concept B tile marks under [`docs/assets/brand/`](./docs/assets/brand/), with SVG icon/mono variants and PNG avatar/favicon sizes.
+
 ## [0.3.0] - 2026-12-18
 
 ### Added

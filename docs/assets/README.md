@@ -2,7 +2,7 @@
 
 ## Brand
 
-Logo SVGs (Concept B, patch-in-A) live under [brand/](./brand/). See [brand/README.md](./brand/README.md).
+Logo SVGs and PNG avatar/favicon sizes live under [brand/](./brand/). See [brand/README.md](./brand/README.md).
 
 ## Visual docs (screenshots and diagrams)
 
