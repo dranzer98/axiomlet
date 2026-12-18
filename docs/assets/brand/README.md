@@ -16,7 +16,7 @@ Assets are raster derivatives of the approved original lockup JPG (not a geometr
 
 ## GitHub Marketplace Action badge
 
-GitHub Actions Marketplace does **not** use these PNG files for the listing badge. `action.yml` `branding.icon` must be a [Feather v4.28.0 icon name](https://docs.github.com/en/actions/reference/workflows-and-actions/metadata-syntax#brandingicon) (not an emoji and not an image path). Axiomlet uses `icon: shield` with `color: blue`. Use `icon-512.png` when setting a repository or profile avatar separately.
+GitHub Actions Marketplace does **not** use these PNG files for the listing badge. `action.yml` `branding.icon` must be a [Feather v4.28.0 icon name](https://docs.github.com/en/actions/reference/workflows-and-actions/metadata-syntax#brandingicon) (not an emoji and not an image path). Axiomlet uses `icon: check-square` with `color: blue`. Use `icon-512.png` when setting a repository or profile avatar separately.
 
 Tagline: **Check the patch, not just the code.**
 

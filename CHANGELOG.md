@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- GitHub Action Marketplace branding: Feather `branding.icon` set to `check-square` (was `shield`); `color` remains `blue`.
 - Brand assets under [`docs/assets/brand/`](./docs/assets/brand/): replace redrawn geometric SVGs with high-res PNG lockup and symbol crops from the approved original artwork; README showcase uses `logo.png`. Docs clarify that Marketplace Action badges use Feather `branding.icon` (not custom PNGs).
 
 ## [0.3.1] - 2026-12-18

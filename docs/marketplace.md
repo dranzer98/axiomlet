@@ -13,7 +13,7 @@ Consumers can already use the Action from the repository by tag or SHA without a
 | Release tag | Annotated tag (for example `v0.3.1`) whose tree includes **root** `action.yml`. Prefer a tag that matches the published npm version |
 | GitHub Release | Release created for that tag (Marketplace publish is started from a Release) |
 | npm package | Prefer publishing matching `axiomlet@x.y.z` so the Action `version` input pin works (`0.3.1` today) |
-| Branding | Current branding: `icon: shield`, `color: blue`. Marketplace badges use a Feather icon name plus a named color only (not emoji, not a custom PNG path). Repo avatar / favicon PNGs under `docs/assets/brand/` are separate. |
+| Branding | Current branding: `icon: check-square`, `color: blue`. Marketplace badges use a Feather icon name plus a named color only (not emoji, not a custom PNG path). Repo avatar / favicon PNGs under `docs/assets/brand/` are separate. |
 | Name uniqueness | `name` in `action.yml` is `Axiomlet Policy Check` (must stay unique on Marketplace; cannot match another Action, a GitHub user/org you do not own, or a Marketplace category) |
 | Credentials | Maintainer GitHub login with permission to publish; no agent/CI secret automates Marketplace submit today |
 
@@ -56,7 +56,7 @@ Official docs: [Publishing actions in GitHub Marketplace](https://docs.github.co
 
 ## Verification after listing
 
-- Marketplace search or direct URL shows **Axiomlet Policy Check** with the Feather `shield` icon on a blue badge (from `action.yml` branding, not `icon-512.png`).
+- Marketplace search or direct URL shows **Axiomlet Policy Check** with the Feather `check-square` icon on a blue badge (from `action.yml` branding, not `icon-512.png`).
 - A scratch workflow using `uses: dranzer98/axiomlet@vX.Y.Z` installs `axiomlet@0.3.1` (or the pinned `version`) and exits `0` on a clean repo.
 - SARIF upload example in [action/README.md](../action/README.md) still matches the published inputs.
 
