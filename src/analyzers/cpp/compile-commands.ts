@@ -231,7 +231,6 @@ export async function includePathsFromCompileCommands(
   }
 
   const normalizedFile = filePath.replaceAll("\\", "/");
-  const baseName = path.posix.basename(normalizedFile);
   let matched: CompileCommandEntry | undefined;
   for (const entry of parsed) {
     if (typeof entry !== "object" || entry === null || Array.isArray(entry)) {
@@ -242,15 +241,11 @@ export async function includePathsFromCompileCommands(
     if (file.length === 0) {
       continue;
     }
-    if (
-      file === normalizedFile ||
-      file.endsWith(`/${normalizedFile}`) ||
-      path.posix.basename(file) === baseName
-    ) {
+    // Exact or suffix-path match only. Basename-only matching can bind another
+    // translation unit's -I flags when two sources share a filename.
+    if (file === normalizedFile || file.endsWith(`/${normalizedFile}`)) {
       matched = record;
-      if (file === normalizedFile || file.endsWith(`/${normalizedFile}`)) {
-        break;
-      }
+      break;
     }
   }
   if (matched === undefined) {

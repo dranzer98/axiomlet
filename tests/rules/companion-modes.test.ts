@@ -153,4 +153,94 @@ describe("companion-file modes", () => {
       }),
     ).toThrow(/exists, changed, exists-and-changed/);
   });
+
+  it("requireInChangeSet upgrades exists only, not explicit changed", async () => {
+    const root = await tempRoot();
+    await mkdir(path.join(root, "src"), { recursive: true });
+    await writeFile(path.join(root, "src", "a.ts"), "export {};\n");
+
+    const options = requiredTestsRule.validateOptions({
+      requireInChangeSet: true,
+      mappings: [
+        {
+          source: "src/**/*.ts",
+          test: "tests/**/*.test.ts",
+          mode: "changed",
+        },
+      ],
+    }) as RequiredTestsOptions;
+
+    // Companion is in the change set but absent on disk: pure `changed` must pass.
+    const findings = (await requiredTestsRule.evaluate({
+      repositoryRoot: root,
+      changeSet: {
+        files: [
+          { path: "src/a.ts", kind: "modified" },
+          { path: "tests/a.test.ts", kind: "added" },
+        ],
+      },
+      options,
+      severity: "error",
+      analysis: { files: [] },
+    } satisfies RuleContext)) as Finding[];
+    expect(findings).toHaveLength(0);
+  });
+
+  it("exists mode uses the snapshot provider, not only the working tree", async () => {
+    const { unlink } = await import("node:fs/promises");
+    const { createTempRepo, commitAll, gitMutate, writeRepoFile } =
+      await import("../git/temp-repo.js");
+    const { createFileContentProvider } = await import("../../src/git/content.js");
+
+    const { root } = await createTempRepo();
+    await writeRepoFile(root, "src/api.ts", "export {};\n");
+    await writeRepoFile(root, "docs/api.md", "# api\n");
+    await commitAll(root, "base");
+
+    await writeRepoFile(root, "src/api.ts", "export const v = 1;\n");
+    await gitMutate(root, ["add", "src/api.ts", "docs/api.md"]);
+    await unlink(path.join(root, "docs", "api.md"));
+
+    const options = requiredFilesRule.validateOptions({
+      requirements: [
+        {
+          when: "src/**/*.ts",
+          require: ["docs/api.md"],
+          mode: "exists",
+        },
+      ],
+    });
+
+    const stagedContent = createFileContentProvider({
+      repositoryRoot: root,
+      changeSet: { staged: true },
+    });
+    const workingContent = createFileContentProvider({
+      repositoryRoot: root,
+      changeSet: {},
+    });
+
+    const stagedFindings = (await requiredFilesRule.evaluate({
+      repositoryRoot: root,
+      changeSet: {
+        staged: true,
+        files: [{ path: "src/api.ts", kind: "modified" }],
+      },
+      options,
+      severity: "error",
+      analysis: { files: [] },
+      content: stagedContent,
+    } satisfies RuleContext)) as Finding[];
+    expect(stagedFindings).toHaveLength(0);
+
+    const workingFindings = (await requiredFilesRule.evaluate({
+      repositoryRoot: root,
+      changeSet: { files: [{ path: "src/api.ts", kind: "modified" }] },
+      options,
+      severity: "error",
+      analysis: { files: [] },
+      content: workingContent,
+    } satisfies RuleContext)) as Finding[];
+    expect(workingFindings).toHaveLength(1);
+  });
 });

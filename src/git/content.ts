@@ -8,7 +8,7 @@
  * Never mutates the repository. Paths are confined to the repository root.
  */
 
-import { access, readFile } from "node:fs/promises";
+import { access, lstat, readFile, realpath } from "node:fs/promises";
 import path from "node:path";
 import type { ChangeSet } from "../core/types.js";
 import { GitError, runGit, runGitBytes } from "./exec.js";
@@ -104,9 +104,28 @@ function gitObjectSpec(
   return `HEAD:${relativePath}`;
 }
 
-async function workingTreeExists(repositoryRoot: string, relativePath: string): Promise<boolean> {
+async function pathStaysInsideRepository(
+  repositoryRoot: string,
+  absolutePath: string,
+): Promise<boolean> {
   try {
-    await access(path.resolve(repositoryRoot, relativePath));
+    const rootReal = await realpath(repositoryRoot);
+    const targetReal = await realpath(absolutePath);
+    const relative = path.relative(rootReal, targetReal);
+    return relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative));
+  } catch {
+    return false;
+  }
+}
+
+async function workingTreeExists(repositoryRoot: string, relativePath: string): Promise<boolean> {
+  const absolute = path.resolve(repositoryRoot, relativePath);
+  try {
+    const stats = await lstat(absolute);
+    if (stats.isSymbolicLink() && !(await pathStaysInsideRepository(repositoryRoot, absolute))) {
+      return false;
+    }
+    await access(absolute);
     return true;
   } catch {
     return false;
@@ -133,6 +152,15 @@ async function readWorkingTreeText(
 ): Promise<FileContentReadResult> {
   const absolute = path.resolve(repositoryRoot, relativePath);
   try {
+    const stats = await lstat(absolute);
+    if (stats.isSymbolicLink() && !(await pathStaysInsideRepository(repositoryRoot, absolute))) {
+      return {
+        ok: false,
+        reason: "error",
+        message: `Refusing to follow symlink "${relativePath}" outside the repository.`,
+        source: "working-tree",
+      };
+    }
     const buffer = await readFile(absolute);
     if (looksBinary(buffer)) {
       return {
@@ -228,7 +256,13 @@ class SnapshotFileContentProvider implements FileContentProvider {
   }
 
   async exists(repositoryRelativePath: string): Promise<boolean> {
-    const relative = normalizeRepositoryRelativePath(this.repositoryRoot, repositoryRelativePath);
+    let relative: string;
+    try {
+      relative = normalizeRepositoryRelativePath(this.repositoryRoot, repositoryRelativePath);
+    } catch {
+      // Align with readText: bad paths are non-existent, not thrown.
+      return false;
+    }
     if (this.source === "working-tree") {
       return workingTreeExists(this.repositoryRoot, relative);
     }

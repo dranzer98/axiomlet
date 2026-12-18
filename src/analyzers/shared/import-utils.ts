@@ -38,7 +38,8 @@ export function blankOutComments(
 ): string {
   const lineComment = options?.lineComment ?? "//";
   const blockComments = options?.blockComments ?? true;
-  const chars = [...content];
+  // UTF-16 code units keep indices aligned with String.startsWith(offset).
+  const chars = content.split("");
   let i = 0;
   let inBlock = false;
   let inLine = false;

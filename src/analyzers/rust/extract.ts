@@ -77,7 +77,8 @@ function isIdentContinue(ch: string): boolean {
  * Handles line comments, block comments, normal/byte/raw string and char literals.
  */
 export function blankRustTrivia(content: string): string {
-  const chars = [...content];
+  // Iterate UTF-16 code units so indices stay aligned with String slice/indexOf.
+  const chars = content.split("");
   let i = 0;
 
   const blankRange = (from: number, to: number): void => {

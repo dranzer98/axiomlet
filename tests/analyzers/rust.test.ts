@@ -2,6 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
+  blankRustTrivia,
   expandUseTree,
   loadCargoMetadata,
   resolveWithCargoMetadata,
@@ -10,6 +11,7 @@ import {
   rustAnalyzer,
 } from "../../src/analyzers/rust/index.js";
 import type { CargoMetadataRunner } from "../../src/analyzers/rust/index.js";
+import { createFileContentProvider } from "../../src/git/content.js";
 
 const fixturesRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures");
 const rustRoot = path.join(fixturesRoot, "rust");
@@ -17,6 +19,16 @@ const workspaceRoot = path.join(fixturesRoot, "rust-workspace");
 
 /** Level-1 only: skip cargo so CI without Rust stays deterministic. */
 const level1 = new RustAnalyzer({ cargoMetadata: false });
+
+describe("blankRustTrivia", () => {
+  it("blanks comments after non-BMP characters using UTF-16 indices", () => {
+    const cleaned = blankRustTrivia("😀\n// hide me\nuse crate::ok;\n");
+    expect(cleaned).toContain("😀");
+    expect(cleaned).not.toContain("hide me");
+    expect(cleaned).toContain("use crate::ok;");
+    expect(cleaned).not.toMatch(/\/\s*hide/);
+  });
+});
 
 describe("expandUseTree", () => {
   it("expands nested braced use groups", () => {
@@ -71,10 +83,27 @@ describe("RustAnalyzer level 1", () => {
     expect(bySpec.has("crate::util::nested::Leaf")).toBe(true);
     expect(bySpec.has("crate::util::nested::other")).toBe(true);
     expect(bySpec.has("super::missing")).toBe(true);
+    expect(bySpec.get("super::missing")?.resolvedPath).toBeUndefined();
     expect(bySpec.has("libc")).toBe(true);
 
     // cfg-gated use must not appear
     expect(bySpec.has("only_with_feature::Thing")).toBe(false);
+  });
+
+  it("does not invent resolvedPath for missing mod declarations", async () => {
+    const { mkdir, mkdtemp, writeFile } = await import("node:fs/promises");
+    const os = await import("node:os");
+    const root = await mkdtemp(path.join(os.tmpdir(), "axiomlet-rust-missing-"));
+    await mkdir(path.join(root, "src"), { recursive: true });
+    await writeFile(path.join(root, "src", "lib.rs"), "mod missing;\n", "utf8");
+
+    const result = await level1.analyze({
+      repositoryRoot: root,
+      filePaths: ["src/lib.rs"],
+    });
+    const missing = result.files[0]?.imports.find((entry) => entry.specifier === "missing");
+    expect(missing).toBeDefined();
+    expect(missing?.resolvedPath).toBeUndefined();
   });
 
   it("resolves mod from main.rs", async () => {
@@ -89,6 +118,33 @@ describe("RustAnalyzer level 1", () => {
 });
 
 describe("RustAnalyzer level 2 (cargo metadata)", () => {
+  it("skips cargo metadata for non-working-tree snapshots", async () => {
+    let runnerCalls = 0;
+    const runner: CargoMetadataRunner = async () => {
+      runnerCalls += 1;
+      return { spawnError: "should not run" };
+    };
+    const analyzer = new RustAnalyzer({ cargoMetadataRunner: runner });
+    const wt = createFileContentProvider({
+      repositoryRoot: rustRoot,
+      changeSet: {},
+    });
+    const indexLike = {
+      source: "index" as const,
+      repositoryRoot: rustRoot,
+      readText: async (repoRelativePath: string) => wt.readText(repoRelativePath),
+      exists: async (repoRelativePath: string) => wt.exists(repoRelativePath),
+    };
+    const result = await analyzer.analyze({
+      repositoryRoot: rustRoot,
+      filePaths: ["src/lib.rs"],
+      content: indexLike,
+    });
+    expect(runnerCalls).toBe(0);
+    expect(result.files[0]?.diagnostics).toBeUndefined();
+    expect(result.files[0]?.imports.some((entry) => entry.specifier === "util")).toBe(true);
+  });
+
   it("falls back to level 1 with a warning when cargo cannot spawn", async () => {
     const runner: CargoMetadataRunner = async () => ({
       spawnError: "spawn cargo ENOENT",

@@ -206,4 +206,37 @@ describe("FileContentProvider", () => {
       /Refusing to run non-read-only/,
     );
   });
+
+  it("exists returns false for escape paths instead of throwing", async () => {
+    const { root } = await createTempRepo();
+    const working = createFileContentProvider({
+      repositoryRoot: root,
+      changeSet: {},
+    });
+    await expect(working.exists("../outside")).resolves.toBe(false);
+    await expect(working.exists("/etc/passwd")).resolves.toBe(false);
+    const read = await working.readText("../outside");
+    expect(read.ok).toBe(false);
+  });
+
+  it("refuses working-tree symlinks that escape the repository", async () => {
+    const { symlink } = await import("node:fs/promises");
+    const os = await import("node:os");
+    const { root } = await createTempRepo();
+    const outside = path.join(os.tmpdir(), `axiomlet-outside-${Date.now()}.txt`);
+    await writeFile(outside, "secret\n", "utf8");
+    await symlink(outside, path.join(root, "escape.txt"));
+
+    const working = createFileContentProvider({
+      repositoryRoot: root,
+      changeSet: {},
+    });
+    expect(await working.exists("escape.txt")).toBe(false);
+    const read = await working.readText("escape.txt");
+    expect(read.ok).toBe(false);
+    if (!read.ok) {
+      expect(read.reason).toBe("error");
+      expect(read.message).toMatch(/symlink/i);
+    }
+  });
 });
