@@ -15,12 +15,12 @@ The Marketplace-listed metadata lives at the repository root [`action.yml`](../a
   with:
     node-version: 22
 
-# Root / Marketplace pin
+# Root / Marketplace pin (PR jobs can omit base; the Action infers it)
 - uses: dranzer98/axiomlet@v0.3.0
   with:
     version: "0.3.0"
 
-# Path pin
+# Path pin (explicit base is still recommended for push jobs)
 - uses: dranzer98/axiomlet/action@v0.3.0
   with:
     version: "0.3.0"
@@ -28,6 +28,15 @@ The Marketplace-listed metadata lives at the repository root [`action.yml`](../a
 ```
 
 Pin both the action ref (`@v0.3.0` or a commit SHA) and the `version` input so CI stays reproducible.
+
+### Change selection (`base` / `staged`)
+
+- `staged: true` runs `axiomlet check --staged`.
+- An explicit `base` runs `axiomlet check --base <ref>`.
+- When both are omitted, the Action infers the PR base from `GITHUB_BASE_REF` or `GITHUB_EVENT_PATH` (`pull_request.base.ref`) and passes `origin/<ref>`.
+- If a base cannot be inferred (for example a `push` job with no `base` input), the Action **fails** with a clear error. It does not fall back to a working-tree-only check, because a clean CI checkout can pass with zero findings without evaluating the PR diff.
+
+Prefer an explicit `base` on non-PR workflows. Keep `fetch-depth: 0` so the inferred or explicit ref resolves.
 
 ## SARIF upload
 

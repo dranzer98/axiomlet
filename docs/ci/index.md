@@ -17,6 +17,7 @@ Also: [hooks.md](../hooks.md) for pre-commit / husky.
 
 - Use `fetch-depth: 0` (GitHub) or `GIT_DEPTH: 0` (GitLab) so `--base` can resolve refs.
 - Prefer `--base` against the PR/MR target branch in CI; use `--staged` in pre-commit hooks.
+- The GitHub Action infers the PR base when `base` is omitted on pull_request events; otherwise it requires an explicit `base` (or `staged`) and will not silently run a working-tree-only check.
 - Warnings do not fail the process by themselves; only **error** findings yield exit code `1`.
 - Exit `2` means configuration, usage, or execution error.
 

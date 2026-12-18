@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- GitHub Action: when `base` is omitted, infer the PR base from `GITHUB_BASE_REF` / `GITHUB_EVENT_PATH`, or fail clearly. Do not fall back to a working-tree-only check that can silently pass on a clean CI checkout.
+
 ### Changed
 
 - Brand assets: primary horizontal lockup (outlined A + nested plus + wordmark) replaces Concept B tile marks under [`docs/assets/brand/`](./docs/assets/brand/), with SVG icon/mono variants and PNG avatar/favicon sizes.

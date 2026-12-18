@@ -19,7 +19,11 @@ inputs:
     required: false
     default: ""
   base:
-    description: Git ref passed to `axiomlet check --base` (mutually exclusive with staged).
+    description: >-
+      Git ref passed to `axiomlet check --base` (mutually exclusive with staged).
+      When omitted, the Action infers the PR base from GITHUB_BASE_REF or
+      GITHUB_EVENT_PATH (pull_request.base.ref). If neither is available, the
+      Action fails instead of running a working-tree-only check.
     required: false
     default: ""
   staged:
@@ -94,8 +98,13 @@ runs:
         ARGS=(check)
         if [[ "${{ inputs.staged }}" == "true" ]]; then
           ARGS+=(--staged)
-        elif [[ -n "${{ inputs.base }}" ]]; then
-          ARGS+=(--base "${{ inputs.base }}")
+        else
+          BASE_REF="${{ inputs.base }}"
+          if [[ -z "${BASE_REF}" ]]; then
+            # Infer PR base in Actions context, or fail clearly (no WT-only default).
+            BASE_REF="$(bash "${GITHUB_ACTION_PATH}/resolve-action-base.sh")" || exit 2
+          fi
+          ARGS+=(--base "${BASE_REF}")
         fi
         if [[ -n "${{ inputs.severity }}" ]]; then
           ARGS+=(--severity "${{ inputs.severity }}")
