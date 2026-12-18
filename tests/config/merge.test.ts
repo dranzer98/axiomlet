@@ -18,6 +18,8 @@ function baseConfig(overrides: Partial<AxiomletConfig> = {}): AxiomletConfig {
     baseline: "",
     plugins: [],
     packs: [],
+    conditionals: [],
+    profiles: {},
     ...overrides,
   };
 }
@@ -56,6 +58,8 @@ describe("mergeConfigs", () => {
         baseline: "packages/app/.axiomlet-baseline.json",
         plugins: ["./plugins/app.mjs"],
         packs: [],
+        conditionals: [],
+        profiles: {},
       },
       ["no-forbidden-imports"],
     );

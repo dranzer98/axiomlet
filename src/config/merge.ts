@@ -28,6 +28,8 @@ export interface ConfigLayer {
  * - `baseline`: overlay when non-empty; otherwise base
  * - `plugins`: concatenation (base then overlay), de-duplicated in order
  * - `packs`: concatenation (base then overlay), de-duplicated in order
+ * - `conditionals`: concatenation (base then overlay)
+ * - `profiles`: shallow merge, overlay names win
  */
 export function mergeConfigs(
   base: AxiomletConfig,
@@ -52,6 +54,8 @@ export function mergeConfigs(
   const baseline = overlay.baseline.length > 0 ? overlay.baseline : base.baseline;
   const plugins = uniqueStrings([...base.plugins, ...overlay.plugins]);
   const packs = uniqueStrings([...base.packs, ...overlay.packs]);
+  const conditionals = [...base.conditionals, ...overlay.conditionals];
+  const profiles = { ...base.profiles, ...overlay.profiles };
 
   return {
     version: 1,
@@ -63,6 +67,8 @@ export function mergeConfigs(
     baseline,
     plugins,
     packs,
+    conditionals,
+    profiles,
   };
 }
 

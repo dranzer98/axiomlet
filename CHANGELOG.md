@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Builtin `api-documentation` rule: export-symbol mentions in docs (plus optional docs change-set coupling), deepening path-only `documentation-required`.
 - Builtin `env-consistency` rule: env keys used in changed sources must appear in declared catalogs (`.env.example`, etc.).
 - Builtin `config-consistency` rule: shared JSON/YAML values across config files and companion change-set requirements (for example lockfiles).
+- Config `conditionals` and `profiles` (additive `version: 1`) plus CLI `--profile` for Change consistency policy overlays.
 - Richer dependency-path explanations (`explainDependencyPath` / `formatDependencyPathNote`) with re-export, transitive, and alternate-path notes on findings.
 - `package-boundaries` workspace discovery (`discover.roots` for `packages/*`, `apps/*`, `libs/*`, and similar), optional `root` shorthand, and `checkTransitive`.
 - `architecture-boundaries` `checkTransitive` for reachable disallowed layers.

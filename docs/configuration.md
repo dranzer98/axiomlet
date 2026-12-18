@@ -32,6 +32,12 @@ packs: []
 # Optional: local plugin modules (paths or installed package names)
 plugins: []
 
+# Optional: conditional rule overlays (matched after packs)
+conditionals: []
+
+# Optional: named profiles (enabled with --profile)
+profiles: {}
+
 rules:
   <rule-id>:
     severity: error   # error | warning | info (optional; defaults per rule)
@@ -51,8 +57,65 @@ rules:
 | `baseline` | no | Repository-relative path to a baseline JSON file of known findings. See [adoption.md](./adoption.md). |
 | `plugins` | no | Array of local plugin module paths or package names. See [plugins.md](./plugins.md). |
 | `packs` | no | Array of local policy pack paths, directories, or package names. See [packs.md](./packs.md). |
+| `conditionals` | no | Array of `{ when, rules }` overlays. Matched entries merge into `rules` after packs (see below). |
+| `profiles` | no | Mapping of profile name → `{ rules }`. Selected with CLI `--profile` (see below). |
 
 Unknown top-level keys are rejected with a clear error.
+
+### Conditionals and profiles
+
+Additive within config `version: 1`. Application order for a check run:
+
+1. Load and merge nested configs
+2. Expand `packs`
+3. Apply selected `--profile` overlays (left-to-right)
+4. Apply matching `conditionals` (left-to-right)
+5. Evaluate enabled rules
+
+**Conditionals** activate when `when.paths` matches any active change-set path and/or when `when.env` equals the process environment:
+
+```yaml
+conditionals:
+  - when:
+      paths:
+        - "schemas/**"
+        - "proto/**"
+    rules:
+      generated-files:
+        severity: error
+        options:
+          groups:
+            - inputs: ["schemas/**"]
+              outputs: ["src/generated/**"]
+  - when:
+      env:
+        CI: "true"
+    rules:
+      env-consistency:
+        severity: error
+        options:
+          declared: [".env.example"]
+```
+
+**Profiles** are named rule overlays for intentional policy modes (for example CI-strict):
+
+```yaml
+profiles:
+  strict:
+    rules:
+      config-consistency:
+        severity: error
+        options:
+          groups:
+            - type: companions
+              when: ["package.json"]
+              require: ["pnpm-lock.yaml"]
+```
+
+```bash
+axiomlet check --profile strict
+axiomlet check --profile=strict,ci
+```
 
 ### Rule entries
 

@@ -31,6 +31,11 @@ export interface ParsedArgs {
     updateBaselinePath: string | undefined;
     /** Optional output path for `baseline update --output`. */
     output: string | undefined;
+    /**
+     * Named config profiles from repeated `--profile` / `--profile=a,b`.
+     * Empty when unset.
+     */
+    profiles: string[];
   };
   /** Unknown flags that should produce a usage error. */
   unknownFlags: string[];
@@ -97,6 +102,7 @@ export function parseArgs(argv: string[]): ParsedArgs {
     noBaseline: false,
     updateBaselinePath: undefined as string | undefined,
     output: undefined as string | undefined,
+    profiles: [] as string[],
   };
   const unknownFlags: string[] = [];
   const positionals: string[] = [];
@@ -176,6 +182,19 @@ export function parseArgs(argv: string[]): ParsedArgs {
       const { value, nextIndex } = takeValue(argv, i, "--output", unknownFlags);
       if (value !== undefined) {
         flags.output = value;
+      }
+      i = nextIndex;
+      continue;
+    }
+    if (arg === "--profile" || arg.startsWith("--profile=")) {
+      const { value, nextIndex } = takeValue(argv, i, "--profile", unknownFlags);
+      if (value !== undefined) {
+        for (const part of value.split(",")) {
+          const trimmed = part.trim();
+          if (trimmed.length > 0) {
+            flags.profiles.push(trimmed);
+          }
+        }
       }
       i = nextIndex;
       continue;

@@ -14,6 +14,8 @@ import {
   DEFAULT_CONFIG_FILENAME,
   loadConfig,
   partitionChangeSetByConfig,
+  applySelectedProfiles,
+  applyMatchingConditionals,
   type AxiomletConfig,
 } from "../config/index.js";
 import { compareFindings } from "../core/types.js";
@@ -389,6 +391,34 @@ async function evaluateRepository(
       exitCode: EXIT_ERROR,
       stdout: "",
       stderr: `Failed to load policy packs: ${message}\n`,
+    };
+  }
+
+  try {
+    const profileNames = args.flags.profiles;
+    config = applySelectedProfiles(config, profileNames);
+    config = applyMatchingConditionals(config, changeSet, process.env);
+    for (const partition of partitions) {
+      partition.effective = applySelectedProfiles(partition.effective, profileNames);
+      partition.effective = applyMatchingConditionals(
+        partition.effective,
+        partition.changeSet,
+        process.env,
+      );
+    }
+  } catch (error) {
+    if (error instanceof ConfigError) {
+      return {
+        exitCode: EXIT_ERROR,
+        stdout: "",
+        stderr: `${error.message}\n`,
+      };
+    }
+    const message = error instanceof Error ? error.message : String(error);
+    return {
+      exitCode: EXIT_ERROR,
+      stdout: "",
+      stderr: `Failed to apply profiles/conditionals: ${message}\n`,
     };
   }
 

@@ -61,6 +61,8 @@ describe("policy packs", () => {
         baseline: "",
         plugins: [],
         packs: ["./packs/baseline"],
+        conditionals: [],
+        profiles: {},
       },
       { baseDir: root, repositoryRoot: root },
     );

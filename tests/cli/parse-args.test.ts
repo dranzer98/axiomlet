@@ -55,6 +55,12 @@ describe("parseArgs", () => {
     expect(parseArgs(["check", "--update-baseline=out.json", "--no-baseline"])).toMatchObject({
       flags: { updateBaselinePath: "out.json", noBaseline: true },
     });
+    expect(parseArgs(["check", "--profile", "strict"])).toMatchObject({
+      flags: { profiles: ["strict"] },
+    });
+    expect(parseArgs(["check", "--profile=strict,ci", "--profile", "extra"])).toMatchObject({
+      flags: { profiles: ["strict", "ci", "extra"] },
+    });
     expect(parseArgs(["baseline", "update", "--output", "b.json"])).toMatchObject({
       command: "baseline",
       positionals: ["update"],

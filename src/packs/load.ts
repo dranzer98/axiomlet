@@ -19,6 +19,8 @@ function emptyPackConfig(): AxiomletConfig {
     baseline: "",
     plugins: [],
     packs: [],
+    conditionals: [],
+    profiles: {},
   };
 }
 

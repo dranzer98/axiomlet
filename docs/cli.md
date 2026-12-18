@@ -27,6 +27,7 @@ Load config, detect Git changes, analyze, evaluate enabled rules, apply suppress
 | `--format human\|json\|sarif` | Output format (default: `human`) |
 | `--severity <level>` | Minimum severity to report: `error`, `warning`, or `info` (default: `info`) |
 | `--baseline [path]` | Exclude findings listed in a baseline file (default / config path when omitted) |
+| `--profile <name>` | Enable a named config profile (repeatable; comma-separated names allowed). See [configuration.md](./configuration.md) |
 | `--no-baseline` | Ignore configured and CLI baseline paths |
 | `--update-baseline [path]` | Rewrite the baseline from current findings (after suppressions), then apply it |
 
