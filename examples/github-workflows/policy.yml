@@ -25,13 +25,13 @@ jobs:
         with:
           node-version: 22
 
-      # Path pin works on v0.2.0. After a tag with root action.yml, prefer:
+      # Root pin: uses: dranzer98/axiomlet@v0.3.0. Path pin:
       # uses: dranzer98/axiomlet@vX.Y.Z
       - name: Run Axiomlet
         id: axiomlet
-        uses: dranzer98/axiomlet/action@v0.2.0
+        uses: dranzer98/axiomlet/action@v0.3.0
         with:
-          version: "0.2.0"
+          version: "0.3.0"
           base: origin/${{ github.event.pull_request.base.ref || github.event.repository.default_branch }}
           sarif-file: axiomlet.sarif
           fail-on-findings: "false"

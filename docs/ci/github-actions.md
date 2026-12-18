@@ -1,6 +1,6 @@
 # GitHub Actions
 
-Marketplace listing uses the **repository-root** [`action.yml`](../../action.yml). The same manifest is kept under [`action/`](../../action/) for path-based pins. Until a release tag that includes root `action.yml` exists, prefer the path pin below (works on `v0.2.0`).
+Marketplace listing uses the **repository-root** [`action.yml`](../../action.yml). The same manifest is kept under [`action/`](../../action/) for path-based pins. Until a release tag that includes root `action.yml` exists, prefer the path pin below (works on `v0.3.0`; root pin `uses: dranzer98/axiomlet@v0.3.0` also available).
 
 ```yaml
 - uses: actions/checkout@v4
@@ -11,9 +11,9 @@ Marketplace listing uses the **repository-root** [`action.yml`](../../action.yml
   with:
     node-version: 22
 
-- uses: dranzer98/axiomlet/action@v0.2.0
+- uses: dranzer98/axiomlet/action@v0.3.0
   with:
-    version: "0.2.0"
+    version: "0.3.0"
     base: origin/main
 ```
 
@@ -22,10 +22,10 @@ After a Marketplace readiness tag that includes root `action.yml`, you can also 
 ## GitHub code scanning (SARIF)
 
 ```yaml
-- uses: dranzer98/axiomlet/action@v0.2.0
+- uses: dranzer98/axiomlet/action@v0.3.0
   id: axiomlet
   with:
-    version: "0.2.0"
+    version: "0.3.0"
     base: origin/${{ github.base_ref }}
     sarif-file: axiomlet.sarif
     fail-on-findings: "false"
@@ -49,12 +49,12 @@ The engine stays local-first: it only prints formats. The workflow posts them.
 
 ```yaml
 - name: Annotations
-  run: npx --yes axiomlet@0.2.0 check --base origin/main --format annotations
+  run: npx --yes axiomlet@0.3.0 check --base origin/main --format annotations
   continue-on-error: true
 
 - name: Job summary
   if: always()
-  run: npx --yes axiomlet@0.2.0 check --base origin/main --format markdown >> "$GITHUB_STEP_SUMMARY"
+  run: npx --yes axiomlet@0.3.0 check --base origin/main --format markdown >> "$GITHUB_STEP_SUMMARY"
 ```
 
 Full example (annotations, job summary, optional SARIF upload): [`examples/github-workflows/pr-reports.yml`](../../examples/github-workflows/pr-reports.yml). Details: [reporting.md](../reporting.md).

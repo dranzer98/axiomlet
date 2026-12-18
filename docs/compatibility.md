@@ -1,6 +1,6 @@
 # Compatibility
 
-This page describes what Axiomlet treats as **stable** for consumers of the npm package, CLI, config, and Plugin API as of **0.2.0**. It is not a 1.0.0 guarantee. Pre-1.0 minors may still break, but breaking changes must appear in [CHANGELOG.md](../CHANGELOG.md).
+This page describes what Axiomlet treats as **stable** for consumers of the npm package, CLI, config, and Plugin API as of **0.3.0**. It is not a 1.0.0 guarantee. Pre-1.0 minors may still break, but breaking changes must appear in [CHANGELOG.md](../CHANGELOG.md).
 
 ## Versioning
 
@@ -8,7 +8,7 @@ Axiomlet follows [semantic versioning](https://semver.org/).
 
 | Surface | Current | Notes |
 | --- | --- | --- |
-| npm package | `0.2.0` | See CHANGELOG unreleased 0.2.0 notes |
+| npm package | `0.3.0` | See [CHANGELOG.md](../CHANGELOG.md) |
 | Config schema | `version: 1` | Only supported schema version |
 | Plugin API | `pluginApiVersion: 1` | Only supported plugin contract |
 
