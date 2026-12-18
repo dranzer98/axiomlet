@@ -5,6 +5,7 @@ import { commitMessageRule } from "./commit-message.js";
 import { dependencyAllowlistRule } from "./dependency-allowlist.js";
 import { documentationRequiredRule } from "./documentation-required.js";
 import { fileScopeRule } from "./file-scope.js";
+import { generatedFilesRule } from "./generated-files.js";
 import { namingConventionsRule } from "./naming-conventions.js";
 import { noCircularDependenciesRule } from "./no-circular-dependencies.js";
 import { noForbiddenImportsRule } from "./no-forbidden-imports.js";
@@ -31,6 +32,7 @@ const BUILTIN_RULES: Rule[] = [
   requiredMigrationsRule,
   commitMessageRule,
   packageBoundariesRule,
+  generatedFilesRule,
 ].sort((a, b) => a.id.localeCompare(b.id));
 
 const BY_ID = new Map(BUILTIN_RULES.map((rule) => [rule.id, rule]));
@@ -59,4 +61,5 @@ export {
   requiredMigrationsRule,
   commitMessageRule,
   packageBoundariesRule,
+  generatedFilesRule,
 };

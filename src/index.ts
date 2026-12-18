@@ -216,6 +216,13 @@ export {
   commitMessageRule,
   COMMIT_MESSAGE_FINDING_PATH,
   packageBoundariesRule,
+  generatedFilesRule,
+  GENERATED_STAMP_VERSION,
+  GENERATED_STAMP_HEADER,
+  computeGeneratedStampContents,
+  buildGeneratedStampPayload,
+  listFilesMatchingGlobs,
+  globWalkRoot,
 } from "./rules/index.js";
 export type {
   NoForbiddenImportsOptions,
@@ -244,6 +251,8 @@ export type {
   ArchitecturePackage,
   PackageDiscoverSpec,
   PackageNameFrom,
+  GeneratedFilesOptions,
+  GeneratedFileGroup,
 } from "./rules/index.js";
 export { runCli, parseArgs, EXIT_SUCCESS, EXIT_VIOLATIONS, EXIT_ERROR } from "./cli/index.js";
 export { matchGlob, matchAnyGlob, mapGlobPath, globToRegExp } from "./shared/glob.js";

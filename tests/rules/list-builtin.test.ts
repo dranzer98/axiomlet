@@ -11,6 +11,7 @@ describe("listBuiltinRules", () => {
       "dependency-allowlist",
       "documentation-required",
       "file-scope",
+      "generated-files",
       "naming-conventions",
       "no-circular-dependencies",
       "no-forbidden-imports",

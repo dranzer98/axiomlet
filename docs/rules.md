@@ -198,6 +198,56 @@ protected-paths:
 
 ---
 
+## `generated-files`
+
+**Default severity:** `error`
+
+Keep generated artifacts consistent with their generator inputs. Complements `protected-paths` (which only guards edits under generated globs): this rule checks change-set coupling and optional deterministic stamps. It never runs generators; refresh outputs and stamps with your own local toolchain.
+
+### Options
+
+| Key | Type | Required | Description |
+| --- | --- | --- | --- |
+| `groups` | `array` | yes | Non-empty list of input/output groups |
+
+Each group:
+
+| Key | Type | Required | Description |
+| --- | --- | --- | --- |
+| `inputs` | `string[]` | yes | Globs for generator inputs (schemas, protos, OpenAPI, etc.) |
+| `outputs` | `string[]` | yes | Globs for generated outputs |
+| `stamp` | `string` | no | Repository-relative stamp file. When set, input changes require this stamp in the change set, and the stamp must match the current inputs+outputs hash |
+| `requireOutputsInChangeSet` | `boolean` | no | When `true` (default), an input change requires the stamp (if set) or at least one matching output in the change set |
+
+### Stamp format
+
+Two lines, trailing newline:
+
+```text
+axiomlet-generated-stamp 1
+<sha256 hex of canonical payload>
+```
+
+The payload is sorted lines of `path<TAB>sha256(file bytes)` for every on-disk file matching the group's `inputs` and `outputs` (the stamp path itself is excluded). Use `computeGeneratedStampContents` from the package API when scripting stamp refresh.
+
+### Example
+
+```yaml
+generated-files:
+  severity: error
+  options:
+    groups:
+      - inputs:
+          - "schemas/**/*.json"
+        outputs:
+          - "src/generated/**"
+        stamp: "src/generated/.axiomlet-stamp"
+```
+
+Pair with `protected-paths` when you also want a warning on any edit under `src/generated/**` outside an intentional regeneration.
+
+---
+
 ## Companion and relationship rules
 
 Several builtins couple a changed path to another path. They stay **separate rules** on purpose (config `version: 1`). Pick by enforcement semantics:
@@ -209,6 +259,7 @@ Several builtins couple a changed path to another path. They stay **separate rul
 | `required-migrations` | Companion **exists on disk**; on **add/rename** of the trigger, companion must also **join the change set** |
 | `changelog-required` | Configured changelog path must be **in the change set** (existence alone is not enough) |
 | `documentation-required` | At least one matching docs path must be **in the change set** |
+| `generated-files` | Generator **inputs** that change require matching **outputs** (or a **stamp**) in the change set; optional stamps must match a deterministic hash of inputs+outputs |
 
 Do not treat these as one shared DSL. Shared pieces are only glob matching and `mapGlobPath` wildcard substitution. A future unify would be additive; it is not required for Patch completeness.
 
