@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Axiomlet A with patch inset">
+  <rect width="128" height="128" rx="16" fill="#122018"/>
+  <path d="M64 16 L112 112 H92 L82 88 H46 L36 112 H16 Z" fill="none" stroke="#F4FBF7" stroke-width="8" stroke-linejoin="round"/>
+  <rect x="52" y="54" width="24" height="24" rx="3" fill="#F4FBF7"/>
+  <path d="M58 66 h12 M64 60 v12" stroke="#122018" stroke-width="3" stroke-linecap="round"/>
+</svg>

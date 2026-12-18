@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Axiomlet monochrome A patch mark">
+  <rect width="128" height="128" fill="#FFFFFF"/>
+  <path d="M64 16 L112 112 H92 L82 88 H46 L36 112 H16 Z" fill="none" stroke="#111111" stroke-width="8" stroke-linejoin="round"/>
+  <rect x="52" y="54" width="24" height="24" fill="#111111"/>
+</svg>
