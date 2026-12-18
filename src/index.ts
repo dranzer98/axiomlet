@@ -223,6 +223,9 @@ export {
   buildGeneratedStampPayload,
   listFilesMatchingGlobs,
   globWalkRoot,
+  apiDocumentationRule,
+  extractExportedSymbolNames,
+  docsMentionSymbol,
 } from "./rules/index.js";
 export type {
   NoForbiddenImportsOptions,
@@ -253,6 +256,8 @@ export type {
   PackageNameFrom,
   GeneratedFilesOptions,
   GeneratedFileGroup,
+  ApiDocumentationOptions,
+  ApiDocumentationSurface,
 } from "./rules/index.js";
 export { runCli, parseArgs, EXIT_SUCCESS, EXIT_VIOLATIONS, EXIT_ERROR } from "./cli/index.js";
 export { matchGlob, matchAnyGlob, mapGlobPath, globToRegExp } from "./shared/glob.js";
