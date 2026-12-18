@@ -1,5 +1,5 @@
 import type { Finding, Rule, RuleContext } from "../core/types.js";
-import { mapGlobPath, matchGlob } from "../shared/glob.js";
+import { expandRequiredPath, matchGlob } from "../shared/glob.js";
 import {
   activeChangePathSet,
   evaluateCompanionRequirement,
@@ -22,17 +22,6 @@ export interface FileRequirement {
 
 export interface RequiredFilesOptions {
   requirements: FileRequirement[];
-}
-
-function expandRequiredPath(
-  changedPath: string,
-  when: string,
-  required: string,
-): string | undefined {
-  if (!required.includes("*")) {
-    return required.replaceAll("\\", "/");
-  }
-  return mapGlobPath(changedPath, when, required);
 }
 
 function failureMessage(

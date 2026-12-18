@@ -1,12 +1,9 @@
 import type { ChangeSet } from "../core/types.js";
+import { isActiveChange } from "../shared/change-set.js";
 import { matchAnyGlob } from "../shared/glob.js";
 import { ConfigError } from "./errors.js";
 import { mergeConfigs } from "./merge.js";
 import type { AxiomletConfig, ConditionalWhen, ProfileDefinition, RuleConfig } from "./types.js";
-
-function isActiveChange(kind: string): boolean {
-  return kind === "added" || kind === "modified" || kind === "renamed";
-}
 
 /**
  * True when a conditional `when` clause matches the change set and env snapshot.

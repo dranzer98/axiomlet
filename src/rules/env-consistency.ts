@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { Finding, Rule, RuleContext } from "../core/types.js";
+import { isActiveChange } from "../shared/change-set.js";
 import { matchAnyGlob } from "../shared/glob.js";
 import { listFilesMatchingGlobs } from "../shared/repo-files.js";
 import { assertPlainObject, assertStringArray } from "./helpers.js";
@@ -23,10 +24,6 @@ const DEFAULT_SOURCES = [
   "**/.github/workflows/*.{yml,yaml}",
   "**/*.{py,go}",
 ];
-
-function isActiveChange(kind: string): boolean {
-  return kind === "added" || kind === "modified" || kind === "renamed";
-}
 
 /**
  * Expand a limited `{a,b}` brace segment used in default source globs.

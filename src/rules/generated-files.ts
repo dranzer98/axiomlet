@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
-import { access, readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { Finding, Rule, RuleContext } from "../core/types.js";
+import { isActiveChange } from "../shared/change-set.js";
 import { matchAnyGlob } from "../shared/glob.js";
-import { globWalkRoot, listFilesMatchingGlobs } from "../shared/repo-files.js";
+import { globWalkRoot, listFilesMatchingGlobs, pathExists } from "../shared/repo-files.js";
 import { assertBoolean, assertPlainObject, assertStringArray, isPlainObject } from "./helpers.js";
 
 export { globWalkRoot, listFilesMatchingGlobs };
@@ -30,19 +31,6 @@ export interface GeneratedFileGroup {
 
 export interface GeneratedFilesOptions {
   groups: GeneratedFileGroup[];
-}
-
-function isActiveChange(kind: string): boolean {
-  return kind === "added" || kind === "modified" || kind === "renamed";
-}
-
-async function pathExists(absolutePath: string): Promise<boolean> {
-  try {
-    await access(absolutePath);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 async function fileSha256(absolutePath: string): Promise<string> {

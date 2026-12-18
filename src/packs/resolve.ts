@@ -1,16 +1,8 @@
-import { access, readFile, stat } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { ConfigError } from "../config/errors.js";
-
-async function pathExists(filePath: string): Promise<boolean> {
-  try {
-    await access(filePath);
-    return true;
-  } catch {
-    return false;
-  }
-}
+import { pathExists } from "../shared/repo-files.js";
 
 function rejectNetworkSpecifier(specifier: string, label: string): void {
   const lower = specifier.toLowerCase();

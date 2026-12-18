@@ -1,4 +1,4 @@
-import { access, writeFile } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   DEFAULT_BASELINE_FILENAME,
@@ -52,6 +52,7 @@ import { filterFindingsByMinSeverity, getReporter, type ReportFormat } from "../
 import { getBuiltinRule, listBuiltinRules } from "../rules/index.js";
 import { matchAnyGlob } from "../shared/glob.js";
 import { pathVariantsForMatch } from "../shared/path-variants.js";
+import { pathExists } from "../shared/repo-files.js";
 import { EXIT_ERROR, EXIT_SUCCESS, EXIT_VIOLATIONS } from "./exit-codes.js";
 import { formatHelp, formatVersion } from "./help.js";
 import { PACKAGE_VERSION } from "./package-meta.js";
@@ -62,15 +63,6 @@ export interface CommandResult {
   exitCode: number;
   stdout: string;
   stderr: string;
-}
-
-async function pathExists(filePath: string): Promise<boolean> {
-  try {
-    await access(filePath);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 function formatChangeSummary(changeSet: ChangeSet): string {

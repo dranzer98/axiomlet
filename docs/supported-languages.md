@@ -21,8 +21,8 @@ Supported today for **import extraction** and import-aware rules (`architecture-
 
 - Relative and package imports as written in source
 - TypeScript/JavaScript path aliases from nearest (or configured) `tsconfig.json` / `jsconfig.json` `compilerOptions.paths`
-- Re-exports (`export … from`) including indirect dependencies through barrel files
-- Literal dynamic loads: `import("…")` and `require("…")` (non-literal specifiers are ignored)
+- Re-exports (`export ... from`) including indirect dependencies through barrel files
+- Literal dynamic loads: `import("...")` and `require("...")` (non-literal specifiers are ignored)
 - Type-only imports (`import type`, `export type`, and all-inline `type` bindings), marked so rules can ignore them by default
 - Source locations (line/column) for import statements
 - Diagnostics when a file cannot be parsed (reported; not treated as "clean")
@@ -30,18 +30,18 @@ Supported today for **import extraction** and import-aware rules (`architecture-
 ### Python
 
 - `import a.b` and multi-name `import` lists
-- `from a.b import …` and relative `from .` / `from ..` forms
+- `from a.b import ...` and relative `from .` / `from ..` forms
 - Relative imports resolve to repository-relative module paths; absolute modules use best-effort package-path mapping
 
 ### Go
 
-- Single-line `import "…"` and parenthesized import blocks
+- Single-line `import "..."` and parenthesized import blocks
 - Relative `./` / `../` import paths resolve when present; other import paths stay as package specifiers
 
 ### Java
 
 - `import` and `import static` (including `.*` wildcards)
-- Non-wildcard type imports map to `.java` paths under common source roots (`src/main/java`, `src`, …)
+- Non-wildcard type imports map to `.java` paths under common source roots (`src/main/java`, `src`, ...)
 
 ### C#
 
@@ -51,11 +51,11 @@ Supported today for **import extraction** and import-aware rules (`architecture-
 ### Rust (level 1 syntax-aware; level 2 optional Cargo)
 
 - `use` / `pub use` paths, including nested braced groups
-- `mod` / `pub mod` declarations and same-item `#[path = "…"]` attributes
+- `mod` / `pub mod` declarations and same-item `#[path = "..."]` attributes
 - Legacy `extern crate`
 - Path-module candidates: `mod foo;` maps to `foo.rs` / `foo/mod.rs` (existence checked via the snapshot)
-- Items gated by `#[cfg(…)]` are skipped conservatively
-- **Level 2 (optional, offline):** when Cargo is on `PATH`, Axiomlet may run `cargo metadata --no-deps --offline` to map workspace/package names to lib roots and resolve `crate::…` / path-dep `use other_crate::…` edges. Disable with `languages.rust.cargoMetadata: false`. If Cargo is missing or offline metadata fails, analysis falls back to level 1 and emits a warning diagnostic.
+- Items gated by `#[cfg(...)]` are skipped conservatively
+- **Level 2 (optional, offline):** when Cargo is on `PATH`, Axiomlet may run `cargo metadata --no-deps --offline` to map workspace/package names to lib roots and resolve `crate::...` / path-dep `use other_crate::...` edges. Disable with `languages.rust.cargoMetadata: false`. If Cargo is missing or offline metadata fails, analysis falls back to level 1 and emits a warning diagnostic.
 - **Not** full rustc resolution, Cargo registry downloads, macro-generated modules, or edition-accurate rename resolution. Never downloads crates.
 
 ### C / C++ (level 1 syntax-aware; level 2 compile database)

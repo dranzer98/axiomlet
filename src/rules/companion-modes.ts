@@ -8,6 +8,7 @@ import path from "node:path";
 import type { ChangeSet, ChangedFile } from "../core/types.js";
 import type { FileContentProvider } from "../git/content.js";
 import { createWorkingTreeContentProvider } from "../git/content.js";
+import { isActiveChange } from "../shared/change-set.js";
 
 export const COMPANION_MODES = ["exists", "changed", "exists-and-changed"] as const;
 export type CompanionMode = (typeof COMPANION_MODES)[number];
@@ -35,7 +36,7 @@ export function parseCompanionMode(
 export function activeChangePathSet(changeSet: ChangeSet): Set<string> {
   const paths = new Set<string>();
   for (const file of changeSet.files) {
-    if (file.kind === "added" || file.kind === "modified" || file.kind === "renamed") {
+    if (isActiveChange(file.kind)) {
       paths.add(file.path.replaceAll("\\", "/"));
     }
   }

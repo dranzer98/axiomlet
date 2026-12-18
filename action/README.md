@@ -2,7 +2,7 @@
 
 Composite action that installs a pinned `axiomlet` package and runs `axiomlet check`.
 
-The Marketplace-listed metadata lives at the repository root [`action.yml`](../action.yml). This directory keeps an identical copy so path pins (`dranzer98/axiomlet/action@…`) keep working.
+The Marketplace-listed metadata lives at the repository root [`action.yml`](../action.yml). This directory keeps an identical copy so path pins (`dranzer98/axiomlet/action@...`) keep working.
 
 ## Usage
 

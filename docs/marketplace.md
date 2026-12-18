@@ -9,7 +9,7 @@ Consumers can already use the Action from the repository by tag or SHA without a
 | Check | Notes |
 | --- | --- |
 | Root Action manifest | Repository-root `action.yml` (required for Marketplace). Must include `name`, `description`, `author`, and `branding` (`icon` + `color`) |
-| Path Action copy | `action/action.yml` stays byte-identical to root so `uses: dranzer98/axiomlet/action@…` keeps working |
+| Path Action copy | `action/action.yml` stays byte-identical to root so `uses: dranzer98/axiomlet/action@...` keeps working |
 | Release tag | Annotated tag (for example `v0.2.1`) whose tree includes **root** `action.yml`. Existing `v0.2.0` does not; publish from a tag after root metadata lands |
 | GitHub Release | Release created for that tag (Marketplace publish is started from a Release) |
 | npm package | Prefer publishing matching `axiomlet@x.y.z` so the Action `version` input pin works (`0.2.0` today) |
