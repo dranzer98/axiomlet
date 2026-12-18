@@ -6,7 +6,7 @@ Axiomlet is an open-source, local-first engineering policy checker. Your team wr
 
 It complements ESLint, Semgrep, and your test suite. It does not replace them.
 
-> **Status:** `0.2.0` release-ready - pin this version in CI once published. See [CHANGELOG.md](./CHANGELOG.md) and [docs/compatibility.md](./docs/compatibility.md).
+> **Status:** `0.2.0` on npm. Patch completeness (redirected v0.2) is satisfied on this release; pin in CI. See [CHANGELOG.md](./CHANGELOG.md) and [docs/compatibility.md](./docs/compatibility.md).
 
 ## Install
 
@@ -104,7 +104,7 @@ Exit code `1` means error-severity violations (safe for CI). A worked multi-rule
 | `package-boundaries` | Enforce allowed package dependency directions |
 | `no-circular-dependencies` | Detect cycles among resolved local imports |
 | `protected-paths` | Flag changes under protected globs |
-| `required-tests` | Require mapped tests when sources change |
+| `required-tests` | Require mapped tests when sources change (optional change-set mode) |
 | `required-files` | Require companion files when paths change |
 | `required-migrations` | Require migration companions (exist + change-set coupling) |
 | `file-scope` | Restrict which paths may change (`allow` / `deny`) |

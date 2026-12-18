@@ -11,6 +11,11 @@ export interface TestMapping {
 
 export interface RequiredTestsOptions {
   mappings: TestMapping[];
+  /**
+   * When true, the mapped test path must also appear in the change set
+   * (added, modified, or renamed). Default false: existence on disk is enough.
+   */
+  requireInChangeSet: boolean;
 }
 
 async function pathExists(absolutePath: string): Promise<boolean> {
@@ -30,9 +35,9 @@ export const requiredTestsRule: Rule = {
   validateOptions(options: unknown): RequiredTestsOptions {
     const raw = assertPlainObject(options, this.id);
     for (const key of Object.keys(raw)) {
-      if (key !== "mappings") {
+      if (key !== "mappings" && key !== "requireInChangeSet") {
         throw new Error(
-          `Rule "${this.id}" has unknown option "${key}". Allowed options: mappings.`,
+          `Rule "${this.id}" has unknown option "${key}". Allowed options: mappings, requireInChangeSet.`,
         );
       }
     }
@@ -71,7 +76,16 @@ export const requiredTestsRule: Rule = {
       }
       mappings.push({ source, test });
     }
-    return { mappings };
+
+    let requireInChangeSet = false;
+    if ("requireInChangeSet" in raw) {
+      if (typeof raw["requireInChangeSet"] !== "boolean") {
+        throw new Error(`Rule "${this.id}" options.requireInChangeSet must be a boolean when set.`);
+      }
+      requireInChangeSet = raw["requireInChangeSet"] as boolean;
+    }
+
+    return { mappings, requireInChangeSet };
   },
 
   async evaluate(context: RuleContext): Promise<Finding[]> {
@@ -81,6 +95,13 @@ export const requiredTestsRule: Rule = {
       .filter((file) => file.kind !== "deleted")
       .map((file) => file.path)
       .sort((a, b) => a.localeCompare(b));
+    const activeInChangeSet = new Set(
+      context.changeSet.files
+        .filter(
+          (file) => file.kind === "added" || file.kind === "modified" || file.kind === "renamed",
+        )
+        .map((file) => file.path.replaceAll("\\", "/")),
+    );
 
     for (const filePath of changedPaths) {
       for (const mapping of options.mappings) {
@@ -92,16 +113,25 @@ export const requiredTestsRule: Rule = {
           continue;
         }
         const absoluteTest = path.resolve(context.repositoryRoot, expectedTest);
-        if (await pathExists(absoluteTest)) {
+        if (!(await pathExists(absoluteTest))) {
+          findings.push({
+            ruleId: this.id,
+            severity: context.severity,
+            filePath,
+            message: `Changed source "${filePath}" requires test file "${expectedTest}".`,
+            suggestion: `Add ${expectedTest}, or adjust required-tests mappings.`,
+          });
           continue;
         }
-        findings.push({
-          ruleId: this.id,
-          severity: context.severity,
-          filePath,
-          message: `Changed source "${filePath}" requires test file "${expectedTest}".`,
-          suggestion: `Add ${expectedTest}, or adjust required-tests mappings.`,
-        });
+        if (options.requireInChangeSet && !activeInChangeSet.has(expectedTest)) {
+          findings.push({
+            ruleId: this.id,
+            severity: context.severity,
+            filePath,
+            message: `Changed source "${filePath}" requires test file "${expectedTest}" in the same change set.`,
+            suggestion: `Include ${expectedTest} in the change set, or set requireInChangeSet: false.`,
+          });
+        }
       }
     }
 

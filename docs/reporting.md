@@ -1,6 +1,6 @@
 # Reporting formats
 
-`axiomlet check` supports three output formats via `--format`. Exit codes are the same for every format: `0` clean, `1` error-severity violations, `2` config/usage/execution error.
+`axiomlet check` supports three output formats via `--format`: `human` (default), `json`, and `sarif`. There is no separate GitHub annotations reporter; use SARIF upload or the human/JSON formats in CI. Exit codes are the same for every format: `0` clean, `1` error-severity violations, `2` config/usage/execution error.
 
 ## Human (`--format human`, default)
 

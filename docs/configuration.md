@@ -135,6 +135,7 @@ rules:
       mappings:
         - source: "src/**/*.ts"
           test: "tests/**/*.test.ts"
+      # requireInChangeSet: true  # optional; default is existence on disk only
 
   file-scope:
     severity: error

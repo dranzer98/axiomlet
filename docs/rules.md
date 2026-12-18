@@ -198,17 +198,34 @@ protected-paths:
 
 ---
 
+## Companion and relationship rules
+
+Several builtins couple a changed path to another path. They stay **separate rules** on purpose (config `version: 1`). Pick by enforcement semantics:
+
+| Rule | What must be true |
+| --- | --- |
+| `required-files` | Companion path **exists on disk** when a matching path changes |
+| `required-tests` | Mapped test path **exists on disk** (default); optional `requireInChangeSet` also requires it in the change set |
+| `required-migrations` | Companion **exists on disk**; on **add/rename** of the trigger, companion must also **join the change set** |
+| `changelog-required` | Configured changelog path must be **in the change set** (existence alone is not enough) |
+| `documentation-required` | At least one matching docs path must be **in the change set** |
+
+Do not treat these as one shared DSL. Shared pieces are only glob matching and `mapGlobPath` wildcard substitution. A future unify would be additive; it is not required for Patch completeness.
+
+---
+
 ## `required-tests`
 
 **Default severity:** `error`
 
-When a changed source file matches a mapping’s `source` glob, require that the corresponding test path exists on disk.
+When a changed source file matches a mapping's `source` glob, require that the corresponding test path exists on disk. Optionally also require that test path to appear in the same change set.
 
 ### Options
 
 | Key | Type | Required | Description |
 | --- | --- | --- | --- |
 | `mappings` | `array` | yes | Non-empty list of `{ source, test }` glob pairs |
+| `requireInChangeSet` | `boolean` | no | When `true`, the mapped test must be added, modified, or renamed in the change set. Default `false` (existence on disk only). |
 
 Path mapping rewrites the matched source path into the test path using parallel glob segments (for example `src/**/*.ts` → `tests/**/*.test.ts` maps `src/foo/bar.ts` → `tests/foo/bar.test.ts`).
 
@@ -221,6 +238,8 @@ required-tests:
     mappings:
       - source: "src/**/*.ts"
         test: "tests/**/*.test.ts"
+    # Optional: also require the test file in this change set
+    # requireInChangeSet: true
 ```
 
 ---
@@ -313,7 +332,7 @@ no-circular-dependencies:
 
 **Default severity:** `error`
 
-When a changed path matches a `when` glob, require companion files to exist. Literal `require` entries are used as-is; patterns with `*` / `**` are mapped with the same wildcard substitution as `required-tests`.
+When a changed path matches a `when` glob, require companion files to exist on disk (not necessarily in the change set). See [Companion and relationship rules](#companion-and-relationship-rules). Literal `require` entries are used as-is; patterns with `*` / `**` are mapped with the same wildcard substitution as `required-tests`.
 
 ### Options
 
@@ -342,7 +361,7 @@ required-files:
 
 **Default severity:** `error`
 
-Migration companion enforcement. Like `required-files`, companions must exist on disk. Additionally, when the triggering path is **added** or **renamed**, each resolved companion must also appear in the same change set (so new up migrations cannot land without their down/docs companions).
+Migration companion enforcement (intentionally stricter than `required-files`; see [Companion and relationship rules](#companion-and-relationship-rules)). Companions must exist on disk. Additionally, when the triggering path is **added** or **renamed**, each resolved companion must also appear in the same change set (so new up migrations cannot land without their down/docs companions).
 
 ### Options
 
@@ -369,7 +388,7 @@ required-migrations:
 
 **Default severity:** `error`
 
-When matching paths change, require that a configured changelog file is **included in the change set** (added, modified, or renamed). Existence alone is not enough.
+When matching paths change, require that a configured changelog file is **included in the change set** (added, modified, or renamed). Existence alone is not enough. This is change-set coupling, not on-disk companion existence; see [Companion and relationship rules](#companion-and-relationship-rules).
 
 ### Options
 

@@ -14,11 +14,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `architecture-boundaries` `checkTransitive` for reachable disallowed layers.
 - GitHub Marketplace listing checklist at [docs/marketplace.md](./docs/marketplace.md).
 - Root [`action.yml`](./action.yml) (Marketplace requires repository-root metadata), kept identical to [`action/action.yml`](./action/action.yml).
+- Optional `required-tests` `requireInChangeSet` so the mapped test must also appear in the change set (default remains existence on disk).
+- Docs section for companion / relationship rules (`required-files`, `required-tests`, `required-migrations`, `changelog-required`, `documentation-required`) as intentionally separate semantics.
 
 ### Changed
 
 - Import-aware rules prefer explained hop lists on `Finding.dependencyPath` instead of embedding full paths only in the message text.
 - Marketplace docs and CI examples document root Action pins (`uses: dranzer98/axiomlet@…`) alongside path pins.
+- Git name-status diffs enable copy detection (`-C`) alongside rename detection (`-M`).
+- Corrected the 0.1.0 note that claimed a GitHub annotations reporter; only human, JSON, and SARIF reporters ship.
+
+### Fixed
+
+- Documented Patch completeness (redirected v0.2) as satisfied on `0.2.0`; remaining items are optional polish, not missing features.
 
 ## [0.2.0] - 2026-12-17
 
@@ -50,7 +58,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Builtin rules for secrets, licenses, architecture, ownership, and dependency hygiene.
 - Config schema `version: 1`, suppressions, baselines, GitHub Action, and GitLab CI examples.
 - Plugin API v1 (local modules only).
-- JSON / SARIF / GitHub annotations reporters.
+- JSON and SARIF reporters (human is the default CLI format). A GitHub annotations reporter was never shipped.
 
 [Unreleased]: https://github.com/dranzer98/axiomlet/compare/v0.2.0...HEAD
 [0.2.0]: https://github.com/dranzer98/axiomlet/releases/tag/v0.2.0

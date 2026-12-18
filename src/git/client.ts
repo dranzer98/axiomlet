@@ -40,10 +40,12 @@ export class SystemGitClient implements GitClient {
       throw new GitError("Options staged and baseRef cannot be used together.", null, "");
     }
 
+    // -M / -C: rename and copy detection. Copies are reported as added at the destination
+    // (see parseNameStatusZ). No config flag: detection is always on for name-status diffs.
     if (options.staged === true) {
       const stdout = await runGit({
         cwd: repositoryRoot,
-        args: ["diff", "--cached", "--name-status", "-z", "-M"],
+        args: ["diff", "--cached", "--name-status", "-z", "-M", "-C"],
       });
       const changeSet: ChangeSet = {
         files: parseNameStatusZ(stdout),
@@ -56,7 +58,7 @@ export class SystemGitClient implements GitClient {
       await ensureRefExists(repositoryRoot, options.baseRef);
       const stdout = await runGit({
         cwd: repositoryRoot,
-        args: ["diff", "--name-status", "-z", "-M", `${options.baseRef}...HEAD`],
+        args: ["diff", "--name-status", "-z", "-M", "-C", `${options.baseRef}...HEAD`],
       });
       return {
         files: parseNameStatusZ(stdout),
@@ -67,7 +69,7 @@ export class SystemGitClient implements GitClient {
     // Default: staged + unstaged vs HEAD, plus untracked files.
     const diffStdout = await runGit({
       cwd: repositoryRoot,
-      args: ["diff", "--name-status", "-z", "-M", "HEAD"],
+      args: ["diff", "--name-status", "-z", "-M", "-C", "HEAD"],
     });
     const tracked = parseNameStatusZ(diffStdout);
 
