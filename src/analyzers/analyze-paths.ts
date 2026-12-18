@@ -39,6 +39,9 @@ export async function analyzePaths(
     if (request.pathResolver !== undefined) {
       analyzeRequest.pathResolver = request.pathResolver;
     }
+    if (request.content !== undefined) {
+      analyzeRequest.content = request.content;
+    }
     const result = await analyzer.analyze(analyzeRequest);
     files.push(...result.files);
   }

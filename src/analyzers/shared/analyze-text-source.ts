@@ -1,5 +1,6 @@
-import { readFile } from "node:fs/promises";
 import path from "node:path";
+import type { FileContentProvider } from "../../git/content.js";
+import { createWorkingTreeContentProvider } from "../../git/content.js";
 import type { AnalyzedFile, AnalyzerDiagnostic, ImportReference } from "../types.js";
 
 export interface AnalyzeTextSourceOptions {
@@ -8,6 +9,8 @@ export interface AnalyzeTextSourceOptions {
   filePath: string;
   languageId: string;
   extractImports: (content: string, filePath: string) => ImportReference[];
+  /** Snapshot-aware reader; defaults to working-tree. */
+  content?: FileContentProvider;
 }
 
 /**
@@ -17,10 +20,25 @@ export interface AnalyzeTextSourceOptions {
 export async function analyzeTextSourceFile(
   options: AnalyzeTextSourceOptions,
 ): Promise<AnalyzedFile> {
-  const absolutePath = path.resolve(options.repositoryRoot, options.filePath);
+  const provider = options.content ?? createWorkingTreeContentProvider(options.repositoryRoot);
+  void path.resolve(options.repositoryRoot, options.filePath);
+
   let content: string;
   try {
-    content = await readFile(absolutePath, "utf8");
+    const read = await provider.readText(options.filePath);
+    if (!read.ok) {
+      const diagnostic: AnalyzerDiagnostic = {
+        message: `Failed to read file: ${read.message}`,
+        severity: "error",
+      };
+      return {
+        filePath: options.filePath,
+        languageId: options.languageId,
+        imports: [],
+        diagnostics: [diagnostic],
+      };
+    }
+    content = read.content;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     const diagnostic: AnalyzerDiagnostic = {

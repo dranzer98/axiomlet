@@ -1,4 +1,5 @@
 import type { SourceLocation } from "../core/types.js";
+import type { FileContentProvider } from "../git/content.js";
 import type { PathResolver } from "./shared/tsconfig-paths.js";
 
 /**
@@ -55,6 +56,11 @@ export interface AnalyzeRequest {
   filePaths: string[];
   /** Optional path-alias resolver (tsconfig/jsconfig `paths`). */
   pathResolver?: PathResolver;
+  /**
+   * Snapshot-aware content reader. When omitted, analyzers read the working tree.
+   * Staged / base checks should pass a provider so analysis matches the change set.
+   */
+  content?: FileContentProvider;
 }
 
 /**

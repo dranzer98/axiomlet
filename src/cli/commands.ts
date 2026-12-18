@@ -39,7 +39,12 @@ import {
   type Rule,
   type Severity,
 } from "../core/index.js";
-import { defaultGitClient, getRepositoryRoot, GitError } from "../git/index.js";
+import {
+  createFileContentProvider,
+  defaultGitClient,
+  getRepositoryRoot,
+  GitError,
+} from "../git/index.js";
 import type { GitChangeOptions } from "../git/types.js";
 import { applyConfiguredPacks } from "../packs/index.js";
 import { loadConfiguredPlugins } from "../plugins/index.js";
@@ -340,6 +345,8 @@ async function evaluateRepository(
     };
   }
 
+  const content = createFileContentProvider({ repositoryRoot, changeSet });
+
   let partitions;
   try {
     partitions = await partitionChangeSetByConfig(repositoryRoot, changeSet);
@@ -492,6 +499,7 @@ async function evaluateRepository(
       seedPaths: seedAnalyzablePaths(changeSet),
       pathResolver,
       registry: analyzerRegistry,
+      content,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -577,6 +585,7 @@ async function evaluateRepository(
         changeSet: scopedChangeSet,
         rules: enabledRules,
         analysis,
+        content,
         ...(commitSubjects !== undefined ? { commitSubjects } : {}),
       });
       partitionFindings = result.findings;
@@ -601,7 +610,9 @@ async function evaluateRepository(
   findings.sort(compareFindings);
   filteredFiles.sort((a, b) => a.path.localeCompare(b.path));
 
-  const inlineFiltered = await filterInlineSuppressions(findings, repositoryRoot);
+  const inlineFiltered = await filterInlineSuppressions(findings, repositoryRoot, {
+    content,
+  });
   suppressedCount += inlineFiltered.suppressed.length;
 
   return {

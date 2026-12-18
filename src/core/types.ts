@@ -5,6 +5,7 @@
  */
 
 import type { AnalysisResult } from "../analyzers/types.js";
+import type { FileContentProvider } from "../git/content.js";
 
 export type Severity = "error" | "warning" | "info";
 
@@ -76,6 +77,11 @@ export interface RuleContext {
    * Omitted or empty when there is no base ref or the range has no commits.
    */
   commitSubjects?: readonly string[];
+  /**
+   * Snapshot-aware content / existence checks for the selected change set.
+   * When omitted, rules that need disk presence fall back to the working tree.
+   */
+  content?: FileContentProvider;
 }
 
 export interface Rule {
@@ -109,6 +115,8 @@ export interface PolicyEngineCheckInput {
   analysis: AnalysisResult;
   /** Optional commit subjects for rules that inspect the change-set commit range. */
   commitSubjects?: readonly string[];
+  /** Optional snapshot-aware content provider shared with rules. */
+  content?: FileContentProvider;
 }
 
 /**

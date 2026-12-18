@@ -1,0 +1,272 @@
+/**
+ * Snapshot-aware file content access for the selected Git change set.
+ *
+ * - staged checks read the index (`:path`)
+ * - `--base` comparisons read `HEAD` (committed tip of the evaluated range)
+ * - default / working-tree checks read the working tree
+ *
+ * Never mutates the repository. Paths are confined to the repository root.
+ */
+
+import { access, readFile } from "node:fs/promises";
+import path from "node:path";
+import type { ChangeSet } from "../core/types.js";
+import { GitError, runGit, runGitBytes } from "./exec.js";
+
+export type FileContentSource = "working-tree" | "index" | "head";
+
+export type FileContentFailureReason = "missing" | "binary" | "error";
+
+export type FileContentReadResult =
+  | { ok: true; content: string; source: FileContentSource }
+  | {
+      ok: false;
+      reason: FileContentFailureReason;
+      message: string;
+      source: FileContentSource;
+    };
+
+export interface FileContentProvider {
+  /** Which snapshot this provider reads. */
+  readonly source: FileContentSource;
+  /** Absolute repository root. */
+  readonly repositoryRoot: string;
+  /**
+   * Read UTF-8 text for a repository-relative path from the selected snapshot.
+   * Binary content yields `{ ok: false, reason: "binary" }`.
+   */
+  readText(repositoryRelativePath: string): Promise<FileContentReadResult>;
+  /** True when the path exists in the selected snapshot. */
+  exists(repositoryRelativePath: string): Promise<boolean>;
+}
+
+export interface CreateFileContentProviderOptions {
+  repositoryRoot: string;
+  changeSet: Pick<ChangeSet, "staged" | "baseRef">;
+}
+
+/**
+ * Choose the content snapshot that matches how the change set was selected.
+ */
+export function contentSourceForChangeSet(
+  changeSet: Pick<ChangeSet, "staged" | "baseRef">,
+): FileContentSource {
+  if (changeSet.staged === true) {
+    return "index";
+  }
+  if (changeSet.baseRef !== undefined) {
+    return "head";
+  }
+  return "working-tree";
+}
+
+/**
+ * Normalize and confine a repository-relative path. Rejects absolute paths and `..`.
+ */
+export function normalizeRepositoryRelativePath(
+  repositoryRoot: string,
+  repositoryRelativePath: string,
+): string {
+  const trimmed = repositoryRelativePath.trim();
+  if (trimmed.length === 0) {
+    throw new GitError("Repository-relative path must be non-empty.", null, "");
+  }
+  const posix = trimmed.replaceAll("\\", "/");
+  if (path.isAbsolute(trimmed) || path.posix.isAbsolute(posix)) {
+    throw new GitError(`Refusing absolute path outside repository scope: ${trimmed}`, null, "");
+  }
+  const segments = posix.split("/");
+  if (segments.some((segment) => segment === "..")) {
+    throw new GitError(`Refusing path that escapes the repository: ${trimmed}`, null, "");
+  }
+  const root = path.resolve(repositoryRoot);
+  const absolute = path.resolve(root, ...segments);
+  const relative = path.relative(root, absolute);
+  if (relative.startsWith("..") || path.isAbsolute(relative)) {
+    throw new GitError(`Refusing path that escapes the repository: ${trimmed}`, null, "");
+  }
+  return relative.split(path.sep).join("/");
+}
+
+function looksBinary(buffer: Buffer): boolean {
+  const sample = buffer.subarray(0, Math.min(buffer.length, 8000));
+  return sample.includes(0);
+}
+
+function gitObjectSpec(
+  source: Exclude<FileContentSource, "working-tree">,
+  relativePath: string,
+): string {
+  // Index stage 0 blob, or HEAD tree path. Args are passed without a shell.
+  if (source === "index") {
+    return `:0:${relativePath}`;
+  }
+  return `HEAD:${relativePath}`;
+}
+
+async function workingTreeExists(repositoryRoot: string, relativePath: string): Promise<boolean> {
+  try {
+    await access(path.resolve(repositoryRoot, relativePath));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function gitObjectExists(
+  repositoryRoot: string,
+  source: Exclude<FileContentSource, "working-tree">,
+  relativePath: string,
+): Promise<boolean> {
+  const result = await runGitBytes({
+    cwd: repositoryRoot,
+    args: ["cat-file", "-e", gitObjectSpec(source, relativePath)],
+    allowFailure: true,
+    allowEmpty: true,
+  });
+  return result.exitCode === 0;
+}
+
+async function readWorkingTreeText(
+  repositoryRoot: string,
+  relativePath: string,
+): Promise<FileContentReadResult> {
+  const absolute = path.resolve(repositoryRoot, relativePath);
+  try {
+    const buffer = await readFile(absolute);
+    if (looksBinary(buffer)) {
+      return {
+        ok: false,
+        reason: "binary",
+        message: `File "${relativePath}" appears to be binary and cannot be analyzed as text.`,
+        source: "working-tree",
+      };
+    }
+    return { ok: true, content: buffer.toString("utf8"), source: "working-tree" };
+  } catch (error) {
+    const err = error as NodeJS.ErrnoException;
+    if (err.code === "ENOENT") {
+      return {
+        ok: false,
+        reason: "missing",
+        message: `File "${relativePath}" does not exist in the working tree.`,
+        source: "working-tree",
+      };
+    }
+    const message = error instanceof Error ? error.message : String(error);
+    return {
+      ok: false,
+      reason: "error",
+      message: `Failed to read "${relativePath}" from the working tree: ${message}`,
+      source: "working-tree",
+    };
+  }
+}
+
+async function readGitObjectText(
+  repositoryRoot: string,
+  source: Exclude<FileContentSource, "working-tree">,
+  relativePath: string,
+): Promise<FileContentReadResult> {
+  const result = await runGitBytes({
+    cwd: repositoryRoot,
+    args: ["show", gitObjectSpec(source, relativePath)],
+    allowFailure: true,
+    allowEmpty: true,
+  });
+  if (result.exitCode !== 0) {
+    const stderr = result.stderr.trim();
+    const missing =
+      /exists on disk/i.test(stderr) ||
+      /does not exist/i.test(stderr) ||
+      /pathspec/i.test(stderr) ||
+      /invalid object/i.test(stderr) ||
+      /Not a valid object name/i.test(stderr) ||
+      result.exitCode === 128;
+    return {
+      ok: false,
+      reason: missing ? "missing" : "error",
+      message:
+        stderr.length > 0
+          ? `Failed to read "${relativePath}" from the ${source} snapshot: ${stderr}`
+          : `File "${relativePath}" is not available in the ${source} snapshot.`,
+      source,
+    };
+  }
+  if (looksBinary(result.stdout)) {
+    return {
+      ok: false,
+      reason: "binary",
+      message: `File "${relativePath}" appears to be binary in the ${source} snapshot and cannot be analyzed as text.`,
+      source,
+    };
+  }
+  return { ok: true, content: result.stdout.toString("utf8"), source };
+}
+
+class SnapshotFileContentProvider implements FileContentProvider {
+  readonly source: FileContentSource;
+  readonly repositoryRoot: string;
+
+  constructor(repositoryRoot: string, source: FileContentSource) {
+    this.repositoryRoot = path.resolve(repositoryRoot);
+    this.source = source;
+  }
+
+  async readText(repositoryRelativePath: string): Promise<FileContentReadResult> {
+    let relative: string;
+    try {
+      relative = normalizeRepositoryRelativePath(this.repositoryRoot, repositoryRelativePath);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return { ok: false, reason: "error", message, source: this.source };
+    }
+    if (this.source === "working-tree") {
+      return readWorkingTreeText(this.repositoryRoot, relative);
+    }
+    return readGitObjectText(this.repositoryRoot, this.source, relative);
+  }
+
+  async exists(repositoryRelativePath: string): Promise<boolean> {
+    const relative = normalizeRepositoryRelativePath(this.repositoryRoot, repositoryRelativePath);
+    if (this.source === "working-tree") {
+      return workingTreeExists(this.repositoryRoot, relative);
+    }
+    return gitObjectExists(this.repositoryRoot, this.source, relative);
+  }
+}
+
+/**
+ * Build a content provider for the change-set selection mode.
+ */
+export function createFileContentProvider(
+  options: CreateFileContentProviderOptions,
+): FileContentProvider {
+  const source = contentSourceForChangeSet(options.changeSet);
+  return new SnapshotFileContentProvider(options.repositoryRoot, source);
+}
+
+/**
+ * Working-tree-only provider (default for unit tests that do not involve Git snapshots).
+ */
+export function createWorkingTreeContentProvider(repositoryRoot: string): FileContentProvider {
+  return new SnapshotFileContentProvider(repositoryRoot, "working-tree");
+}
+
+/**
+ * Convenience: resolve text or throw a clear diagnostic Error.
+ * Prefer `readText` when callers need structured failure reasons.
+ */
+export async function readSnapshotTextOrThrow(
+  provider: FileContentProvider,
+  repositoryRelativePath: string,
+): Promise<string> {
+  const result = await provider.readText(repositoryRelativePath);
+  if (!result.ok) {
+    throw new Error(result.message);
+  }
+  return result.content;
+}
+
+/** Re-export runGit for tests that assert allowlisting still works. */
+export { runGit };

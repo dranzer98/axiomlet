@@ -1,4 +1,19 @@
 export type { GitChangeOptions, GitClient, GitCommitSubjectOptions } from "./types.js";
 export { SystemGitClient, defaultGitClient, getRepositoryRoot, GitError } from "./client.js";
-export { runGit } from "./exec.js";
+export { runGit, runGitBytes } from "./exec.js";
+export type { RunGitOptions, RunGitBytesOptions, RunGitBytesResult } from "./exec.js";
 export { parseNameStatusZ, parseNulPathsAsAdded, mergeChangedFiles } from "./parse-name-status.js";
+export {
+  createFileContentProvider,
+  createWorkingTreeContentProvider,
+  contentSourceForChangeSet,
+  normalizeRepositoryRelativePath,
+  readSnapshotTextOrThrow,
+} from "./content.js";
+export type {
+  FileContentProvider,
+  FileContentSource,
+  FileContentReadResult,
+  FileContentFailureReason,
+  CreateFileContentProviderOptions,
+} from "./content.js";

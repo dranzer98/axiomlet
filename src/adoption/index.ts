@@ -13,6 +13,7 @@ export {
   filterInlineSuppressions,
   type InlineDirective,
   type InlineSuppressionFilterResult,
+  type InlineSuppressionFilterOptions,
 } from "./inline-suppressions.js";
 export {
   findingsToBaseline,
