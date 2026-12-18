@@ -2,7 +2,7 @@ name: Axiomlet Policy Check
 description: Run Axiomlet engineering policy checks against Git changes (deterministic, local-first).
 author: Axiomlet
 branding:
-  icon: shield
+  icon: check-square
   color: blue
 
 inputs:

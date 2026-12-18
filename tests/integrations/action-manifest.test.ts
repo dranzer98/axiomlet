@@ -22,7 +22,7 @@ describe("GitHub Action manifest", () => {
     expect(manifest.name).toBe("Axiomlet Policy Check");
     expect(manifest.description.length).toBeGreaterThan(10);
     expect(manifest.author).toBe("Axiomlet");
-    expect(manifest.branding.icon).toBe("shield");
+    expect(manifest.branding.icon).toBe("check-square");
     expect(manifest.branding.color).toBe("blue");
     expect(manifest.runs.using).toBe("composite");
     expect(manifest.inputs["version"]?.default).toBe("0.3.1");
