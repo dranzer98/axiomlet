@@ -436,7 +436,9 @@ async function evaluateRepository(
   ]);
 
   let pluginRules: Rule[] = [];
-  const analyzerRegistry = createDefaultAnalyzerRegistry();
+  const analyzerRegistry = createDefaultAnalyzerRegistry({
+    languages: config.languages,
+  });
   let pluginModuleCount = 0;
   if (pluginSpecifiers.length > 0) {
     try {

@@ -48,20 +48,21 @@ Supported today for **import extraction** and import-aware rules (`architecture-
 - `using` and `using static` namespace/type directives
 - Type-like usings (final segment capitalized) map to `.cs` paths under common source roots
 
-### Rust (level 1: syntax-aware)
+### Rust (level 1 syntax-aware; level 2 optional Cargo)
 
 - `use` / `pub use` paths, including nested braced groups
 - `mod` / `pub mod` declarations and same-item `#[path = "…"]` attributes
 - Legacy `extern crate`
 - Path-module candidates: `mod foo;` maps to `foo.rs` / `foo/mod.rs` (existence checked via the snapshot)
 - Items gated by `#[cfg(…)]` are skipped conservatively
-- **Not** full rustc resolution, Cargo registry graphs, macro-generated modules, or edition-accurate rename resolution. Offline only; Cargo/LLVM are not required.
+- **Level 2 (optional, offline):** when Cargo is on `PATH`, Axiomlet may run `cargo metadata --no-deps --offline` to map workspace/package names to lib roots and resolve `crate::…` / path-dep `use other_crate::…` edges. Disable with `languages.rust.cargoMetadata: false`. If Cargo is missing or offline metadata fails, analysis falls back to level 1 and emits a warning diagnostic.
+- **Not** full rustc resolution, Cargo registry downloads, macro-generated modules, or edition-accurate rename resolution. Never downloads crates.
 
-### C / C++ (level 1: syntax-aware)
+### C / C++ (level 1 syntax-aware; level 2 compile database)
 
 - Quoted and angle `#include` / `#include_next` outside limited `#if 0` disabled regions
-- Quoted includes resolve to a relative path when that file exists in the snapshot
-- Angle / system includes stay unresolved unless include paths are configured (`languages.cpp.includePaths`) or an offline `languages.cpp.compileCommands` file supplies `-I` / `-isystem` directories
+- Quoted includes resolve next to the source file when that path exists; configured include directories are searched afterward
+- **Level 2 (optional, offline):** angle includes resolve via `languages.cpp.includePaths` and/or `-I` / `-isystem` / `-iquote` directories from `compile_commands.json`. Set `languages.cpp.compileCommands` to an explicit repo-relative path, or place `compile_commands.json` at the repository root for auto-discovery. Missing/invalid configured databases produce warning diagnostics.
 - **Not** full preprocessor correctness, modules, or libclang/LLVM-backed compile graphs. Offline only; no mandatory compiler toolchain.
 
 Filesystem / Git rules (`protected-paths`, `required-tests`, `required-files`, `required-migrations`, `file-scope`, `ownership`, `naming-conventions`, `changelog-required`, `documentation-required`) apply to **any** changed path, regardless of language. Import-graph rules (`architecture-boundaries`, `package-boundaries`, `dependency-allowlist`, `no-forbidden-imports`, `no-circular-dependencies`) use analyzer resolution. `commit-message` inspects commit subjects for `--base` ranges rather than file contents.
@@ -72,7 +73,7 @@ Analyzers are not implemented for:
 
 - PHP, Ruby, Kotlin, Swift, and others listed as future targets in the engineering plan
 
-Language-specific forms outside the extractors above (for example full Maven/Gradle, `go.mod`, or Cargo workspace member discovery beyond syntax-level module paths) are best-effort only.
+Language-specific forms outside the extractors above (for example full Maven/Gradle or `go.mod` graphs) are best-effort only. Rust Cargo registry resolution and C++ full preprocessor/module maps remain out of scope.
 
 ## Adding a language (overview)
 

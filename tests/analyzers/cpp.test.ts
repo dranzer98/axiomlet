@@ -4,8 +4,11 @@ import { describe, expect, it } from "vitest";
 import {
   CppAnalyzer,
   cppAnalyzer,
+  cppAnalyzerFromLanguages,
   includeDirsFromCompileCommand,
+  resolveCompileCommandsPath,
 } from "../../src/analyzers/cpp/index.js";
+import { createWorkingTreeContentProvider } from "../../src/git/content.js";
 
 const fixturesRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures");
 const cppRoot = path.join(fixturesRoot, "cpp");
@@ -26,7 +29,8 @@ describe("CppAnalyzer", () => {
   });
 
   it("extracts includes, resolves quoted paths, skips #if 0", async () => {
-    const result = await cppAnalyzer.analyze({
+    const analyzer = new CppAnalyzer({ autoDiscoverCompileCommands: false });
+    const result = await analyzer.analyze({
       repositoryRoot: cppRoot,
       filePaths: ["src/app.cpp"],
     });
@@ -59,13 +63,67 @@ describe("CppAnalyzer", () => {
     expect(bySpec.get("local.h")?.resolvedPath).toBe("src/local.h");
   });
 
-  it("resolves angle includes via configured includePaths", async () => {
-    const analyzer = new CppAnalyzer({ includePaths: ["include"] });
+  it("auto-discovers repo-root compile_commands.json", async () => {
+    const analyzer = new CppAnalyzer();
     const result = await analyzer.analyze({
       repositoryRoot: cppRoot,
       filePaths: ["src/with_angle.cpp"],
     });
     const api = result.files[0]?.imports.find((entry) => entry.specifier === "project/api.h");
     expect(api?.resolvedPath).toBe("include/project/api.h");
+  });
+
+  it("resolves angle includes via configured includePaths", async () => {
+    const analyzer = new CppAnalyzer({
+      includePaths: ["include"],
+      autoDiscoverCompileCommands: false,
+    });
+    const result = await analyzer.analyze({
+      repositoryRoot: cppRoot,
+      filePaths: ["src/with_angle.cpp"],
+    });
+    const api = result.files[0]?.imports.find((entry) => entry.specifier === "project/api.h");
+    expect(api?.resolvedPath).toBe("include/project/api.h");
+  });
+
+  it("wires languages.cpp via cppAnalyzerFromLanguages", async () => {
+    const analyzer = cppAnalyzerFromLanguages({
+      cpp: {
+        compileCommands: "compile_commands.json",
+        includePaths: ["include"],
+      },
+    });
+    const result = await analyzer.analyze({
+      repositoryRoot: cppRoot,
+      filePaths: ["src/with_angle.cpp"],
+    });
+    const api = result.files[0]?.imports.find((entry) => entry.specifier === "project/api.h");
+    expect(api?.resolvedPath).toBe("include/project/api.h");
+  });
+
+  it("warns when an explicit compile_commands path is missing", async () => {
+    const analyzer = new CppAnalyzer({
+      compileCommandsPath: "missing/compile_commands.json",
+    });
+    const result = await analyzer.analyze({
+      repositoryRoot: cppRoot,
+      filePaths: ["src/app.cpp"],
+    });
+    expect(result.files[0]?.diagnostics?.[0]?.severity).toBe("warning");
+    expect(result.files[0]?.diagnostics?.[0]?.message).toMatch(/compileCommands not found/i);
+  });
+
+  it("resolveCompileCommandsPath prefers explicit then default", async () => {
+    const content = createWorkingTreeContentProvider(cppRoot);
+    const discovered = await resolveCompileCommandsPath({ content });
+    expect(discovered.path).toBe("compile_commands.json");
+    expect(discovered.explicit).toBe(false);
+
+    const missing = await resolveCompileCommandsPath({
+      explicitPath: "nope.json",
+      content,
+    });
+    expect(missing.path).toBeUndefined();
+    expect(missing.diagnostics[0]?.severity).toBe("warning");
   });
 });

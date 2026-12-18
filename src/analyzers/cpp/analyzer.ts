@@ -11,6 +11,8 @@ import type {
 import {
   explicitCompileCommandsFromLanguages,
   includePathsFromCompileCommands,
+  includePathsFromLanguages,
+  resolveCompileCommandsPath,
 } from "./compile-commands.js";
 import { extractCppImports, type CppExtractedImport } from "./extract.js";
 
@@ -23,10 +25,17 @@ export interface CppAnalyzerOptions {
   /**
    * Optional repository-relative path to `compile_commands.json`.
    * When set, angle includes may resolve via `-I` directories (still offline).
+   * When omitted, the analyzer auto-discovers `compile_commands.json` at the
+   * repository root when present.
    */
   compileCommandsPath?: string;
   /** Extra include directories (repo-relative). */
   includePaths?: readonly string[];
+  /**
+   * When false, skip auto-discovery of repo-root `compile_commands.json`.
+   * Explicit `compileCommandsPath` is still honored.
+   */
+  autoDiscoverCompileCommands?: boolean;
 }
 
 async function resolveCppImports(
@@ -58,6 +67,8 @@ async function analyzeCppFile(
   filePath: string,
   content: FileContentProvider,
   options: CppAnalyzerOptions,
+  compileCommandsPath: string | undefined,
+  sharedDiagnostics: AnalyzerDiagnostic[] | undefined,
 ): Promise<AnalyzedFile> {
   let source: string;
   try {
@@ -92,14 +103,16 @@ async function analyzeCppFile(
 
   try {
     const includePaths = [...(options.includePaths ?? [])];
-    if (options.compileCommandsPath !== undefined) {
+    const diagnostics: AnalyzerDiagnostic[] = [...(sharedDiagnostics ?? [])];
+    if (compileCommandsPath !== undefined) {
       const fromCompile = await includePathsFromCompileCommands(
         repositoryRoot,
         filePath,
-        options.compileCommandsPath,
+        compileCommandsPath,
         content,
       );
-      includePaths.push(...fromCompile);
+      includePaths.push(...fromCompile.includePaths);
+      diagnostics.push(...fromCompile.diagnostics);
     }
     const extracted = extractCppImports(source, filePath, {
       includePaths: [...new Set(includePaths)],
@@ -108,6 +121,7 @@ async function analyzeCppFile(
       filePath,
       languageId: "cpp",
       imports: await resolveCppImports(extracted, content),
+      ...(diagnostics.length > 0 ? { diagnostics } : {}),
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -126,8 +140,9 @@ async function analyzeCppFile(
 }
 
 /**
- * C++ analyzer (level 1): `#include` extraction with honest unresolved angle includes.
- * Optional offline `compile_commands.json` for `-I` resolution. No libclang/LLVM.
+ * C++ analyzer (level 2 when compile DB / includePaths are available): `#include`
+ * extraction with offline `compile_commands.json` and configured include paths.
+ * No libclang/LLVM. Falls back to level-1 unresolved angle includes when no paths apply.
  */
 export class CppAnalyzer implements LanguageAnalyzer {
   readonly id = "cpp";
@@ -144,12 +159,37 @@ export class CppAnalyzer implements LanguageAnalyzer {
 
   async analyze(request: AnalyzeRequest): Promise<AnalysisResult> {
     const content = request.content ?? createWorkingTreeContentProvider(request.repositoryRoot);
+    const cppFiles = request.filePaths.filter((filePath) => this.supports(filePath));
+
+    let compileCommandsPath = this.options.compileCommandsPath;
+    const sharedDiagnostics: AnalyzerDiagnostic[] = [];
+    if (compileCommandsPath !== undefined || this.options.autoDiscoverCompileCommands !== false) {
+      const resolved = await resolveCompileCommandsPath({
+        ...(compileCommandsPath !== undefined ? { explicitPath: compileCommandsPath } : {}),
+        content,
+      });
+      compileCommandsPath = resolved.path;
+      sharedDiagnostics.push(...resolved.diagnostics);
+    }
+
     const files: AnalyzedFile[] = [];
-    for (const filePath of request.filePaths) {
-      if (!this.supports(filePath)) {
-        continue;
+    let attachedShared = false;
+    for (const filePath of cppFiles) {
+      const shared =
+        !attachedShared && sharedDiagnostics.length > 0 ? sharedDiagnostics : undefined;
+      if (shared !== undefined) {
+        attachedShared = true;
       }
-      files.push(await analyzeCppFile(request.repositoryRoot, filePath, content, this.options));
+      files.push(
+        await analyzeCppFile(
+          request.repositoryRoot,
+          filePath,
+          content,
+          this.options,
+          compileCommandsPath,
+          shared,
+        ),
+      );
     }
     files.sort((a, b) => a.filePath.localeCompare(b.filePath));
     return { files };
@@ -165,14 +205,7 @@ export function cppAnalyzerFromLanguages(
   languages: Record<string, unknown> | undefined,
 ): CppAnalyzer {
   const compileCommandsPath = explicitCompileCommandsFromLanguages(languages);
-  const cpp = languages?.["cpp"];
-  let includePaths: string[] | undefined;
-  if (typeof cpp === "object" && cpp !== null && !Array.isArray(cpp)) {
-    const raw = (cpp as Record<string, unknown>)["includePaths"];
-    if (Array.isArray(raw)) {
-      includePaths = raw.filter((entry): entry is string => typeof entry === "string");
-    }
-  }
+  const includePaths = includePathsFromLanguages(languages);
   return new CppAnalyzer({
     ...(compileCommandsPath !== undefined ? { compileCommandsPath } : {}),
     ...(includePaths !== undefined ? { includePaths } : {}),

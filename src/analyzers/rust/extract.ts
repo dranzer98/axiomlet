@@ -365,7 +365,8 @@ function pushUse(
 
 /**
  * Structured (non-regex-only) extraction of Rust `use` / `mod` / `extern crate` edges.
- * Level 1: syntax-aware paths only; no rustc/cargo resolution.
+ * Level 1 extraction: syntax-aware paths only. Optional Cargo crate-root
+ * resolution is applied afterward by RustAnalyzer when metadata is available.
  */
 export function extractRustImports(content: string, filePath: string): RustExtractedImport[] {
   const cleaned = blankRustTrivia(content);

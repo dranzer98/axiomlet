@@ -129,11 +129,21 @@ export function extractCppImports(
     };
 
     if (isQuoted) {
-      const candidate = quotedIncludeCandidate(filePath, specifier);
+      const candidates: string[] = [];
+      const local = quotedIncludeCandidate(filePath, specifier);
+      if (local !== undefined) {
+        candidates.push(local);
+      }
+      // After the including file's directory, search configured -I paths (compiler-like).
+      for (const fromInclude of angleIncludeCandidates(specifier, includePaths)) {
+        if (!candidates.includes(fromInclude)) {
+          candidates.push(fromInclude);
+        }
+      }
       out.push({
         reference,
         kind: "quoted",
-        ...(candidate !== undefined ? { resolveCandidates: [candidate] } : {}),
+        ...(candidates.length > 0 ? { resolveCandidates: candidates } : {}),
       });
     } else {
       const candidates = angleIncludeCandidates(specifier, includePaths);
