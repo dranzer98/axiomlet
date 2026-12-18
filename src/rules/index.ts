@@ -49,6 +49,8 @@ export type {
   DocumentationRequirement,
 } from "./documentation-required.js";
 export type { RequiredMigrationsOptions, MigrationMapping } from "./required-migrations.js";
+export type { CompanionMode } from "./companion-modes.js";
+export { COMPANION_MODES } from "./companion-modes.js";
 export type { CommitMessageOptions } from "./commit-message.js";
 export { COMMIT_MESSAGE_FINDING_PATH } from "./commit-message.js";
 export type {

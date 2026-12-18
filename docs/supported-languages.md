@@ -52,7 +52,9 @@ Filesystem / Git rules (`protected-paths`, `required-tests`, `required-files`, `
 
 Analyzers are not implemented for:
 
-- Rust, PHP, Ruby, Kotlin, Swift, and others listed as future targets in the engineering plan
+- Rust, C++, PHP, Ruby, Kotlin, Swift, and others listed as future targets in the engineering plan
+
+Rust and C++ require project-aware resolution beyond naive pattern matching. Axiomlet will not claim them as supported until syntax-aware extractors (and optional offline project metadata) ship with fixtures. See the engineering design note for the planned analysis levels.
 
 Language-specific forms outside the extractors above (for example full Maven/Gradle or `go.mod` module resolution) are best-effort only.
 

@@ -1,25 +1,28 @@
-import { access } from "node:fs/promises";
-import path from "node:path";
 import type { Finding, Rule, RuleContext } from "../core/types.js";
 import { mapGlobPath, matchGlob } from "../shared/glob.js";
+import {
+  activeChangePathSet,
+  changeByPathMap,
+  evaluateCompanionRequirement,
+  evaluateLegacyMigrationCompanion,
+  parseCompanionMode,
+  type CompanionMode,
+} from "./companion-modes.js";
 import { assertPlainObject, assertStringArray, isPlainObject } from "./helpers.js";
 
 export interface MigrationMapping {
   when: string;
   require: string[];
+  /**
+   * When set, uses the standard companion mode.
+   * When omitted, preserves legacy behavior: always require exists; also require
+   * change-set inclusion when the trigger is added or renamed.
+   */
+  mode?: CompanionMode;
 }
 
 export interface RequiredMigrationsOptions {
   mappings: MigrationMapping[];
-}
-
-async function pathExists(absolutePath: string): Promise<boolean> {
-  try {
-    await access(absolutePath);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 function expandRequiredPath(
@@ -36,7 +39,7 @@ function expandRequiredPath(
 export const requiredMigrationsRule: Rule = {
   id: "required-migrations",
   description:
-    "Require migration companion files to exist, and to join the change set when a migration is added or renamed.",
+    "Require migration companion files to exist (and optionally join the change set) when migration paths change.",
   defaultSeverity: "error",
 
   validateOptions(options: unknown): RequiredMigrationsOptions {
@@ -65,9 +68,9 @@ export const requiredMigrationsRule: Rule = {
         throw new Error(`Rule "${this.id}" options.mappings[${i}] must be a mapping.`);
       }
       for (const key of Object.keys(entry)) {
-        if (key !== "when" && key !== "require") {
+        if (key !== "when" && key !== "require" && key !== "mode") {
           throw new Error(
-            `Rule "${this.id}" options.mappings[${i}] has unknown key "${key}". Allowed: when, require.`,
+            `Rule "${this.id}" options.mappings[${i}] has unknown key "${key}". Allowed: when, require, mode.`,
           );
         }
       }
@@ -83,10 +86,19 @@ export const requiredMigrationsRule: Rule = {
           `Rule "${this.id}" options.mappings[${i}].require must be a non-empty array.`,
         );
       }
-      mappings.push({
+      const mapping: MigrationMapping = {
         when,
         require: [...(entry["require"] as string[])],
-      });
+      };
+      if ("mode" in entry) {
+        mapping.mode = parseCompanionMode(
+          entry["mode"],
+          this.id,
+          `options.mappings[${i}].mode`,
+          "exists",
+        );
+      }
+      mappings.push(mapping);
     }
     return { mappings };
   },
@@ -94,18 +106,10 @@ export const requiredMigrationsRule: Rule = {
   async evaluate(context: RuleContext): Promise<Finding[]> {
     const options = context.options as RequiredMigrationsOptions;
     const findings: Finding[] = [];
+    const seen = new Set<string>();
 
-    const changeByPath = new Map(
-      context.changeSet.files.map((file) => [file.path.replaceAll("\\", "/"), file]),
-    );
-    const activeInChangeSet = new Set(
-      context.changeSet.files
-        .filter(
-          (file) => file.kind === "added" || file.kind === "modified" || file.kind === "renamed",
-        )
-        .map((file) => file.path.replaceAll("\\", "/")),
-    );
-
+    const changeByPath = changeByPathMap(context.changeSet);
+    const activeInChangeSet = activeChangePathSet(context.changeSet);
     const changedPaths = [...changeByPath.keys()].sort((a, b) => a.localeCompare(b));
 
     for (const filePath of changedPaths) {
@@ -122,8 +126,35 @@ export const requiredMigrationsRule: Rule = {
           if (expected === undefined) {
             continue;
           }
-          const absolute = path.resolve(context.repositoryRoot, expected);
-          if (!(await pathExists(absolute))) {
+          const modeKey = mapping.mode ?? "legacy";
+          const dedupeKey = `${filePath}|${expected}|${modeKey}`;
+          if (seen.has(dedupeKey)) {
+            continue;
+          }
+
+          const check =
+            mapping.mode === undefined
+              ? await evaluateLegacyMigrationCompanion({
+                  triggerKind: changed.kind,
+                  expectedPath: expected,
+                  repositoryRoot: context.repositoryRoot,
+                  activeInChangeSet,
+                  ...(context.content !== undefined ? { content: context.content } : {}),
+                })
+              : await evaluateCompanionRequirement({
+                  mode: mapping.mode,
+                  expectedPath: expected,
+                  repositoryRoot: context.repositoryRoot,
+                  activeInChangeSet,
+                  ...(context.content !== undefined ? { content: context.content } : {}),
+                });
+
+          if (check.ok || check.failure === undefined) {
+            continue;
+          }
+          seen.add(dedupeKey);
+
+          if (check.failure === "missing-exists") {
             findings.push({
               ruleId: this.id,
               severity: context.severity,
@@ -133,16 +164,31 @@ export const requiredMigrationsRule: Rule = {
             });
             continue;
           }
-          if (
-            (changed.kind === "added" || changed.kind === "renamed") &&
-            !activeInChangeSet.has(expected)
-          ) {
+
+          // missing-changed
+          if (mapping.mode === undefined) {
             findings.push({
               ruleId: this.id,
               severity: context.severity,
               filePath,
               message: `Added or renamed migration "${filePath}" requires companion "${expected}" in the same change set.`,
               suggestion: `Include ${expected} in the change set with the migration, or adjust required-migrations mappings.`,
+            });
+          } else if (mapping.mode === "changed") {
+            findings.push({
+              ruleId: this.id,
+              severity: context.severity,
+              filePath,
+              message: `Migration path "${filePath}" requires companion "${expected}" in the same change set.`,
+              suggestion: `Include ${expected} in the change set, or adjust required-migrations mappings.`,
+            });
+          } else {
+            findings.push({
+              ruleId: this.id,
+              severity: context.severity,
+              filePath,
+              message: `Migration path "${filePath}" requires companion "${expected}" to exist and be included in the same change set.`,
+              suggestion: `Include ${expected} in the change set, or adjust required-migrations mappings.`,
             });
           }
         }
