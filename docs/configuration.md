@@ -71,6 +71,7 @@ Only rules listed under `rules` are enabled (after nested merges). Builtin rule 
 - `no-circular-dependencies`
 - `protected-paths`
 - `generated-files`
+- `api-documentation`
 - `required-tests`
 - `required-files`
 - `required-migrations`

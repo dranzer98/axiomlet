@@ -22,6 +22,7 @@ export {
   commitMessageRule,
   packageBoundariesRule,
   generatedFilesRule,
+  apiDocumentationRule,
 } from "./registry.js";
 export type { NoForbiddenImportsOptions } from "./no-forbidden-imports.js";
 export type {
@@ -63,3 +64,5 @@ export {
   listFilesMatchingGlobs,
   globWalkRoot,
 } from "./generated-files.js";
+export type { ApiDocumentationOptions, ApiDocumentationSurface } from "./api-documentation.js";
+export { extractExportedSymbolNames, docsMentionSymbol } from "./api-documentation.js";

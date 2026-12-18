@@ -5,6 +5,7 @@ describe("listBuiltinRules", () => {
   it("returns builtin rules in sorted id order", () => {
     const rules = listBuiltinRules();
     expect(rules.map((rule) => rule.id)).toEqual([
+      "api-documentation",
       "architecture-boundaries",
       "changelog-required",
       "commit-message",
