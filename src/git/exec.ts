@@ -17,6 +17,7 @@ const READ_ONLY_SUBCOMMANDS = new Set([
   "rev-parse",
   "diff",
   "ls-files",
+  "ls-tree",
   "status",
   "show-ref",
   "log",

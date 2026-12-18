@@ -1,24 +1,50 @@
 import path from "node:path";
+import type { FileContentProvider } from "../git/content.js";
 import { pathExists } from "../shared/repo-files.js";
 import { DEFAULT_CONFIG_FILENAME } from "./defaults.js";
 import { ConfigError } from "./errors.js";
 import { loadConfigFile } from "./load-file.js";
 import type { LoadConfigResult } from "./types.js";
 
+async function snapshotPathExists(
+  content: FileContentProvider,
+  absolutePath: string,
+): Promise<boolean> {
+  const relative = path.relative(content.repositoryRoot, path.resolve(absolutePath));
+  if (relative.startsWith("..") || path.isAbsolute(relative)) {
+    return false;
+  }
+  const normalized = relative.replaceAll("\\", "/");
+  if (normalized.length === 0) {
+    return false;
+  }
+  return content.exists(normalized);
+}
+
 /**
  * Walk from startDir toward filesystem root looking for `.axiomlet.yml`.
  * Returns the directory containing the file, or undefined.
+ * When `content` is set, discovery uses the selected snapshot inside the repository root.
  */
 export async function findConfigDirectory(
   startDir: string,
   filename: string = DEFAULT_CONFIG_FILENAME,
+  content?: FileContentProvider,
 ): Promise<string | undefined> {
   let current = path.resolve(startDir);
+  const stopAt = content !== undefined ? path.resolve(content.repositoryRoot) : undefined;
 
   for (;;) {
     const candidate = path.join(current, filename);
-    if (await pathExists(candidate)) {
+    const exists =
+      content !== undefined
+        ? await snapshotPathExists(content, candidate)
+        : await pathExists(candidate);
+    if (exists) {
       return current;
+    }
+    if (stopAt !== undefined && current === stopAt) {
+      return undefined;
     }
     const parent = path.dirname(current);
     if (parent === current) {
@@ -38,6 +64,11 @@ export interface LoadConfigOptions {
   rootDir?: string;
   /** Override config filename (tests). */
   filename?: string;
+  /**
+   * When set, load `.axiomlet.yml` from this snapshot (index / HEAD / working tree)
+   * instead of always reading the working-tree file on disk.
+   */
+  content?: FileContentProvider;
 }
 
 /**
@@ -48,19 +79,24 @@ export interface LoadConfigOptions {
 export async function loadConfig(options: LoadConfigOptions = {}): Promise<LoadConfigResult> {
   const cwd = path.resolve(options.cwd ?? process.cwd());
   const filename = options.filename ?? DEFAULT_CONFIG_FILENAME;
+  const content = options.content;
 
   let rootDir: string | undefined;
 
   if (options.rootDir !== undefined) {
     const preferred = path.resolve(options.rootDir);
     const preferredPath = path.join(preferred, filename);
-    if (await pathExists(preferredPath)) {
+    const exists =
+      content !== undefined
+        ? await snapshotPathExists(content, preferredPath)
+        : await pathExists(preferredPath);
+    if (exists) {
       rootDir = preferred;
     }
   }
 
   if (rootDir === undefined) {
-    rootDir = await findConfigDirectory(cwd, filename);
+    rootDir = await findConfigDirectory(cwd, filename, content);
   }
 
   if (rootDir === undefined) {
@@ -70,7 +106,7 @@ export async function loadConfig(options: LoadConfigOptions = {}): Promise<LoadC
   }
 
   const configPath = path.join(rootDir, filename);
-  const loaded = await loadConfigFile(configPath);
+  const loaded = await loadConfigFile(configPath, content);
 
   return { configPath, rootDir, config: loaded.config };
 }

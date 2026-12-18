@@ -9,11 +9,15 @@ export {
   contentSourceForChangeSet,
   normalizeRepositoryRelativePath,
   readSnapshotTextOrThrow,
+  readSnapshotBytes,
+  listSnapshotFiles,
+  listSnapshotFilesMatchingGlobs,
 } from "./content.js";
 export type {
   FileContentProvider,
   FileContentSource,
   FileContentReadResult,
+  FileContentBytesResult,
   FileContentFailureReason,
   CreateFileContentProviderOptions,
 } from "./content.js";

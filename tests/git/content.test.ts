@@ -4,7 +4,9 @@ import { describe, expect, it } from "vitest";
 import {
   contentSourceForChangeSet,
   createFileContentProvider,
+  listSnapshotFilesMatchingGlobs,
   normalizeRepositoryRelativePath,
+  readSnapshotBytes,
 } from "../../src/git/content.js";
 import { runGit } from "../../src/git/exec.js";
 import { commitAll, createTempRepo, gitMutate, writeRepoFile } from "./temp-repo.js";
@@ -237,6 +239,37 @@ describe("FileContentProvider", () => {
     if (!read.ok) {
       expect(read.reason).toBe("error");
       expect(read.message).toMatch(/symlink/i);
+    }
+  });
+
+  it("lists and hashes staged files, ignoring dirty working-tree bytes", async () => {
+    const { root } = await createTempRepo();
+    await writeRepoFile(root, "schemas/user.json", '{"ok":true}\n');
+    await commitAll(root, "base");
+
+    await writeRepoFile(root, "schemas/user.json", '{"ok":"staged"}\n');
+    await gitMutate(root, ["add", "schemas/user.json"]);
+    await writeRepoFile(root, "schemas/user.json", '{"ok":"dirty"}\n');
+
+    const staged = createFileContentProvider({
+      repositoryRoot: root,
+      changeSet: { staged: true },
+    });
+    const working = createFileContentProvider({
+      repositoryRoot: root,
+      changeSet: {},
+    });
+
+    expect(await listSnapshotFilesMatchingGlobs(staged, ["schemas/**/*.json"])).toEqual([
+      "schemas/user.json",
+    ]);
+    const stagedBytes = await readSnapshotBytes(staged, "schemas/user.json");
+    const workingBytes = await readSnapshotBytes(working, "schemas/user.json");
+    expect(stagedBytes.ok).toBe(true);
+    expect(workingBytes.ok).toBe(true);
+    if (stagedBytes.ok && workingBytes.ok) {
+      expect(stagedBytes.content.toString("utf8")).toContain("staged");
+      expect(workingBytes.content.toString("utf8")).toContain("dirty");
     }
   });
 });

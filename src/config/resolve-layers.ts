@@ -1,17 +1,38 @@
 import path from "node:path";
+import type { FileContentProvider } from "../git/content.js";
 import { pathExists } from "../shared/repo-files.js";
 import { DEFAULT_CONFIG_FILENAME } from "./defaults.js";
 import type { ConfigLayer } from "./merge.js";
 import { loadConfigFile } from "./load-file.js";
 
+async function layerConfigExists(
+  absolutePath: string,
+  content?: FileContentProvider,
+): Promise<boolean> {
+  if (content === undefined) {
+    return pathExists(absolutePath);
+  }
+  const relative = path.relative(content.repositoryRoot, path.resolve(absolutePath));
+  if (relative.startsWith("..") || path.isAbsolute(relative)) {
+    return false;
+  }
+  const normalized = relative.replaceAll("\\", "/");
+  if (normalized.length === 0) {
+    return false;
+  }
+  return content.exists(normalized);
+}
+
 /**
  * Walk from `startDir` up to `rootDir` (inclusive) and load every `.axiomlet.yml`.
  * Returns layers ordered root-first (shallow → deep).
+ * When `content` is set, nested and root configs are read from the selected snapshot.
  */
 export async function loadConfigLayersForDirectory(
   repositoryRoot: string,
   startDir: string,
   filename: string = DEFAULT_CONFIG_FILENAME,
+  content?: FileContentProvider,
 ): Promise<ConfigLayer[]> {
   const root = path.resolve(repositoryRoot);
   let current = path.resolve(startDir);
@@ -22,10 +43,10 @@ export async function loadConfigLayersForDirectory(
   const deepestFirst: ConfigLayer[] = [];
   for (;;) {
     const candidate = path.join(current, filename);
-    if (await pathExists(candidate)) {
+    if (await layerConfigExists(candidate, content)) {
       const relativeDirectory =
         current === root ? "" : path.relative(root, current).replaceAll("\\", "/");
-      const loaded = await loadConfigFile(candidate);
+      const loaded = await loadConfigFile(candidate, content);
       deepestFirst.push({
         configPath: candidate,
         directory: current,
@@ -54,10 +75,11 @@ export async function loadConfigLayersForFile(
   repositoryRoot: string,
   filePath: string,
   filename: string = DEFAULT_CONFIG_FILENAME,
+  content?: FileContentProvider,
 ): Promise<ConfigLayer[]> {
   const absoluteFile = path.resolve(repositoryRoot, filePath);
   const startDir = path.dirname(absoluteFile);
-  return loadConfigLayersForDirectory(repositoryRoot, startDir, filename);
+  return loadConfigLayersForDirectory(repositoryRoot, startDir, filename, content);
 }
 
 /**

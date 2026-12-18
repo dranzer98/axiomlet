@@ -8,12 +8,13 @@ Axiomlet separates change selection, language analysis, policy evaluation, and r
 
 ```text
 CLI (init / check / rules / architecture / baseline)
-  -> load config (.axiomlet.yml, nested packages, packs, plugins)
   -> Git change set (working tree | --staged | --base <ref>)
   -> FileContentProvider (working-tree | index | HEAD)
+  -> load config (.axiomlet.yml, nested packages) from that snapshot
+  -> packs / plugins (paths still resolved on disk)
   -> language analyzers (normalized imports + diagnostics)
   -> expand analysis graph when rules need import closure
-  -> evaluate enabled rules (builtin + plugin)
+  -> evaluate enabled rules (builtin + plugin; stamps use the snapshot)
   -> severity filter, suppressions, optional baseline
   -> reporters (human / json / sarif / annotations / markdown)
   -> exit code
@@ -40,7 +41,13 @@ CLI (init / check / rules / architecture / baseline)
 
 ## Snapshot content
 
-`--staged` reads the Git index; `--base` reads `HEAD` for file text used in analysis; the default check reads the working tree (including untracked files). Path-only companion `exists` checks use the same provider when wired. See [concepts.md](./concepts.md).
+`--staged` reads the Git index; `--base` reads `HEAD`; the default check reads the working tree (including untracked files). The same provider supplies:
+
+- Root and nested `.axiomlet.yml` policy text
+- Analyzer / rule file bytes and companion `exists`
+- `generated-files` stamp membership and hashes
+
+Pack and plugin modules are still loaded from disk paths named by that trusted config. See [concepts.md](./concepts.md).
 
 ## Non-goals of this layout
 

@@ -3,6 +3,8 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { ConfigError, loadConfig } from "../../src/config/index.js";
+import { createFileContentProvider } from "../../src/git/content.js";
+import { commitAll, createTempRepo, gitMutate, writeRepoFile } from "../git/temp-repo.js";
 
 async function tempDir(): Promise<string> {
   return mkdtemp(path.join(os.tmpdir(), "axiomlet-config-"));
@@ -54,5 +56,44 @@ describe("loadConfig", () => {
 
     const result = await loadConfig({ cwd: nested });
     expect(result.rootDir).toBe(root);
+  });
+
+  it("loads staged config text instead of a weakened working-tree file", async () => {
+    const { root } = await createTempRepo();
+    await writeRepoFile(root, ".axiomlet.yml", "version: 1\nrules: {}\n");
+    await commitAll(root, "base");
+
+    await writeRepoFile(
+      root,
+      ".axiomlet.yml",
+      [
+        "version: 1",
+        "rules:",
+        "  protected-paths:",
+        "    severity: error",
+        "    options:",
+        "      paths:",
+        "        - src/generated/**",
+        "",
+      ].join("\n"),
+    );
+    await gitMutate(root, ["add", ".axiomlet.yml"]);
+    // Unstaged: weaken policy on disk.
+    await writeRepoFile(root, ".axiomlet.yml", "version: 1\nrules: {}\n");
+
+    const staged = createFileContentProvider({
+      repositoryRoot: root,
+      changeSet: { staged: true },
+    });
+    const working = createFileContentProvider({
+      repositoryRoot: root,
+      changeSet: {},
+    });
+
+    const stagedConfig = await loadConfig({ cwd: root, rootDir: root, content: staged });
+    expect(stagedConfig.config.rules["protected-paths"]?.severity).toBe("error");
+
+    const workingConfig = await loadConfig({ cwd: root, rootDir: root, content: working });
+    expect(workingConfig.config.rules["protected-paths"]).toBeUndefined();
   });
 });

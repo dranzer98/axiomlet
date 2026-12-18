@@ -2,6 +2,11 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { Finding, Rule, RuleContext } from "../core/types.js";
+import {
+  listSnapshotFilesMatchingGlobs,
+  readSnapshotBytes,
+  type FileContentProvider,
+} from "../git/content.js";
 import { isActiveChange } from "../shared/change-set.js";
 import { matchAnyGlob } from "../shared/glob.js";
 import { globWalkRoot, listFilesMatchingGlobs, pathExists } from "../shared/repo-files.js";
@@ -19,7 +24,8 @@ export interface GeneratedFileGroup {
   outputs: string[];
   /**
    * Optional repository-relative stamp file. When set, the stamp must equal the
-   * deterministic hash of all on-disk input and output files matched by this group.
+   * deterministic hash of all input and output files matched by this group in the
+   * selected Git snapshot (working tree, index, or HEAD).
    */
   stamp?: string;
   /**
@@ -33,22 +39,41 @@ export interface GeneratedFilesOptions {
   groups: GeneratedFileGroup[];
 }
 
-async function fileSha256(absolutePath: string): Promise<string> {
+async function fileSha256FromDisk(absolutePath: string): Promise<string> {
   const content = await readFile(absolutePath);
   return createHash("sha256").update(content).digest("hex");
+}
+
+async function fileSha256FromSnapshot(
+  content: FileContentProvider,
+  repositoryRelativePath: string,
+): Promise<string> {
+  const result = await readSnapshotBytes(content, repositoryRelativePath);
+  if (!result.ok) {
+    throw new Error(result.message);
+  }
+  return createHash("sha256").update(result.content).digest("hex");
 }
 
 /**
  * Build the canonical payload hashed into a generated-files stamp.
  * Lines are `path\\tsha256\\n` for every matched input and output file, sorted by path.
  * The stamp path itself is excluded even if it matches an outputs glob.
+ * When `content` is provided, file membership and bytes come from that snapshot.
  */
 export async function buildGeneratedStampPayload(
   repositoryRoot: string,
   group: Pick<GeneratedFileGroup, "inputs" | "outputs" | "stamp">,
+  content?: FileContentProvider,
 ): Promise<string> {
-  const inputFiles = await listFilesMatchingGlobs(repositoryRoot, group.inputs);
-  const outputFiles = await listFilesMatchingGlobs(repositoryRoot, group.outputs);
+  const inputFiles =
+    content !== undefined
+      ? await listSnapshotFilesMatchingGlobs(content, group.inputs)
+      : await listFilesMatchingGlobs(repositoryRoot, group.inputs);
+  const outputFiles =
+    content !== undefined
+      ? await listSnapshotFilesMatchingGlobs(content, group.outputs)
+      : await listFilesMatchingGlobs(repositoryRoot, group.outputs);
   const stampPath = group.stamp?.replaceAll("\\", "/");
   const all = [...new Set([...inputFiles, ...outputFiles])]
     .filter((filePath) => filePath !== stampPath)
@@ -56,7 +81,10 @@ export async function buildGeneratedStampPayload(
 
   const lines: string[] = [];
   for (const filePath of all) {
-    const digest = await fileSha256(path.resolve(repositoryRoot, filePath));
+    const digest =
+      content !== undefined
+        ? await fileSha256FromSnapshot(content, filePath)
+        : await fileSha256FromDisk(path.resolve(repositoryRoot, filePath));
     lines.push(`${filePath}\t${digest}`);
   }
   return `${lines.join("\n")}${lines.length > 0 ? "\n" : ""}`;
@@ -64,12 +92,14 @@ export async function buildGeneratedStampPayload(
 
 /**
  * Compute the full stamp file contents for a group (header + hash line + trailing newline).
+ * When `content` is provided, hashes the selected snapshot rather than the working tree.
  */
 export async function computeGeneratedStampContents(
   repositoryRoot: string,
   group: Pick<GeneratedFileGroup, "inputs" | "outputs" | "stamp">,
+  content?: FileContentProvider,
 ): Promise<string> {
-  const payload = await buildGeneratedStampPayload(repositoryRoot, group);
+  const payload = await buildGeneratedStampPayload(repositoryRoot, group, content);
   const digest = createHash("sha256").update(payload, "utf8").digest("hex");
   return `${GENERATED_STAMP_HEADER}\n${digest}\n`;
 }
@@ -179,6 +209,7 @@ export const generatedFilesRule: Rule = {
   async evaluate(context: RuleContext): Promise<Finding[]> {
     const options = context.options as GeneratedFilesOptions;
     const findings: Finding[] = [];
+    const content = context.content;
 
     const activePaths = context.changeSet.files
       .filter((file) => isActiveChange(file.kind))
@@ -223,8 +254,11 @@ export const generatedFilesRule: Rule = {
       }
 
       if (stampPath !== undefined && groupTouched) {
-        const absoluteStamp = path.resolve(context.repositoryRoot, stampPath);
-        if (!(await pathExists(absoluteStamp))) {
+        const stampExists =
+          content !== undefined
+            ? await content.exists(stampPath)
+            : await pathExists(path.resolve(context.repositoryRoot, stampPath));
+        if (!stampExists) {
           findings.push({
             ruleId: this.id,
             severity: context.severity,
@@ -235,9 +269,31 @@ export const generatedFilesRule: Rule = {
           continue;
         }
 
-        const expected = await computeGeneratedStampContents(context.repositoryRoot, group);
+        const expected = await computeGeneratedStampContents(
+          context.repositoryRoot,
+          group,
+          content,
+        );
         const expectedDigest = parseStampDigest(expected);
-        const actualRaw = await readFile(absoluteStamp, "utf8");
+
+        let actualRaw: string;
+        if (content !== undefined) {
+          const stampRead = await content.readText(stampPath);
+          if (!stampRead.ok) {
+            findings.push({
+              ruleId: this.id,
+              severity: context.severity,
+              filePath: stampPath,
+              message: `Generated-files groups[${i}] stamp "${stampPath}" could not be read: ${stampRead.message}`,
+              suggestion: `Ensure ${stampPath} is present in the selected snapshot and is UTF-8 text.`,
+            });
+            continue;
+          }
+          actualRaw = stampRead.content;
+        } else {
+          actualRaw = await readFile(path.resolve(context.repositoryRoot, stampPath), "utf8");
+        }
+
         const actualDigest = parseStampDigest(actualRaw);
         if (actualDigest === undefined) {
           findings.push({

@@ -144,4 +144,135 @@ rules:
     const json = JSON.parse(result.stdout) as { findings: unknown[] };
     expect(json.findings).toHaveLength(0);
   });
+
+  it("staged check uses staged policy, not a weakened working-tree config", async () => {
+    const { root } = await createTempRepo();
+    await writeRepoFile(root, "src/app.ts", "export const app = 1;\n");
+    await writeConfig(
+      root,
+      `version: 1
+rules:
+  no-forbidden-imports:
+    severity: error
+    options:
+      forbidden:
+        - lodash
+`,
+    );
+    await commitAll(root, "base");
+
+    await writeRepoFile(root, "src/app.ts", 'import "lodash";\nexport const app = 2;\n');
+    await gitMutate(root, ["add", "src/app.ts"]);
+
+    // Unstaged: disable the rule on disk so a disk-only loader would pass.
+    await writeConfig(root, "version: 1\nrules: {}\n");
+
+    const staged = await runCli(["check", "--staged", "--format", "json"], { cwd: root });
+    expect(staged.exitCode).toBe(1);
+    const stagedJson = JSON.parse(staged.stdout) as {
+      findings: Array<{ ruleId: string }>;
+    };
+    expect(stagedJson.findings.some((f) => f.ruleId === "no-forbidden-imports")).toBe(true);
+
+    const working = await runCli(["check", "--format", "json"], { cwd: root });
+    expect(working.exitCode).toBe(0);
+  });
+
+  it("base check uses HEAD policy, not a weakened working-tree config", async () => {
+    const { root } = await createTempRepo();
+    await writeRepoFile(root, "src/app.ts", "export const app = 1;\n");
+    await writeConfig(
+      root,
+      `version: 1
+rules:
+  no-forbidden-imports:
+    severity: error
+    options:
+      forbidden:
+        - lodash
+`,
+    );
+    await commitAll(root, "base");
+    const baseSha = (await gitMutate(root, ["rev-parse", "HEAD"])).trim();
+
+    await writeRepoFile(root, "src/app.ts", 'import "lodash";\nexport const app = 2;\n');
+    await commitAll(root, "feature");
+
+    // Dirty WT weakens policy; --base must still evaluate HEAD policy.
+    await writeConfig(root, "version: 1\nrules: {}\n");
+
+    const result = await runCli(["check", "--base", baseSha, "--format", "json"], {
+      cwd: root,
+    });
+    expect(result.exitCode).toBe(1);
+    const json = JSON.parse(result.stdout) as {
+      findings: Array<{ ruleId: string }>;
+    };
+    expect(json.findings.some((f) => f.ruleId === "no-forbidden-imports")).toBe(true);
+  });
+
+  it("generated-files stamp validation follows the staged snapshot", async () => {
+    const { root } = await createTempRepo();
+    await writeRepoFile(root, "schemas/user.json", '{"ok":true}\n');
+    await writeRepoFile(root, "src/generated/user.ts", "export const ok = true;\n");
+    await writeConfig(
+      root,
+      `version: 1
+rules:
+  generated-files:
+    severity: error
+    options:
+      groups:
+        - inputs:
+            - "schemas/**/*.json"
+          outputs:
+            - "src/generated/**"
+          stamp: "src/generated/.axiomlet-stamp"
+`,
+    );
+    await commitAll(root, "base");
+
+    const { computeGeneratedStampContents } = await import("../../src/index.js");
+    const group = {
+      inputs: ["schemas/**/*.json"],
+      outputs: ["src/generated/**"],
+      stamp: "src/generated/.axiomlet-stamp",
+    };
+
+    await writeRepoFile(root, "schemas/user.json", '{"ok":false}\n');
+    await writeRepoFile(root, "src/generated/user.ts", "export const ok = false;\n");
+    await writeRepoFile(
+      root,
+      "src/generated/.axiomlet-stamp",
+      await computeGeneratedStampContents(root, group),
+    );
+    await gitMutate(root, [
+      "add",
+      "schemas/user.json",
+      "src/generated/user.ts",
+      "src/generated/.axiomlet-stamp",
+    ]);
+
+    // Dirty WT: break stamp and outputs so a disk-only check would fail.
+    await writeRepoFile(root, "src/generated/user.ts", 'export const ok = "dirty";\n');
+    await writeRepoFile(
+      root,
+      "src/generated/.axiomlet-stamp",
+      "axiomlet-generated-stamp 1\n" + "0".repeat(64) + "\n",
+    );
+
+    const staged = await runCli(["check", "--staged", "--format", "json"], { cwd: root });
+    expect(staged.exitCode).toBe(0);
+
+    const working = await runCli(["check", "--format", "json"], { cwd: root });
+    expect(working.exitCode).toBe(1);
+    const workingJson = JSON.parse(working.stdout) as {
+      findings: Array<{ ruleId: string; message: string }>;
+    };
+    expect(
+      workingJson.findings.some(
+        (f) => f.ruleId === "generated-files" && f.message.includes("does not match"),
+      ),
+    ).toBe(true);
+  });
 });

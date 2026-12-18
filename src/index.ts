@@ -155,6 +155,7 @@ export {
   normalizeConfigWithDisables,
   loadConfig,
   loadConfigFile,
+  parseConfigFileText,
   findConfigDirectory,
   mergeConfigs,
   mergeConfigLayers,
@@ -173,6 +174,7 @@ export type {
   FileContentProvider,
   FileContentSource,
   FileContentReadResult,
+  FileContentBytesResult,
   FileContentFailureReason,
   CreateFileContentProviderOptions,
 } from "./git/index.js";
@@ -188,6 +190,9 @@ export {
   createWorkingTreeContentProvider,
   contentSourceForChangeSet,
   normalizeRepositoryRelativePath,
+  readSnapshotBytes,
+  listSnapshotFiles,
+  listSnapshotFilesMatchingGlobs,
 } from "./git/index.js";
 
 export { PLUGIN_API_VERSION } from "./plugins/index.js";
