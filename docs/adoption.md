@@ -5,7 +5,9 @@ Teams adopting Axiomlet often need two controls:
 1. **Suppressions** (exceptions) for known, explained cases
 2. **Baselines** so existing violations do not fail CI while new ones still do
 
-Both rely on a stable **finding identity**:
+Baseline create/update details live in [baselines.md](./baselines.md). This page covers shared identity, suppressions, and filter order.
+
+## Finding identity
 
 `ruleId` + `filePath` + `line` (0 if unknown) + `column` (0 if unknown) + `message`
 
@@ -65,47 +67,17 @@ Also supported: `# ...` (Python-style) and `/* ... */` block comments.
 
 Directives without a non-empty reason are ignored (they do not suppress). Path-only findings cannot be suppressed inline; use config suppressions instead.
 
-## Baselines
+## Baselines (summary)
 
-A baseline is a deterministic JSON snapshot of known findings (default file: `.axiomlet-baseline.json`).
-
-```json
-{
-  "version": 1,
-  "findings": [
-    {
-      "ruleId": "no-forbidden-imports",
-      "filePath": "src/a.ts",
-      "message": "Forbidden import \"lodash\"",
-      "location": { "line": 1, "column": 10 }
-    }
-  ]
-}
-```
-
-Findings whose identity appears in the baseline are excluded from the report and from exit-code `1`. New findings still fail.
-
-### Enable a baseline
-
-- Config: `baseline: .axiomlet-baseline.json`
-- CLI: `axiomlet check --baseline` or `axiomlet check --baseline path/to/file.json`
-- Disable for one run: `axiomlet check --no-baseline`
-
-A missing baseline file is treated as empty (no exclusions). Invalid JSON or schema yields exit `2`.
-
-### Create or refresh
+A baseline is a deterministic JSON snapshot of known findings (default: `.axiomlet-baseline.json`). Findings whose identity appears in the baseline are excluded from the report and from exit code `1`. New findings still fail.
 
 ```bash
-# Preferred helpers (same underlying write)
 axiomlet baseline update
-axiomlet baseline update --output .axiomlet-baseline.json
-axiomlet check --update-baseline
-axiomlet check --update-baseline .axiomlet-baseline.json
+axiomlet check --baseline
+axiomlet check --no-baseline
 ```
 
-Update writes findings **after** suppressions (suppressed items are not baselined), then applies the new baseline so the same run exits clean for those identities.
-
-Baseline documents omit timestamps so regeneration stays bit-stable for the same finding set.
+Full guide: [baselines.md](./baselines.md).
 
 ## Human reporter notes
 

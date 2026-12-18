@@ -83,7 +83,7 @@ Unknown top-level keys continue to be **rejected** (fail closed).
 
 ## CLI and Action pins
 
-Pin both the GitHub Action ref (or GitLab job) and the npm package version in CI. Prefer release tags over moving branches. See [ci.md](./ci.md).
+Pin both the GitHub Action ref (or GitLab job) and the npm package version in CI. Prefer release tags over moving branches. See [ci.md](./ci/index.md).
 
 ## What is not guaranteed
 

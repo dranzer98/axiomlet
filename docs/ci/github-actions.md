@@ -1,0 +1,66 @@
+# GitHub Actions
+
+Marketplace listing uses the **repository-root** [`action.yml`](../../action.yml). The same manifest is kept under [`action/`](../../action/) for path-based pins. Until a release tag that includes root `action.yml` exists, prefer the path pin below (works on `v0.2.0`).
+
+```yaml
+- uses: actions/checkout@v4
+  with:
+    fetch-depth: 0
+
+- uses: actions/setup-node@v4
+  with:
+    node-version: 22
+
+- uses: dranzer98/axiomlet/action@v0.2.0
+  with:
+    version: "0.2.0"
+    base: origin/main
+```
+
+After a Marketplace readiness tag that includes root `action.yml`, you can also pin `uses: dranzer98/axiomlet@vX.Y.Z` (same inputs). Full example with SARIF upload: [`examples/github-workflows/policy.yml`](../../examples/github-workflows/policy.yml). Action inputs and outputs: [`action/README.md`](../../action/README.md).
+
+## GitHub code scanning (SARIF)
+
+```yaml
+- uses: dranzer98/axiomlet/action@v0.2.0
+  id: axiomlet
+  with:
+    version: "0.2.0"
+    base: origin/${{ github.base_ref }}
+    sarif-file: axiomlet.sarif
+    fail-on-findings: "false"
+
+- uses: github/codeql-action/upload-sarif@v3
+  with:
+    sarif_file: axiomlet.sarif
+
+- if: steps.axiomlet.outputs.exit-code == '1'
+  run: exit 1
+```
+
+Format field mapping: [reporting.md](../reporting.md).
+
+## Pull-request annotations and job summary
+
+The engine stays local-first: it only prints formats. The workflow posts them.
+
+- `--format annotations` emits GitHub workflow commands so findings show as inline PR annotations.
+- `--format markdown` emits Markdown suitable for `$GITHUB_STEP_SUMMARY`.
+
+```yaml
+- name: Annotations
+  run: npx --yes axiomlet@0.2.0 check --base origin/main --format annotations
+  continue-on-error: true
+
+- name: Job summary
+  if: always()
+  run: npx --yes axiomlet@0.2.0 check --base origin/main --format markdown >> "$GITHUB_STEP_SUMMARY"
+```
+
+Full example (annotations, job summary, optional SARIF upload): [`examples/github-workflows/pr-reports.yml`](../../examples/github-workflows/pr-reports.yml). Details: [reporting.md](../reporting.md).
+
+## GitHub Marketplace listing
+
+Publishing the action to the Marketplace is a **manual** maintainer step (not done by CI in this repository). Full checklist: [marketplace.md](../marketplace.md).
+
+Until Marketplace publish completes, consumers can still reference the action from this repository by tag or SHA.

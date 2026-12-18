@@ -1,0 +1,24 @@
+$ axiomlet --version
+axiomlet 0.2.0
+
+$ axiomlet rules
+Builtin rules (19):
+  api-documentation [error] - Require public API export symbols from changed sources to be mentioned in configured docs.
+  architecture-boundaries [error] - Define allowed dependency directions between repository layers.
+  changelog-required [error] - Require a changelog path to be included in the change set when matching paths change.
+  commit-message [error] - Enforce commit subject policies for commits in the change-set range (requires --base).
+  config-consistency [error] - Keep related project config files aligned (shared JSON/YAML values and companion change-set paths).
+  dependency-allowlist [error] - Require imports on matching files to match at least one configured allowed pattern.
+  documentation-required [error] - Require documentation paths to appear in the change set when matching source paths change.
+  env-consistency [error] - Require environment variable names used in changed sources to appear in declared env catalogs.
+  file-scope [error] - Restrict which paths may change according to configured policies.
+  generated-files [error] - Require generated outputs (and optional stamps) to stay consistent with their generator inputs.
+  naming-conventions [error] - Enforce basename naming styles or regexes for matching paths.
+  no-circular-dependencies [error] - Detect circular dependencies among resolved local imports.
+  no-forbidden-imports [error] - Prevent importing configured prohibited modules or dependency paths.
+  ownership [error] - Require configured ownership coverage for changed paths.
+  package-boundaries [error] - Define allowed dependency directions between repository packages.
+  protected-paths [warning] - Detect modifications to protected files or directories.
+  required-files [error] - Require configured companion files (exists / changed / exists-and-changed) when matching paths change.
+  required-migrations [error] - Require migration companion files to exist (and optionally join the change set) when migration paths change.
+  required-tests [error] - Require corresponding test files (exists / changed / exists-and-changed) when configured source files change.

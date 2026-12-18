@@ -91,7 +91,7 @@ Paths are repository-relative. Empty runs emit `results: []` with an empty `rule
     sarif_file: axiomlet.sarif
 ```
 
-Use `continue-on-error` (or a dedicated step that always uploads) when you want code scanning alerts even if the check exits `1`. Prefer publishing a pinned `axiomlet` version when available; until then install from source as in [ci.md](./ci.md).
+Use `continue-on-error` (or a dedicated step that always uploads) when you want code scanning alerts even if the check exits `1`. Prefer publishing a pinned `axiomlet` version when available; until then install from source as in [ci.md](./ci/index.md).
 
 ## Annotations (`--format annotations`)
 
@@ -124,4 +124,4 @@ Writes a Markdown report intended for the GitHub Actions job summary (`$GITHUB_S
 
 The report includes a title, optional human preamble as blockquotes, finding headings with severity / rule / path, remediation bullets, dependency paths, and analyzer diagnostics when present.
 
-Full pull-request-oriented workflow example (annotations + job summary + optional SARIF): [`examples/github-workflows/pr-reports.yml`](../examples/github-workflows/pr-reports.yml). See also [ci.md](./ci.md).
+Full pull-request-oriented workflow example (annotations + job summary + optional SARIF): [`examples/github-workflows/pr-reports.yml`](../examples/github-workflows/pr-reports.yml). See also [ci.md](./ci/index.md).

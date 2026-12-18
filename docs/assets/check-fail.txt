@@ -1,0 +1,12 @@
+$ axiomlet check --staged
+Loaded config: .axiomlet.yml (1 rule enabled)
+Changed files (staged): 2
+  added=1 modified=1 deleted=0 renamed=0
+Language analysis: 3 file(s) analyzed
+
+error architecture-boundaries src/domain/leak.ts:1:25 Layer "domain" must not import layer "infrastructure" (via "../infrastructure/db.js").
+  remediation: Allow "infrastructure" in architecture-boundaries layer "domain".mayImport, or remove the dependency.
+  path: src/domain/leak.ts -> src/infrastructure/db.ts
+
+Summary: 1 finding(s) (error=1 warning=0 info=0)
+exit:1
