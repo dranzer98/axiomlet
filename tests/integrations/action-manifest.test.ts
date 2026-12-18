@@ -14,7 +14,7 @@ describe("GitHub Action manifest", () => {
       description: string;
       author: string;
       branding: { icon: string; color: string };
-      inputs: Record<string, { default?: string }>;
+      inputs: Record<string, { default?: string; description?: string }>;
       outputs: Record<string, unknown>;
       runs: { using: string };
     };
@@ -28,6 +28,8 @@ describe("GitHub Action manifest", () => {
     expect(manifest.inputs["version"]?.default).toBe("0.3.0");
     expect(manifest.inputs["sarif-file"]).toBeDefined();
     expect(manifest.inputs["fail-on-findings"]?.default).toBe("true");
+    expect(manifest.inputs["base"]?.default).toBe("");
+    expect(manifest.inputs["base"]?.description ?? "").toContain("GITHUB_BASE_REF");
     expect(manifest.outputs["exit-code"]).toBeDefined();
     expect(manifest.outputs["sarif-file"]).toBeDefined();
   });

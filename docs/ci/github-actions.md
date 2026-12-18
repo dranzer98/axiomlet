@@ -17,6 +17,8 @@ Marketplace listing uses the **repository-root** [`action.yml`](../../action.yml
     base: origin/main
 ```
 
+On `pull_request` / `pull_request_target` jobs you may omit `base`; the Action infers `origin/<pr-base>` from `GITHUB_BASE_REF` or `GITHUB_EVENT_PATH`. If inference is not possible, the Action fails instead of running a working-tree-only check (a clean checkout can otherwise pass with zero findings). Pass an explicit `base` on `push` and other non-PR events.
+
 After a Marketplace readiness tag that includes root `action.yml`, you can also pin `uses: dranzer98/axiomlet@vX.Y.Z` (same inputs). Full example with SARIF upload: [`examples/github-workflows/policy.yml`](../../examples/github-workflows/policy.yml). Action inputs and outputs: [`action/README.md`](../../action/README.md).
 
 ## GitHub code scanning (SARIF)

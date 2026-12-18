@@ -141,7 +141,7 @@ Exit codes for `check`: `0` no error findings, `1` error-severity violations, `2
 
 ## CI
 
-- GitHub Action: root [`action.yml`](./action.yml) and [`action/`](./action/). Pin `uses: dranzer98/axiomlet@v0.3.0` or `uses: dranzer98/axiomlet/action@v0.3.0` with `version: "0.3.0"`
+- GitHub Action: root [`action.yml`](./action.yml) and [`action/`](./action/). Pin `uses: dranzer98/axiomlet@v0.3.0` or `uses: dranzer98/axiomlet/action@v0.3.0` with `version: "0.3.0"`. Omitting `base` on pull_request jobs infers the PR base; otherwise pass `base` (or `staged`) explicitly.
 - Examples: [`examples/github-workflows/`](./examples/github-workflows/)
 - GitLab: [`integrations/gitlab/axiomlet.gitlab-ci.yml`](./integrations/gitlab/axiomlet.gitlab-ci.yml)
 - Docs: [docs/ci/index.md](./docs/ci/index.md), [docs/hooks.md](./docs/hooks.md)
