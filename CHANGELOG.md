@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - GitHub Action: when `base` is omitted, infer the PR base from `GITHUB_BASE_REF` / `GITHUB_EVENT_PATH`, or fail clearly. Do not fall back to a working-tree-only check that can silently pass on a clean CI checkout.
+- `check` loads root/nested `.axiomlet.yml` and validates `generated-files` stamps from the selected Git snapshot (working tree / index / `HEAD`), not always from disk, so dirty working-tree policy or stamp edits cannot silently weaken `--staged` or `--base` checks.
 
 ### Changed
 

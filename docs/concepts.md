@@ -47,7 +47,7 @@ The policy engine stays language-agnostic; analyzers are pluggable. See [support
 
 ## Working tree, staged, and base
 
-| Mode | Changed paths | File text / companion `exists` |
+| Mode | Changed paths | Policy config, file text, companion `exists`, generated stamps |
 | --- | --- | --- |
 | Default | Working tree vs `HEAD` (includes untracked) | Working tree |
 | `--staged` | Index vs `HEAD` | Git index |
@@ -55,12 +55,14 @@ The policy engine stays language-agnostic; analyzers are pluggable. See [support
 
 Deleted seeds are skipped for content analysis. Missing or binary reads become structured failures or analyzer diagnostics.
 
+Root and nested `.axiomlet.yml` files, plus `generated-files` stamp verification, use the same snapshot as analysis. A dirty working-tree edit cannot silently weaken staged or `--base` policy.
+
 ## How a check works
 
 ![Axiomlet check pipeline: Git changes to content providers to analyzers to rules to reporters](./assets/architecture-pipeline.svg)
 
-1. Discover the Git repository root and load the root `.axiomlet.yml` (plus any nested package configs).
-2. Compute a **change set** (working-tree, `--staged`, or `--base <ref>`). Diffs use Git rename (`-M`) and copy (`-C`) detection; copies appear as added at the destination.
+1. Discover the Git repository root and compute a **change set** (working-tree, `--staged`, or `--base <ref>`). Diffs use Git rename (`-M`) and copy (`-C`) detection; copies appear as added at the destination.
+2. Load the root `.axiomlet.yml` (plus nested package configs) from the snapshot that matches the change mode.
 3. Partition changed files by nearest config, merge root→package policies, and apply each effective `include` / `exclude`.
 4. Load configured local plugins (custom rules and analyzers) from disk.
 5. Run language analyzers on the change set (shared analysis graph, including plugin analyzers). File bytes come from a content provider matched to the change mode.

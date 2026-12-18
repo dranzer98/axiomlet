@@ -1,6 +1,10 @@
 # Configuration
 
-Axiomlet reads **`.axiomlet.yml`** from the repository root (preferred when running inside a Git repo). Nested packages may add their own `.axiomlet.yml` files; see [monorepo.md](./monorepo.md) for merge and override rules. Scaffold a starter file with:
+Axiomlet reads **`.axiomlet.yml`** from the repository root (preferred when running inside a Git repo). Nested packages may add their own `.axiomlet.yml` files; see [monorepo.md](./monorepo.md) for merge and override rules.
+
+During `check`, root and nested configs are loaded from the same Git snapshot as analysis: working tree by default, the index with `--staged`, or `HEAD` with `--base`. Unstaged edits to `.axiomlet.yml` do not affect `--staged` / `--base` policy evaluation.
+
+Scaffold a starter file with:
 
 ```bash
 axiomlet init

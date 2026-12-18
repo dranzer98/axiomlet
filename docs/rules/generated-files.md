@@ -16,7 +16,7 @@ Each group:
 | --- | --- | --- | --- |
 | `inputs` | `string[]` | yes | Globs for generator inputs (schemas, protos, OpenAPI, etc.) |
 | `outputs` | `string[]` | yes | Globs for generated outputs |
-| `stamp` | `string` | no | Repository-relative stamp file. When set, input changes require this stamp in the change set, and the stamp must match the current inputs+outputs hash |
+| `stamp` | `string` | no | Repository-relative stamp file. When set, input changes require this stamp in the change set, and the stamp must match the inputs+outputs hash in the selected snapshot |
 | `requireOutputsInChangeSet` | `boolean` | no | When `true` (default), an input change requires the stamp (if set) or at least one matching output in the change set |
 
 ### Stamp format
@@ -28,7 +28,7 @@ axiomlet-generated-stamp 1
 <sha256 hex of canonical payload>
 ```
 
-The payload is sorted lines of `path<TAB>sha256(file bytes)` for every on-disk file matching the group's `inputs` and `outputs` (the stamp path itself is excluded). Use `computeGeneratedStampContents` from the package API when scripting stamp refresh.
+The payload is sorted lines of `path<TAB>sha256(file bytes)` for every file matching the group's `inputs` and `outputs` in the selected Git snapshot (working tree, index, or `HEAD`; the stamp path itself is excluded). Use `computeGeneratedStampContents` from the package API when scripting stamp refresh (pass a `FileContentProvider` when hashing a non-working-tree snapshot).
 
 ### Example
 

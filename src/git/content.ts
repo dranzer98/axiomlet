@@ -5,12 +5,16 @@
  * - `--base` comparisons read `HEAD` (committed tip of the evaluated range)
  * - default / working-tree checks read the working tree
  *
- * Never mutates the repository. Paths are confined to the repository root.
+ * Used for analysis bytes, companion existence, policy `.axiomlet.yml` loads,
+ * and generated-file stamp hashing. Never mutates the repository. Paths are
+ * confined to the repository root.
  */
 
 import { access, lstat, readFile, realpath } from "node:fs/promises";
 import path from "node:path";
 import type { ChangeSet } from "../core/types.js";
+import { matchAnyGlob } from "../shared/glob.js";
+import { listFilesMatchingGlobs } from "../shared/repo-files.js";
 import { GitError, runGit, runGitBytes } from "./exec.js";
 
 export type FileContentSource = "working-tree" | "index" | "head";
@@ -19,6 +23,15 @@ export type FileContentFailureReason = "missing" | "binary" | "error";
 
 export type FileContentReadResult =
   | { ok: true; content: string; source: FileContentSource }
+  | {
+      ok: false;
+      reason: FileContentFailureReason;
+      message: string;
+      source: FileContentSource;
+    };
+
+export type FileContentBytesResult =
+  | { ok: true; content: Buffer; source: FileContentSource }
   | {
       ok: false;
       reason: FileContentFailureReason;
@@ -300,6 +313,159 @@ export async function readSnapshotTextOrThrow(
     throw new Error(result.message);
   }
   return result.content;
+}
+
+/**
+ * Read raw bytes from the selected snapshot (no binary rejection).
+ * Used for deterministic stamp hashing of inputs and outputs.
+ */
+export async function readSnapshotBytes(
+  provider: FileContentProvider,
+  repositoryRelativePath: string,
+): Promise<FileContentBytesResult> {
+  let relative: string;
+  try {
+    relative = normalizeRepositoryRelativePath(provider.repositoryRoot, repositoryRelativePath);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return { ok: false, reason: "error", message, source: provider.source };
+  }
+  if (provider.source === "working-tree") {
+    return readWorkingTreeBytes(provider.repositoryRoot, relative);
+  }
+  return readGitObjectBytes(provider.repositoryRoot, provider.source, relative);
+}
+
+async function readWorkingTreeBytes(
+  repositoryRoot: string,
+  relativePath: string,
+): Promise<FileContentBytesResult> {
+  const absolute = path.resolve(repositoryRoot, relativePath);
+  try {
+    const stats = await lstat(absolute);
+    if (stats.isSymbolicLink() && !(await pathStaysInsideRepository(repositoryRoot, absolute))) {
+      return {
+        ok: false,
+        reason: "error",
+        message: `Refusing to follow symlink "${relativePath}" outside the repository.`,
+        source: "working-tree",
+      };
+    }
+    const buffer = await readFile(absolute);
+    return { ok: true, content: buffer, source: "working-tree" };
+  } catch (error) {
+    const err = error as NodeJS.ErrnoException;
+    if (err.code === "ENOENT") {
+      return {
+        ok: false,
+        reason: "missing",
+        message: `File "${relativePath}" does not exist in the working tree.`,
+        source: "working-tree",
+      };
+    }
+    const message = error instanceof Error ? error.message : String(error);
+    return {
+      ok: false,
+      reason: "error",
+      message: `Failed to read "${relativePath}" from the working tree: ${message}`,
+      source: "working-tree",
+    };
+  }
+}
+
+async function readGitObjectBytes(
+  repositoryRoot: string,
+  source: Exclude<FileContentSource, "working-tree">,
+  relativePath: string,
+): Promise<FileContentBytesResult> {
+  const result = await runGitBytes({
+    cwd: repositoryRoot,
+    args: ["show", gitObjectSpec(source, relativePath)],
+    allowFailure: true,
+    allowEmpty: true,
+  });
+  if (result.exitCode !== 0) {
+    const stderr = result.stderr.trim();
+    const missing =
+      /exists on disk/i.test(stderr) ||
+      /does not exist/i.test(stderr) ||
+      /pathspec/i.test(stderr) ||
+      /invalid object/i.test(stderr) ||
+      /Not a valid object name/i.test(stderr) ||
+      result.exitCode === 128;
+    return {
+      ok: false,
+      reason: missing ? "missing" : "error",
+      message:
+        stderr.length > 0
+          ? `Failed to read "${relativePath}" from the ${source} snapshot: ${stderr}`
+          : `File "${relativePath}" is not available in the ${source} snapshot.`,
+      source,
+    };
+  }
+  return { ok: true, content: result.stdout, source };
+}
+
+function parseNulSeparatedPaths(stdout: string): string[] {
+  if (stdout.length === 0) {
+    return [];
+  }
+  return stdout
+    .split("\0")
+    .map((entry) => entry.replaceAll("\\", "/"))
+    .filter((entry) => entry.length > 0);
+}
+
+/**
+ * List every file path present in the selected snapshot.
+ * Working-tree listings include untracked files (same walk as disk globs).
+ * Index and HEAD listings use read-only Git (`ls-files` / `ls-tree`).
+ */
+export async function listSnapshotFiles(provider: FileContentProvider): Promise<string[]> {
+  if (provider.source === "working-tree") {
+    return listFilesMatchingGlobs(provider.repositoryRoot, ["**/*"]);
+  }
+  if (provider.source === "index") {
+    const stdout = await runGit({
+      cwd: provider.repositoryRoot,
+      args: ["ls-files", "-z"],
+      allowEmpty: true,
+    });
+    return parseNulSeparatedPaths(stdout).sort((a, b) => a.localeCompare(b));
+  }
+  const stdout = await runGit({
+    cwd: provider.repositoryRoot,
+    args: ["ls-tree", "-r", "--name-only", "-z", "HEAD"],
+    allowEmpty: true,
+  });
+  return parseNulSeparatedPaths(stdout).sort((a, b) => a.localeCompare(b));
+}
+
+/**
+ * List repository-relative files that match any of the given globs in the
+ * selected snapshot (not always the working tree).
+ */
+export async function listSnapshotFilesMatchingGlobs(
+  provider: FileContentProvider,
+  patterns: readonly string[],
+): Promise<string[]> {
+  if (provider.source === "working-tree") {
+    return listFilesMatchingGlobs(provider.repositoryRoot, patterns);
+  }
+
+  const candidates = new Set(await listSnapshotFiles(provider));
+  for (const pattern of patterns) {
+    if (!/[*?]/.test(pattern)) {
+      const normalized = pattern.replaceAll("\\", "/");
+      if (await provider.exists(normalized)) {
+        candidates.add(normalized);
+      }
+    }
+  }
+
+  return [...candidates]
+    .filter((filePath) => matchAnyGlob(patterns, filePath))
+    .sort((a, b) => a.localeCompare(b));
 }
 
 /** Re-export runGit for tests that assert allowlisting still works. */

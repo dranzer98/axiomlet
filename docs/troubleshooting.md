@@ -15,8 +15,10 @@ Practical issues seen with the current CLI and Action. Prefer precise config fix
 | Symptom | Likely cause | What to try |
 | --- | --- | --- |
 | `--base` cannot resolve ref | Shallow clone | `fetch-depth: 0` / `GIT_DEPTH: 0` ([ci/index.md](./ci/index.md)). |
-| `--staged` disagrees with editor buffer | Analysis uses the index, not dirty WT bytes | Stage the intended content, or run without `--staged`. |
+| `--staged` disagrees with editor buffer | Analysis, policy config, and stamps use the index, not dirty WT bytes | Stage the intended content, or run without `--staged`. |
 | Deleted companion still "exists" on `--staged` | Companion blob remains in the index | Stage the deletion too, or use working-tree check. |
+| Local `.axiomlet.yml` edit ignored under `--staged` / `--base` | Policy is read from the selected snapshot | Stage or commit the config change, or run a working-tree check. |
+| Stamp mismatch only on working-tree check | Dirty outputs/stamp on disk; index/`HEAD` still match | Regenerate and stage stamp+outputs together, or fix the working tree. |
 
 ## Analyzers
 

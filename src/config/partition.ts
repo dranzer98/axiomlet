@@ -1,4 +1,5 @@
 import type { ChangeSet, ChangedFile } from "../core/types.js";
+import type { FileContentProvider } from "../git/content.js";
 import type { ConfigLayer } from "./merge.js";
 import { mergeConfigLayers } from "./merge.js";
 import type { AxiomletConfig } from "./types.js";
@@ -17,11 +18,13 @@ export interface ConfigPartition {
 /**
  * Partition a change set by nearest nested `.axiomlet.yml`, merging root→package.
  * Files with no config layers (should not happen when root exists) are skipped.
+ * When `content` is set, nested configs are loaded from the selected snapshot.
  */
 export async function partitionChangeSetByConfig(
   repositoryRoot: string,
   changeSet: ChangeSet,
   filename?: string,
+  content?: FileContentProvider,
 ): Promise<ConfigPartition[]> {
   const groups = new Map<
     string,
@@ -33,7 +36,7 @@ export async function partitionChangeSetByConfig(
 
   const sortedFiles = [...changeSet.files].sort((a, b) => a.path.localeCompare(b.path));
   for (const file of sortedFiles) {
-    const layers = await loadConfigLayersForFile(repositoryRoot, file.path, filename);
+    const layers = await loadConfigLayersForFile(repositoryRoot, file.path, filename, content);
     if (layers.length === 0) {
       continue;
     }

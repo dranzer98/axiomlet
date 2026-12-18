@@ -291,28 +291,6 @@ async function evaluateRepository(
     };
   }
 
-  let configPath: string;
-  let config: AxiomletConfig;
-  try {
-    const loaded = await loadConfig({ cwd, rootDir: repositoryRoot });
-    configPath = loaded.configPath;
-    config = loaded.config;
-  } catch (error) {
-    if (error instanceof ConfigError) {
-      return {
-        exitCode: EXIT_ERROR,
-        stdout: "",
-        stderr: `${error.message}\n`,
-      };
-    }
-    const message = error instanceof Error ? error.message : String(error);
-    return {
-      exitCode: EXIT_ERROR,
-      stdout: "",
-      stderr: `Failed to load configuration: ${message}\n`,
-    };
-  }
-
   let changeSet: ChangeSet;
   try {
     const gitOptions: GitChangeOptions = { repositoryRoot };
@@ -337,11 +315,34 @@ async function evaluateRepository(
     };
   }
 
+  // Policy and analysis both follow the selected snapshot (working tree / index / HEAD).
   const content = createFileContentProvider({ repositoryRoot, changeSet });
+
+  let configPath: string;
+  let config: AxiomletConfig;
+  try {
+    const loaded = await loadConfig({ cwd, rootDir: repositoryRoot, content });
+    configPath = loaded.configPath;
+    config = loaded.config;
+  } catch (error) {
+    if (error instanceof ConfigError) {
+      return {
+        exitCode: EXIT_ERROR,
+        stdout: "",
+        stderr: `${error.message}\n`,
+      };
+    }
+    const message = error instanceof Error ? error.message : String(error);
+    return {
+      exitCode: EXIT_ERROR,
+      stdout: "",
+      stderr: `Failed to load configuration: ${message}\n`,
+    };
+  }
 
   let partitions;
   try {
-    partitions = await partitionChangeSetByConfig(repositoryRoot, changeSet);
+    partitions = await partitionChangeSetByConfig(repositoryRoot, changeSet, undefined, content);
   } catch (error) {
     if (error instanceof ConfigError) {
       return {

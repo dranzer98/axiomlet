@@ -13,7 +13,7 @@ export { normalizeConfig, normalizeConfigWithDisables } from "./normalize.js";
 export type { NormalizedConfigWithDisables } from "./normalize.js";
 export { loadConfig, findConfigDirectory } from "./load.js";
 export type { LoadConfigOptions } from "./load.js";
-export { loadConfigFile } from "./load-file.js";
+export { loadConfigFile, parseConfigFileText } from "./load-file.js";
 export type { LoadedConfigFile } from "./load-file.js";
 export { mergeConfigs, mergeConfigLayers } from "./merge.js";
 export type { ConfigLayer } from "./merge.js";
