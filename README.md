@@ -78,7 +78,15 @@ error architecture-boundaries src/domain/leak.ts Layer "domain" must not import 
 Summary: 1 finding(s) (error=1 warning=0 info=0)
 ```
 
-Exit code `1` means error-severity violations (safe for CI). More: [docs/getting-started.md](./docs/getting-started.md). Captures: [docs/assets/](./docs/assets/).
+Companion miss (real CLI; changed source without its test in the change set):
+
+![Terminal screenshot of axiomlet check --staged failing because a changed source file is missing its required test companion](./docs/assets/check-fail-missing-companion.png)
+
+Clean staged check:
+
+![Terminal screenshot of axiomlet check --staged succeeding with no policy violations](./docs/assets/check-pass-clean.png)
+
+Exit code `1` means error-severity violations (safe for CI). More: [docs/getting-started.md](./docs/getting-started.md). Assets: [docs/assets/](./docs/assets/).
 
 ## Configuration (minimal)
 

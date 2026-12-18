@@ -57,13 +57,17 @@ Deleted seeds are skipped for content analysis. Missing or binary reads become s
 
 ## How a check works
 
+![Axiomlet check pipeline: Git changes to content providers to analyzers to rules to reporters](./assets/architecture-pipeline.svg)
+
 1. Discover the Git repository root and load the root `.axiomlet.yml` (plus any nested package configs).
 2. Compute a **change set** (working-tree, `--staged`, or `--base <ref>`). Diffs use Git rename (`-M`) and copy (`-C`) detection; copies appear as added at the destination.
 3. Partition changed files by nearest config, merge root→package policies, and apply each effective `include` / `exclude`.
 4. Load configured local plugins (custom rules and analyzers) from disk.
-5. Run language analyzers on the change set (shared analysis graph, including plugin analyzers).
+5. Run language analyzers on the change set (shared analysis graph, including plugin analyzers). File bytes come from a content provider matched to the change mode.
 6. Evaluate enabled rules per package partition (builtin + plugin rules).
 7. Filter by `--severity`, apply suppressions and optional baselines, format with the selected reporter, and set the exit code.
+
+See also [architecture.md](./architecture.md).
 
 ## Findings
 

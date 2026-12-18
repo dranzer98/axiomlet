@@ -91,10 +91,13 @@ Summary: 1 finding(s) (error=1 warning=0 info=0)
 
 A worked multi-rule sample lives under [`examples/basic-project/`](../examples/basic-project/).
 
-Terminal captures from the current CLI (see [assets/README.md](./assets/README.md) for alt text):
+Real CLI screenshots (see [assets/README.md](./assets/README.md) for alt text):
 
-- [Failing staged check](./assets/check-fail.txt) - `axiomlet check --staged` with an architecture-boundaries error
-- [Passing staged check](./assets/check-pass.txt) - `axiomlet check --staged` with no violations
+![Terminal screenshot of axiomlet check --staged failing because a changed source file is missing its required test companion](./assets/check-fail-missing-companion.png)
+
+![Terminal screenshot of axiomlet check --staged succeeding with no policy violations](./assets/check-pass-clean.png)
+
+Earlier text captures (architecture-boundaries scenario): [check-fail.txt](./assets/check-fail.txt), [check-pass.txt](./assets/check-pass.txt).
 
 ## Understanding findings
 

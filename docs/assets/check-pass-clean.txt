@@ -1,0 +1,8 @@
+$ axiomlet check --staged
+Loaded config: .axiomlet.yml (1 rule enabled)
+Changed files (staged): 2
+  added=0 modified=2 deleted=0 renamed=0
+Language analysis: 2 file(s) analyzed
+
+No policy violations found.
+exit:0
