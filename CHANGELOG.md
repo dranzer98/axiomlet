@@ -7,9 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Brand avatar/favicons (`icon-512.png`, `favicon-32.png`, `favicon-16.png`): opaque white background, tighter square crop, and full opacity so the navy mark stays visible on light and dark surfaces (transparent navy-on-empty squares looked blank after the PR #49 symbol crop).
+
 ### Changed
 
-- Brand assets under [`docs/assets/brand/`](./docs/assets/brand/): replace redrawn geometric SVGs with high-res PNG lockup and symbol crops from the approved original artwork; README showcase uses `logo.png`.
+- Brand assets under [`docs/assets/brand/`](./docs/assets/brand/): replace redrawn geometric SVGs with high-res PNG lockup and symbol crops from the approved original artwork; README showcase uses `logo.png`. Docs clarify that Marketplace Action badges use Feather `branding.icon` (not custom PNGs).
 
 ## [0.3.1] - 2026-12-18
 
