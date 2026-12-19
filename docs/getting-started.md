@@ -59,22 +59,20 @@ cd examples/pilot-demo
 
 ## Five-minute example
 
-Scaffold a tiny layered layout, introduce a domain → infrastructure import, and let Axiomlet fail the change set.
+Scaffold a tiny layered layout, write a one-rule policy, introduce a domain-to-infrastructure import, and let Axiomlet fail the staged change set. `init` writes a multi-rule starter; the next command replaces it. Stage `.axiomlet.yml` so `--staged` can load policy from the index.
 
 ```bash
 mkdir demo && cd demo
 git init
+git config user.name "Axiomlet Demo"
+git config user.email "demo@axiomlet.local"
 mkdir -p src/domain src/infrastructure
 echo 'export const id = 1' > src/domain/user.ts
 echo 'export const connect = () => {}' > src/infrastructure/db.ts
 git add -A && git commit -m "base"
 
 npx axiomlet init
-```
-
-Point architecture at your folders (excerpt):
-
-```yaml
+cat > .axiomlet.yml <<'EOF'
 version: 1
 rules:
   architecture-boundaries:
@@ -87,25 +85,29 @@ rules:
         - name: infrastructure
           paths: ["src/infrastructure/**"]
           mayImport: [domain, infrastructure]
-```
+EOF
 
-```bash
 cat > src/domain/leak.ts <<'EOF'
 import { connect } from "../infrastructure/db.js";
 export const bad = connect;
 EOF
-git add src/domain/leak.ts
+git add .axiomlet.yml src/domain/leak.ts
 
 npx axiomlet check --staged
 ```
 
-Expected shape of output:
+Expected output:
 
 ```text
-Loaded config: .axiomlet.yml (1 rules enabled)
-Changed files (staged): 1
-...
-error architecture-boundaries src/domain/leak.ts Layer "domain" must not import layer "infrastructure" ...
+Loaded config: .axiomlet.yml (1 rule enabled)
+Changed files (staged): 2
+  added=2 modified=0 deleted=0 renamed=0
+Language analysis: 2 file(s) analyzed
+
+error architecture-boundaries src/domain/leak.ts:1:25 Layer "domain" must not import layer "infrastructure" (via "../infrastructure/db.js").
+  remediation: Allow "infrastructure" in architecture-boundaries layer "domain".mayImport, or remove the dependency.
+  path: src/domain/leak.ts -> src/infrastructure/db.ts
+
 Summary: 1 finding(s) (error=1 warning=0 info=0)
 ```
 

@@ -37,8 +37,8 @@ From this directory:
 
 ```bash
 ./run-demo.sh
-# or, after building Axiomlet at the repo root:
-AXIOMLET_BIN="node ../../dist/cli/bin.js" ./run-demo.sh
+# or, after building Axiomlet at the repo root (from this directory):
+AXIOMLET_BIN="node $(pwd)/../../dist/cli/bin.js" ./run-demo.sh
 ```
 
 Manual walkthrough (failing case):
@@ -52,7 +52,7 @@ git add -A && git commit -m "base"
 cp -R /path/to/examples/pilot-demo/cases/fail/. .
 git checkout -b demo/fail
 git add -A && git commit -m "source only"
-npx --yes axiomlet@0.4.2 check --base main
+npx --yes axiomlet@0.4.3 check --base main
 ```
 
 Failing output (real CLI; source added without its test):

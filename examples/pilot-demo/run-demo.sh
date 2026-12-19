@@ -2,12 +2,13 @@
 # Reproduce the pilot-demo pass and fail checks in temporary Git repos.
 # Usage:
 #   ./run-demo.sh
-#   AXIOMLET_BIN="node /path/to/axiomlet/dist/cli/bin.js" ./run-demo.sh
+#   AXIOMLET_BIN="node $(pwd)/../../dist/cli/bin.js" ./run-demo.sh
+#     (run that from examples/pilot-demo so the path stays valid after this script cds)
 
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
-AXIOMLET_BIN="${AXIOMLET_BIN:-npx --yes axiomlet@0.4.2}"
+AXIOMLET_BIN="${AXIOMLET_BIN:-npx --yes axiomlet@0.4.3}"
 
 copy_baseline() {
   local dest="$1"

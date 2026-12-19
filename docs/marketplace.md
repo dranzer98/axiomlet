@@ -10,9 +10,9 @@ Consumers can already use the Action from the repository by tag or SHA without a
 | --- | --- |
 | Root Action manifest | Repository-root `action.yml` (required for Marketplace). Must include `name`, `description`, `author`, and `branding` (`icon` + `color`) |
 | Path Action copy | `action/action.yml` stays byte-identical to root so `uses: dranzer98/axiomlet/action@...` keeps working |
-| Release tag | Annotated tag (for example `v0.4.2`) whose tree includes **root** `action.yml`. Prefer a tag that matches the published npm version |
+| Release tag | Annotated tag (for example `v0.4.3`) whose tree includes **root** `action.yml`. Prefer a tag that matches the published npm version |
 | GitHub Release | Release created for that tag (Marketplace publish is started from a Release) |
-| npm package | Prefer publishing matching `axiomlet@x.y.z` so the Action `version` input pin works (`0.4.2` today) |
+| npm package | Prefer publishing matching `axiomlet@x.y.z` so the Action `version` input pin works (`0.4.3` today) |
 | Branding | Current branding: `icon: check-square`, `color: blue`. Marketplace badges use a Feather icon name plus a named color only (not emoji, not a custom PNG path). Repo avatar / favicon PNGs under `docs/assets/brand/` are separate. |
 | Name uniqueness | `name` in `action.yml` is `Axiomlet Policy Check` (must stay unique on Marketplace; cannot match another Action, a GitHub user/org you do not own, or a Marketplace category) |
 | Credentials | Maintainer GitHub login with permission to publish; no agent/CI secret automates Marketplace submit today |
@@ -22,7 +22,7 @@ Official docs: [Publishing actions in GitHub Marketplace](https://docs.github.co
 ## Listing steps (GitHub UI)
 
 1. Confirm root `action.yml` fields (`name`, `description`, `branding`) match the listing card. Keep `action/action.yml` in sync (tests enforce this).
-2. Merge the readiness change to `main`, then create an annotated release tag whose commit includes root `action.yml` (prefer the tag that matches the published npm version; `v0.4.2` is the current published listing).
+2. Merge the readiness change to `main`, then create an annotated release tag whose commit includes root `action.yml` (prefer the tag that matches the published npm version; `v0.4.3` is the current published listing).
 3. Open **https://github.com/dranzer98/axiomlet/releases/new** (or **Releases** → **Draft a new release**).
 4. Choose the new tag (or create it in the UI from `main`). Set a release title.
 5. If the **Publish this Action to the GitHub Marketplace** checkbox is locked, open the linked **GitHub Marketplace Developer Agreement**, accept it as the repository owner, then return and re-select the tag (accepting the agreement can clear the tag field).
@@ -34,15 +34,15 @@ Official docs: [Publishing actions in GitHub Marketplace](https://docs.github.co
 
 ```yaml
 # Marketplace / root Action (preferred after listing)
-- uses: dranzer98/axiomlet@v0.4.2
+- uses: dranzer98/axiomlet@v0.4.3
   with:
-    version: "0.4.2"
+    version: "0.4.3"
     base: origin/main
 
 # Path Action (still supported; same manifest)
-- uses: dranzer98/axiomlet/action@v0.4.2
+- uses: dranzer98/axiomlet/action@v0.4.3
   with:
-    version: "0.4.2"
+    version: "0.4.3"
     base: origin/main
 ```
 
@@ -57,8 +57,8 @@ Official docs: [Publishing actions in GitHub Marketplace](https://docs.github.co
 ## Verification after listing
 
 - Marketplace search or direct URL shows **Axiomlet Policy Check** with the Feather `check-square` icon on a blue badge (from `action.yml` branding, not `icon-512.png`).
-- The live listing is https://github.com/marketplace/actions/axiomlet-policy-check and currently shows `v0.4.2` as Latest.
-- A scratch workflow using `uses: dranzer98/axiomlet@v0.4.2` installs `axiomlet@0.4.2` (or the pinned `version`) and exits `0` on a clean repo.
+- The live listing is https://github.com/marketplace/actions/axiomlet-policy-check and currently shows `v0.4.3` as Latest.
+- A scratch workflow using `uses: dranzer98/axiomlet@v0.4.3` installs `axiomlet@0.4.3` (or the pinned `version`) and exits `0` on a clean repo.
 - SARIF upload example in [action/README.md](../action/README.md) still matches the published inputs.
 - This repository's CI does not run the published Action. Listing updates remain a manual maintainer step.
 

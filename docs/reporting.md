@@ -91,7 +91,7 @@ Paths are repository-relative. Empty runs emit `results: []` with an empty `rule
     sarif_file: axiomlet.sarif
 ```
 
-Use `continue-on-error` (or a dedicated step that always uploads) when you want code scanning alerts even if the check exits `1`. Prefer publishing a pinned `axiomlet` version when available; until then install from source as in [ci.md](./ci/index.md).
+Use `continue-on-error` (or a dedicated step that always uploads) when you want code scanning alerts even if the check exits `1`. Prefer a pinned `axiomlet` version in CI. See [ci.md](./ci/index.md).
 
 ## Annotations (`--format annotations`)
 
@@ -110,7 +110,7 @@ Each line includes `file`, optional `line` / `col` / `endLine` / `endColumn`, an
 Empty runs emit no lines. Outside Actions the same stdout is plain text and does nothing special; the engine stays local-first.
 
 ```bash
-npx axiomlet@0.4.2 check --base origin/main --format annotations
+npx axiomlet@0.4.3 check --base origin/main --format annotations
 ```
 
 ## Markdown (`--format markdown`)
@@ -119,7 +119,7 @@ Writes a Markdown report intended for the GitHub Actions job summary (`$GITHUB_S
 
 ```yaml
 - name: Axiomlet job summary
-  run: npx axiomlet@0.4.2 check --base origin/main --format markdown >> "$GITHUB_STEP_SUMMARY"
+  run: npx axiomlet@0.4.3 check --base origin/main --format markdown >> "$GITHUB_STEP_SUMMARY"
 ```
 
 The report includes a title, optional human preamble as blockquotes, finding headings with severity / rule / path, remediation bullets, dependency paths, and analyzer diagnostics when present.

@@ -7,12 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-19
+
 ### Fixed
 
 - `--staged` and `--base` checks with `--allow-package-extensions` read package-name pack YAML from local `node_modules` on disk. Those files are not Git objects, so reading them from the index or base snapshot failed closed even after the opt-in flag.
 - `--staged` and `--base` checks load an in-repo `--config` root file from the trusted Git snapshot (index or base/`--policy-ref`) and fail closed if it is missing. A candidate-tree edit to that file cannot weaken the check. Working-tree checks still read `--config` from disk. Paths outside the repository still read from disk.
 - C# namespace-only usings such as `using Infra;` resolve to project source when a matching `.cs` file or namespace directory exists, so architecture-boundaries, package-boundaries, and no-forbidden-imports can see the dependency.
 - `commit-message` emits an explicit finding when the rule is enabled and `--base` is absent, instead of reporting nothing. `--base` checks still inspect commit subjects.
+- README and getting-started five-minute example write the one-rule policy, stage `.axiomlet.yml`, and show the matching CLI output. The example also sets a local Git identity so the first commit can succeed.
+- Documented local `examples/pilot-demo` command uses a path that remains valid after `run-demo.sh` changes into a temporary repository.
+
+### Changed
+
+- Package version set to `0.4.3`; README, Action defaults, and CI/hook pin examples updated toward `0.4.3`.
 
 ## [0.4.2] - 2026-12-19
 
@@ -160,7 +168,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Plugin API v1 (local modules only).
 - JSON and SARIF reporters (human is the default CLI format). A GitHub annotations reporter was never shipped.
 
-[Unreleased]: https://github.com/dranzer98/axiomlet/compare/v0.4.2...HEAD
+[Unreleased]: https://github.com/dranzer98/axiomlet/compare/v0.4.3...HEAD
+[0.4.3]: https://github.com/dranzer98/axiomlet/releases/tag/v0.4.3
 [0.4.2]: https://github.com/dranzer98/axiomlet/releases/tag/v0.4.2
 [0.4.1]: https://github.com/dranzer98/axiomlet/releases/tag/v0.4.1
 [0.4.0]: https://github.com/dranzer98/axiomlet/releases/tag/v0.4.0

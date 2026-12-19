@@ -1,6 +1,6 @@
 # Example: basic project
 
-A small layered TypeScript layout that demonstrates Axiomlet’s five builtin rules.
+A small layered TypeScript layout that demonstrates five of Axiomlet's builtin rules.
 
 ## Layout
 
