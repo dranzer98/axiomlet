@@ -23,7 +23,7 @@ describe("GoAnalyzer", () => {
     expect(specifiers).toEqual(["fmt", "os", "./local", "net/http"]);
 
     const relative = sample?.imports.find((entry) => entry.specifier === "./local");
-    expect(relative?.resolvedPath).toBe("go/local");
+    expect(relative?.resolvedPath).toBe("go/local/helper.go");
 
     const std = sample?.imports.find((entry) => entry.specifier === "fmt");
     expect(std?.resolvedPath).toBeUndefined();

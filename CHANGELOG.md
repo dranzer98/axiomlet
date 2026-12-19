@@ -12,6 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GitHub Action: fail the check step with exit 2 when extra `args` cannot be parsed, instead of dropping the tokens and continuing.
 - `--base` and `--staged` checks read `api-documentation`, `config-consistency`, `env-consistency`, and `package-boundaries` package discovery from the selected Git snapshot instead of the working tree.
 - `--base` and `--staged` checks load tsconfig/jsconfig path maps from the analysis snapshot, including in-repo relative `extends`.
+- `--base` and `--staged` checks resolve package `extends` tsconfig files from local `node_modules` JSON without executing package code.
+- `--base` and `--staged` Rust analysis runs `cargo metadata` against a materialized snapshot instead of skipping level-2 crate resolution.
+- Root-level trusted plugins copy snapshot sibling files and relative imports, so `--staged` / `--base` no longer fail when the plugin imports `./helper.mjs`.
+- Go package imports resolve to a `.go` file in the package directory so architecture and package globs match.
+- Java and C# analyzers pick the first source-root candidate that exists in the snapshot instead of always using the first conventional root.
 
 ### Added
 

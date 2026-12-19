@@ -186,7 +186,7 @@ Exit codes for `check`: `0` no error findings, `1` error-severity violations, `2
 - Does not replace compilers, linters, secret scanners, or AI review tools
 - Does not call network APIs from the core engine; plugins and packs are offline-only
 - Does not auto-fix source
-- Some advanced resolution (full rustc, libclang, snapshot-aware tsconfig) is out of scope or partial; see language docs
+- Some advanced resolution (full rustc, libclang) is out of scope or partial; see language docs
 
 ## Development
 

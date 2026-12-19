@@ -43,21 +43,36 @@ export function normalizeJavaImportSpecifier(
 }
 
 /**
+ * Candidate .java paths for a type import under common source roots.
+ * Wildcard imports (`com.example.*`) have no candidates.
+ */
+export function javaImportCandidates(specifier: string, isWildcard: boolean): string[] {
+  if (isWildcard) {
+    return [];
+  }
+  const packagePath = packageSpecifierToPath(specifier);
+  const candidates: string[] = [];
+  const seen = new Set<string>();
+  for (const root of JAVA_SOURCE_ROOTS) {
+    const candidate = joinUnderDir(root === "" ? "." : root, `${packagePath}.java`);
+    if (candidate === undefined || seen.has(candidate)) {
+      continue;
+    }
+    seen.add(candidate);
+    candidates.push(candidate);
+  }
+  if (candidates.length === 0) {
+    candidates.push(`${packagePath}.java`);
+  }
+  return candidates;
+}
+
+/**
  * Resolve a Java type import to a likely .java path under common source roots.
  * Wildcard imports (`com.example.*`) are left unresolved.
  */
 export function resolveJavaImport(specifier: string, isWildcard: boolean): string | undefined {
-  if (isWildcard) {
-    return undefined;
-  }
-  const packagePath = packageSpecifierToPath(specifier);
-  for (const root of JAVA_SOURCE_ROOTS) {
-    const candidate = joinUnderDir(root === "" ? "." : root, `${packagePath}.java`);
-    if (candidate !== undefined) {
-      return candidate;
-    }
-  }
-  return `${packagePath}.java`;
+  return javaImportCandidates(specifier, isWildcard)[0];
 }
 
 /**

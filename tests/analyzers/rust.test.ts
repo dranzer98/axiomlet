@@ -1,3 +1,5 @@
+import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -118,7 +120,16 @@ describe("RustAnalyzer level 1", () => {
 });
 
 describe("RustAnalyzer level 2 (cargo metadata)", () => {
-  it("skips cargo metadata for non-working-tree snapshots", async () => {
+  it("falls back to level 1 when a non-git snapshot cannot be materialized", async () => {
+    const isolated = await mkdtemp(path.join(os.tmpdir(), "axiomlet-rust-nongit-"));
+    await mkdir(path.join(isolated, "src"), { recursive: true });
+    await writeFile(
+      path.join(isolated, "Cargo.toml"),
+      '[package]\nname = "demo"\nversion = "0.1.0"\nedition = "2021"\n',
+    );
+    await writeFile(path.join(isolated, "src/lib.rs"), "mod util;\n", "utf8");
+    await writeFile(path.join(isolated, "src/util.rs"), "pub fn util() {}\n", "utf8");
+
     let runnerCalls = 0;
     const runner: CargoMetadataRunner = async () => {
       runnerCalls += 1;
@@ -126,22 +137,22 @@ describe("RustAnalyzer level 2 (cargo metadata)", () => {
     };
     const analyzer = new RustAnalyzer({ cargoMetadataRunner: runner });
     const wt = createFileContentProvider({
-      repositoryRoot: rustRoot,
+      repositoryRoot: isolated,
       changeSet: {},
     });
     const indexLike = {
       source: "index" as const,
-      repositoryRoot: rustRoot,
+      repositoryRoot: isolated,
       readText: async (repoRelativePath: string) => wt.readText(repoRelativePath),
       exists: async (repoRelativePath: string) => wt.exists(repoRelativePath),
     };
     const result = await analyzer.analyze({
-      repositoryRoot: rustRoot,
+      repositoryRoot: isolated,
       filePaths: ["src/lib.rs"],
       content: indexLike,
     });
     expect(runnerCalls).toBe(0);
-    expect(result.files[0]?.diagnostics).toBeUndefined();
+    expect(result.files[0]?.diagnostics?.[0]?.message).toMatch(/snapshot materialize failed/i);
     expect(result.files[0]?.imports.some((entry) => entry.specifier === "util")).toBe(true);
   });
 

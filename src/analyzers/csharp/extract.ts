@@ -9,29 +9,44 @@ import {
 const USING_RE = /^\s*using\s+(static\s+)?([\w.]+)\s*;/;
 
 /**
- * Resolve a C# using directive to a likely .cs path under common source roots.
- * Namespace-only usings (single segment or no type-like final segment) stay unresolved.
+ * Candidate .cs paths for a type-like using under common source roots.
+ * Namespace-only usings (single segment or no type-like final segment) have none.
  */
-export function resolveCsharpUsing(specifier: string): string | undefined {
+export function csharpUsingCandidates(specifier: string): string[] {
   const segments = specifier.split(".");
   if (segments.length < 2) {
-    return undefined;
+    return [];
   }
   const last = segments[segments.length - 1] ?? "";
   const first = last[0] ?? "";
   const looksLikeType =
     last.length > 0 && first === first.toUpperCase() && first !== first.toLowerCase();
   if (!looksLikeType) {
-    return undefined;
+    return [];
   }
   const packagePath = packageSpecifierToPath(specifier);
+  const candidates: string[] = [];
+  const seen = new Set<string>();
   for (const root of CSHARP_SOURCE_ROOTS) {
     const candidate = joinUnderDir(root === "" ? "." : root, `${packagePath}.cs`);
-    if (candidate !== undefined) {
-      return candidate;
+    if (candidate === undefined || seen.has(candidate)) {
+      continue;
     }
+    seen.add(candidate);
+    candidates.push(candidate);
   }
-  return `${packagePath}.cs`;
+  if (candidates.length === 0) {
+    candidates.push(`${packagePath}.cs`);
+  }
+  return candidates;
+}
+
+/**
+ * Resolve a C# using directive to a likely .cs path under common source roots.
+ * Namespace-only usings (single segment or no type-like final segment) stay unresolved.
+ */
+export function resolveCsharpUsing(specifier: string): string | undefined {
+  return csharpUsingCandidates(specifier)[0];
 }
 
 /**

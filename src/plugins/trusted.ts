@@ -58,6 +58,78 @@ async function materializeSnapshotFile(
   await writeFile(destination, bytes.content);
 }
 
+const RELATIVE_SPECIFIER_RE =
+  /(?:\bfrom|\bimport)\s*\(?\s*['"](\.[^'"]+)['"]|export\s+[^'"\n]*?\bfrom\s*['"](\.[^'"]+)['"]/g;
+
+function isModuleLikePath(relativePath: string): boolean {
+  return /\.(?:mjs|cjs|js|json)$/i.test(relativePath);
+}
+
+function resolveRelativeSpecifier(
+  fromFile: string,
+  specifier: string,
+  snapshotFiles: ReadonlySet<string>,
+): string | undefined {
+  const fromDir = path.posix.dirname(fromFile.replaceAll("\\", "/"));
+  const joined = path.posix.normalize(
+    path.posix.join(fromDir === "." ? "" : fromDir, specifier.replaceAll("\\", "/")),
+  );
+  if (joined.startsWith("../") || joined === ".." || path.posix.isAbsolute(joined)) {
+    return undefined;
+  }
+  const candidates = [
+    joined,
+    `${joined}.mjs`,
+    `${joined}.js`,
+    `${joined}.cjs`,
+    `${joined}.json`,
+    `${joined}/index.mjs`,
+    `${joined}/index.js`,
+  ];
+  for (const candidate of candidates) {
+    if (snapshotFiles.has(candidate)) {
+      return candidate;
+    }
+  }
+  return undefined;
+}
+
+async function collectRelativePluginImports(
+  content: FileContentProvider,
+  entryPath: string,
+  snapshotFiles: ReadonlySet<string>,
+): Promise<string[]> {
+  const collected = new Set<string>();
+  const queue = [entryPath];
+  while (queue.length > 0) {
+    const current = queue.pop();
+    if (current === undefined || collected.has(current)) {
+      continue;
+    }
+    collected.add(current);
+    if (!isModuleLikePath(current)) {
+      continue;
+    }
+    const read = await content.readText(current);
+    if (!read.ok) {
+      continue;
+    }
+    RELATIVE_SPECIFIER_RE.lastIndex = 0;
+    let match: RegExpExecArray | null = RELATIVE_SPECIFIER_RE.exec(read.content);
+    while (match !== null) {
+      const specifier = match[1] ?? match[2];
+      if (specifier !== undefined) {
+        const resolved = resolveRelativeSpecifier(current, specifier, snapshotFiles);
+        if (resolved !== undefined && !collected.has(resolved)) {
+          queue.push(resolved);
+        }
+      }
+      match = RELATIVE_SPECIFIER_RE.exec(read.content);
+    }
+  }
+  return [...collected];
+}
+
 /**
  * Load plugins for a non-working-tree policy snapshot.
  * In-repo modules are copied from the snapshot into a temp directory and imported
@@ -102,17 +174,24 @@ export async function loadTrustedSnapshotPlugins(
       }
 
       const pluginDir = path.posix.dirname(relative);
-      const snapshotFiles = await listSnapshotFiles(options.content);
-      const toCopy =
+      const snapshotFileList = await listSnapshotFiles(options.content);
+      const snapshotFiles = new Set(snapshotFileList);
+      const toCopy = new Set<string>(
         pluginDir === "." || pluginDir.length === 0
-          ? [relative]
-          : snapshotFiles.filter(
+          ? snapshotFileList.filter((filePath) => path.posix.dirname(filePath) === ".")
+          : snapshotFileList.filter(
               (filePath) => filePath === relative || filePath.startsWith(`${pluginDir}/`),
-            );
-      if (!toCopy.includes(relative)) {
-        toCopy.push(relative);
+            ),
+      );
+      toCopy.add(relative);
+      for (const imported of await collectRelativePluginImports(
+        options.content,
+        relative,
+        snapshotFiles,
+      )) {
+        toCopy.add(imported);
       }
-      for (const filePath of toCopy) {
+      for (const filePath of [...toCopy].sort((a, b) => a.localeCompare(b))) {
         await materializeSnapshotFile(options.content, filePath, tempRoot);
       }
       materializedPaths.push(path.join(tempRoot, relative));

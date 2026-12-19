@@ -9,7 +9,10 @@ import {
 } from "../analyzers/index.js";
 import type { PathResolver } from "../analyzers/shared/tsconfig-paths.js";
 import type { FileContentProvider } from "../git/content.js";
-import { createWorkingTreeContentProvider } from "../git/content.js";
+import {
+  createWorkingTreeContentProvider,
+  listSnapshotFilesMatchingGlobs,
+} from "../git/content.js";
 
 const LEGACY_JS_TS_SUFFIXES = [
   "",
@@ -74,6 +77,23 @@ async function resolveExistingRelative(
       } catch {
         // try next candidate
       }
+    }
+  }
+
+  // Go (and similar) package imports resolve to a directory. Pick a deterministic
+  // source file in that directory so layer/package globs such as `src/infra/**` match.
+  if (registry.forFile(`${normalized}/file.go`) !== undefined) {
+    try {
+      const listed = await listSnapshotFilesMatchingGlobs(content, [`${normalized}/*`]);
+      const match = listed
+        .map((entry) => entry.replaceAll("\\", "/"))
+        .filter((entry) => registry.forFile(entry) !== undefined)
+        .sort((a, b) => a.localeCompare(b))[0];
+      if (match !== undefined) {
+        return match;
+      }
+    } catch {
+      // keep unresolved
     }
   }
   return undefined;
