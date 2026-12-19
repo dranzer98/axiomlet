@@ -10,7 +10,7 @@
 # or if AXIOMLET_BASE resolves to the current tip, the job fails closed.
 
 variables:
-  AXIOMLET_VERSION: "1.0.0"
+  AXIOMLET_VERSION: "1.0.1"
 
 .axiomlet_base:
   image: node:22-bookworm

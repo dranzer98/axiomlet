@@ -8,7 +8,7 @@ Axiomlet follows [semantic versioning](https://semver.org/).
 
 | Surface | Current | Notes |
 | --- | --- | --- |
-| npm package | `1.0.0` | See [CHANGELOG.md](../CHANGELOG.md) |
+| npm package | `1.0.1` | See [CHANGELOG.md](../CHANGELOG.md) |
 | Config schema | `version: 1` | Only supported schema version |
 | Plugin API | `pluginApiVersion: 1` | Only supported plugin contract |
 

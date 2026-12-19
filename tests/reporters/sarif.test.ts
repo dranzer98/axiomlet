@@ -31,7 +31,7 @@ describe("sarifReporter", () => {
   it("emits SARIF 2.1.0 with mapped severities, locations, and remediation", () => {
     const output = sarifReporter.format({
       findings: sample,
-      meta: { preamble: ["ignored"], toolVersion: "1.0.0" },
+      meta: { preamble: ["ignored"], toolVersion: "1.0.1" },
     });
     const parsed = JSON.parse(output) as {
       $schema: string;
@@ -71,7 +71,7 @@ describe("sarifReporter", () => {
 
     const run = parsed.runs[0]!;
     expect(run.tool.driver.name).toBe("axiomlet");
-    expect(run.tool.driver.version).toBe("1.0.0");
+    expect(run.tool.driver.version).toBe("1.0.1");
     expect(run.tool.driver.informationUri).toContain("github.com/dranzer98/axiomlet");
     expect(run.tool.driver.rules.map((rule) => rule.id)).toEqual([
       "no-forbidden-imports",
