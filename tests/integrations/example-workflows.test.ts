@@ -45,7 +45,7 @@ describe("example GitHub workflows", () => {
 
       for (const job of Object.values(workflow.jobs ?? {})) {
         for (const step of job.steps ?? []) {
-          const base = step.with?.base;
+          const base = step.with?.["base"];
           if (typeof base === "string") {
             expect(base, name).not.toContain("default_branch");
           }
