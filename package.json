@@ -1,6 +1,6 @@
 {
   "name": "axiomlet",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Deterministic, local-first engineering policy checker",
   "license": "MIT",
   "type": "module",

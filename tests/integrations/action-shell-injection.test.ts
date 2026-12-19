@@ -224,7 +224,7 @@ describe("GitHub Action shell injection hardening", () => {
               : repoRoot,
             GITHUB_OUTPUT: path.join(work, "github-output.txt"),
             AXIOMLET_INPUT_PACKAGE_SPEC: payload,
-            AXIOMLET_INPUT_VERSION: payload.length > 0 ? payload : "1.0.0",
+            AXIOMLET_INPUT_VERSION: payload.length > 0 ? payload : "1.0.1",
             AXIOMLET_INPUT_STAGED: "true",
             AXIOMLET_INPUT_BASE: payload,
             AXIOMLET_INPUT_SEVERITY: payload.length > 0 ? payload : "info",
