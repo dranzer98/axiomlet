@@ -1,0 +1,23 @@
+# Pilot demo policy: companion checks for tests and migrations.
+# Copy this folder into a temporary Git repo, then run the pass and fail cases
+# described in README.md.
+version: 1
+
+rules:
+  required-tests:
+    severity: error
+    options:
+      mappings:
+        - source: "src/domain/**/*.ts"
+          test: "tests/domain/**/*.test.ts"
+        - source: "src/application/**/*.ts"
+          test: "tests/application/**/*.test.ts"
+
+  required-migrations:
+    severity: error
+    options:
+      mappings:
+        - when: "db/migrations/*.up.sql"
+          require:
+            - "db/migrations/*.down.sql"
+            - "docs/migrations/*.md"

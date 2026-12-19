@@ -1,0 +1,8 @@
+$ axiomlet check --base main
+Loaded config: .axiomlet.yml (2 rules enabled)
+Changed files (base main): 5
+  added=5 modified=0 deleted=0 renamed=0
+Language analysis: 2 file(s) analyzed
+
+No policy violations found.
+exit:0

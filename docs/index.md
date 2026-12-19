@@ -6,6 +6,7 @@ Start here for operator and contributor docs. The package README is the first im
 
 | I want to... | Go to |
 | --- | --- |
+| Run the first companion demo | [pilot-demo](../examples/pilot-demo/) |
 | Install and run the first check | [Getting started](./getting-started.md) |
 | Understand patch completeness and change sets | [Concepts](./concepts.md) |
 | See how the engine is wired | [Architecture](./architecture.md) ([pipeline diagram](./assets/architecture-pipeline.svg)) |

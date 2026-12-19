@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- First README demo: [`examples/pilot-demo/`](./examples/pilot-demo/) with a passing companion patch, a source-only failing patch, a pull-request-only workflow, and genuine CLI screenshots under [`docs/assets/`](./docs/assets/).
+
 ### Changed
 
 - `--base` checks load root and nested `.axiomlet.yml` from the `--base` ref (trusted revision) instead of candidate `HEAD`, so a pull request cannot weaken the rules that judge it. Override with `--policy-ref <rev>` or `--config <path>`. Default and `--staged` checks still load policy from the working tree or index.

@@ -1,0 +1,30 @@
+# PR-only Axiomlet workflow for the pilot demo.
+# Copy into a consumer repository as .github/workflows/policy.yml.
+# This example runs on pull_request only. A push-to-main job that compares
+# origin/main after the merge sees an empty change set and can pass without
+# evaluating the landed patch.
+
+name: Policy
+
+on:
+  pull_request:
+
+jobs:
+  axiomlet:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run Axiomlet
+        uses: dranzer98/axiomlet/action@v0.3.1
+        with:
+          version: "0.3.1"
+          base: origin/${{ github.event.pull_request.base.ref }}
