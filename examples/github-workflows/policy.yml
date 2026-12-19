@@ -27,14 +27,14 @@ jobs:
         with:
           node-version: 22
 
-      # Root pin: uses: dranzer98/axiomlet@v0.4.0. Path pin:
-      # uses: dranzer98/axiomlet/action@v0.4.0
+      # Root pin: uses: dranzer98/axiomlet@v0.4.1. Path pin:
+      # uses: dranzer98/axiomlet/action@v0.4.1
       # On pull_request jobs, base may be omitted; the Action infers origin/<pr-base>.
       - name: Run Axiomlet
         id: axiomlet
-        uses: dranzer98/axiomlet/action@v0.4.0
+        uses: dranzer98/axiomlet/action@v0.4.1
         with:
-          version: "0.4.0"
+          version: "0.4.1"
           base: origin/${{ github.event.pull_request.base.ref }}
           sarif-file: axiomlet.sarif
           fail-on-findings: "false"

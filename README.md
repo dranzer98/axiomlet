@@ -12,7 +12,7 @@ It answers whether the **patch** satisfies configured companions and policies (t
 
 It complements ESLint, Semgrep, and your test suite. It does not replace them.
 
-> **Status:** `0.4.0` on npm. Pin in CI. See [CHANGELOG.md](./CHANGELOG.md) and [docs/compatibility.md](./docs/compatibility.md).
+> **Status:** `0.4.1` on npm. Pin in CI. See [CHANGELOG.md](./CHANGELOG.md) and [docs/compatibility.md](./docs/compatibility.md).
 
 ## Install
 
@@ -165,7 +165,7 @@ Exit codes for `check`: `0` no error findings, `1` error-severity violations, `2
 
 ## CI
 
-- GitHub Action: root [`action.yml`](./action.yml) and [`action/`](./action/). Pin `uses: dranzer98/axiomlet@v0.4.0` or `uses: dranzer98/axiomlet/action@v0.4.0` with `version: "0.4.0"`. Omitting `base` on pull_request jobs infers the PR base; otherwise pass `base` (or `staged`) explicitly.
+- GitHub Action: root [`action.yml`](./action.yml) and [`action/`](./action/). Pin `uses: dranzer98/axiomlet@v0.4.1` or `uses: dranzer98/axiomlet/action@v0.4.1` with `version: "0.4.1"`. Omitting `base` on pull_request jobs infers the PR base; otherwise pass `base` (or `staged`) explicitly.
 - Examples: [`examples/github-workflows/`](./examples/github-workflows/)
 - GitLab: [`integrations/gitlab/axiomlet.gitlab-ci.yml`](./integrations/gitlab/axiomlet.gitlab-ci.yml)
 - Docs: [docs/ci/index.md](./docs/ci/index.md), [docs/hooks.md](./docs/hooks.md)
@@ -203,6 +203,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## Versioning and license
 
-Semantic versioning; current package version `0.4.0`. Pre-`1.0.0` minors may include breaking CLI/config changes when called out in [CHANGELOG.md](./CHANGELOG.md). Compatibility: [docs/compatibility.md](./docs/compatibility.md).
+Semantic versioning; current package version `0.4.1`. Pre-`1.0.0` minors may include breaking CLI/config changes when called out in [CHANGELOG.md](./CHANGELOG.md). Compatibility: [docs/compatibility.md](./docs/compatibility.md).
 
 [MIT](./LICENSE)
