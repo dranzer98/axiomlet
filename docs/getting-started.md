@@ -39,6 +39,24 @@ npx axiomlet check --base origin/main
 
 Exit codes: `0` no error findings, `1` error-severity violations, `2` config/usage/execution error. Details: [cli.md](./cli.md).
 
+## First demo: missing companions
+
+Work through [`examples/pilot-demo/`](../examples/pilot-demo/) before the architecture walkthrough below. The baseline is a small service with tests and a complete migration. Two overlays then model pull-request patches:
+
+- Passing: add `src/domain/invite.ts` together with `tests/domain/invite.test.ts` and the `002_invites` migration companions
+- Failing: add `src/domain/invite.ts` only
+
+```bash
+cd examples/pilot-demo
+./run-demo.sh
+```
+
+`./run-demo.sh` copies the baseline into temporary Git repos, commits each overlay on a branch, and runs `axiomlet check --base main`. The sample workflow is pull-request only.
+
+![Terminal screenshot of axiomlet check --base main failing because src/domain/invite.ts is missing tests/domain/invite.test.ts](./assets/pilot-demo-fail-source-only.png)
+
+![Terminal screenshot of axiomlet check --base main succeeding after source and required companions are present](./assets/pilot-demo-pass-companions.png)
+
 ## Five-minute example
 
 Scaffold a tiny layered layout, introduce a domain → infrastructure import, and let Axiomlet fail the change set.
@@ -91,7 +109,7 @@ error architecture-boundaries src/domain/leak.ts Layer "domain" must not import 
 Summary: 1 finding(s) (error=1 warning=0 info=0)
 ```
 
-A worked multi-rule sample lives under [`examples/basic-project/`](../examples/basic-project/).
+The companion demo is [`examples/pilot-demo/`](../examples/pilot-demo/). A later multi-rule sample lives under [`examples/basic-project/`](../examples/basic-project/).
 
 Real CLI screenshots (see [assets/README.md](./assets/README.md) for alt text):
 

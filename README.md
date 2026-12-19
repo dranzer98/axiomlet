@@ -33,6 +33,30 @@ npx axiomlet check
 npx axiomlet rules
 ```
 
+## First demo: missing companions
+
+Start with [`examples/pilot-demo/`](./examples/pilot-demo/). Copy the baseline into a temporary Git repo, then compare two patches against `main`:
+
+- Passing case: add a source file and its required companions (test, migration down script, migration doc)
+- Failing case: add the source file only
+
+```bash
+cd examples/pilot-demo
+./run-demo.sh
+# or, after building this repository:
+AXIOMLET_BIN="node ../../dist/cli/bin.js" ./run-demo.sh
+```
+
+The demo workflow is pull-request only: [`examples/pilot-demo/.github/workflows/policy.yml`](./examples/pilot-demo/.github/workflows/policy.yml). A `push` to `main` that compares `origin/main` after the merge sees an empty change set.
+
+Failing check (real CLI; source added without its test):
+
+![Terminal screenshot of axiomlet check --base main failing because src/domain/invite.ts is missing tests/domain/invite.test.ts](./docs/assets/pilot-demo-fail-source-only.png)
+
+Passing check (real CLI; source and required companions present):
+
+![Terminal screenshot of axiomlet check --base main succeeding after source and required companions are present](./docs/assets/pilot-demo-pass-companions.png)
+
 ## Five-minute example
 
 Introduce a layering violation and let Axiomlet fail the staged change set.

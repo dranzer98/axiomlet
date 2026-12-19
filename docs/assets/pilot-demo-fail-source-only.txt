@@ -1,0 +1,11 @@
+$ axiomlet check --base main
+Loaded config: .axiomlet.yml (2 rules enabled)
+Changed files (base main): 1
+  added=1 modified=0 deleted=0 renamed=0
+Language analysis: 1 file(s) analyzed
+
+error required-tests src/domain/invite.ts Changed source "src/domain/invite.ts" requires test file "tests/domain/invite.test.ts".
+  remediation: Satisfy companion mode "exists" for tests/domain/invite.test.ts, or adjust required-tests mappings.
+
+Summary: 1 finding(s) (error=1 warning=0 info=0)
+exit:1

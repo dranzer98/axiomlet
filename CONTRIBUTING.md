@@ -41,7 +41,7 @@ User-facing docs live under `docs/`:
 | `docs/ci/` | CI integrations |
 | `docs/assets/` | Genuine CLI captures (with alt text in Markdown) |
 
-Update the matching page when behavior or CLI flags change. Do not leave empty stub pages. The demo under `examples/basic-project/` should stay runnable with the built CLI; keep its `.axiomlet.yml` honest.
+Update the matching page when behavior or CLI flags change. Do not leave empty stub pages. The demos under `examples/pilot-demo/` and `examples/basic-project/` should stay runnable with the built CLI; keep each `.axiomlet.yml` honest.
 
 ## Adding a rule or analyzer
 
