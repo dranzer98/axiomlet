@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Example GitHub workflow [`examples/github-workflows/policy.yml`](./examples/github-workflows/policy.yml) now runs on `pull_request` only. The previous `push` to `main` job passed `--base origin/<default-branch>`, which compared the post-push tip to itself, reported 0 files, and exited 0.
 - Brand avatar/favicons (`icon-512.png`, `favicon-32.png`, `favicon-16.png`): opaque white background, tighter square crop, and full opacity so the navy mark stays visible on light and dark surfaces (transparent navy-on-empty squares looked blank after the PR #49 symbol crop).
 
 ## [0.3.1] - 2026-12-18
