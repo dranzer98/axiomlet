@@ -72,3 +72,5 @@ Full example (annotations, job summary, optional SARIF upload): [`examples/githu
 The Action is listed on the GitHub Marketplace as **Axiomlet Policy Check** at `v0.4.1`. Publishing or updating that listing remains a **manual** maintainer step (not done by CI in this repository). Full checklist: [marketplace.md](../marketplace.md).
 
 Consumers can also reference the Action from this repository by tag or SHA.
+
+This repository's CI packs the local build and runs the composite Action with `package-spec` pointing at that tarball. A consumer-style step uses SARIF output and asserts a failing fixture. Those jobs do not install the published npm package.

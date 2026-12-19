@@ -3,6 +3,11 @@
 #
 # Pin AXIOMLET_VERSION for reproducible CI. Requires enough Git history for --base
 # (GIT_DEPTH: 0 recommended).
+#
+# Merge request pipelines compare against origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME.
+# Default-branch pipelines compare against CI_COMMIT_BEFORE_SHA so the job cannot
+# pass with an empty range after the tip moves. If that previous SHA is missing,
+# or if AXIOMLET_BASE resolves to the current tip, the job fails closed.
 
 variables:
   AXIOMLET_VERSION: "0.4.1"
@@ -14,12 +19,63 @@ variables:
   before_script:
     - npm install --global "axiomlet@${AXIOMLET_VERSION}"
     - |
+      set -euo pipefail
+      is_zero_sha() {
+        [[ "${1}" =~ ^0+$ ]]
+      }
+      fetch_if_missing() {
+        local ref="$1"
+        if git rev-parse --verify "${ref}^{commit}" >/dev/null 2>&1; then
+          return 0
+        fi
+        git fetch origin "${ref}"
+      }
+
       if [ -n "${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-}" ]; then
         git fetch origin "${CI_MERGE_REQUEST_TARGET_BRANCH_NAME}"
         export AXIOMLET_BASE="origin/${CI_MERGE_REQUEST_TARGET_BRANCH_NAME}"
+      elif [ -n "${AXIOMLET_BASE:-}" ]; then
+        case "${AXIOMLET_BASE}" in
+          origin/*)
+            fetch_if_missing "${AXIOMLET_BASE#origin/}"
+            ;;
+          *)
+            fetch_if_missing "${AXIOMLET_BASE}"
+            ;;
+        esac
+      elif [ -n "${CI_COMMIT_BRANCH:-}" ] && [ "${CI_COMMIT_BRANCH}" = "${CI_DEFAULT_BRANCH:-}" ]; then
+        before="${CI_COMMIT_BEFORE_SHA:-}"
+        if [ -z "${before}" ] || is_zero_sha "${before}"; then
+          echo "Axiomlet GitLab: default-branch pipeline is missing CI_COMMIT_BEFORE_SHA." >&2
+          echo "Refusing to compare ${CI_DEFAULT_BRANCH} to itself (that range is empty after the tip moves)." >&2
+          exit 2
+        fi
+        fetch_if_missing "${before}"
+        export AXIOMLET_BASE="${before}"
       else
-        export AXIOMLET_BASE="${AXIOMLET_BASE:-origin/main}"
-        git fetch origin "$(echo "${AXIOMLET_BASE}" | sed 's#^origin/##')" || true
+        echo "Axiomlet GitLab: could not determine a Git base ref." >&2
+        echo "Run a merge request pipeline, set AXIOMLET_BASE to a previous SHA, or run on the default branch with CI_COMMIT_BEFORE_SHA." >&2
+        exit 2
+      fi
+
+      if ! git rev-parse --verify "${AXIOMLET_BASE}^{commit}" >/dev/null 2>&1; then
+        echo "Axiomlet GitLab: base ${AXIOMLET_BASE} could not be resolved." >&2
+        exit 2
+      fi
+
+      if [ -z "${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-}" ]; then
+        base_sha="$(git rev-parse "${AXIOMLET_BASE}^{commit}")"
+        head_sha="$(git rev-parse HEAD)"
+        if [ "${base_sha}" = "${head_sha}" ]; then
+          echo "Axiomlet GitLab: ${AXIOMLET_BASE} is the current tip." >&2
+          echo "This default-branch comparison would see 0 files and pass without evaluating the landed commits." >&2
+          exit 2
+        fi
+        if [ -z "$(git diff --name-only "${AXIOMLET_BASE}...HEAD")" ]; then
+          echo "Axiomlet GitLab: ${AXIOMLET_BASE}...HEAD has no changed files." >&2
+          echo "Refusing to treat an empty default-branch range as a passing policy check." >&2
+          exit 2
+        fi
       fi
 
 axiomlet:

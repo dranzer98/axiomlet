@@ -17,10 +17,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Root-level trusted plugins copy snapshot sibling files and relative imports, so `--staged` / `--base` no longer fail when the plugin imports `./helper.mjs`.
 - Go package imports resolve to a `.go` file in the package directory so architecture and package globs match.
 - Java and C# analyzers pick the first source-root candidate that exists in the snapshot instead of always using the first conventional root.
+- GitLab CI template: default-branch pipelines compare `CI_COMMIT_BEFORE_SHA` instead of `origin/main`. The job fails closed when that previous SHA is missing, when the base is the current tip, or when the range has no changed files.
+- Example plugins `no-todo-comments` and `plaintext-analyzer` read `context.content` / `request.content` when a snapshot provider is present, so `--staged` and `--base` checks do not inspect candidate working-tree files.
 
 ### Added
 
 - CI packs the local build and runs both composite Action manifests against a fixture repository without publishing.
+- CI also runs a consumer-style Action check that installs the local tarball, writes SARIF, and asserts a forbidden-import finding. This does not install the published npm package.
 
 ## [0.4.1] - 2026-12-18
 
