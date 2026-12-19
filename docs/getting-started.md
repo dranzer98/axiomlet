@@ -4,6 +4,7 @@
 
 - Node.js 20+
 - Git on `PATH`
+- A Git repository with at least one commit. `axiomlet check` must run inside a Git repository.
 
 ## Install
 
@@ -18,36 +19,53 @@ npm install -D axiomlet
 
 ## Initialize
 
-In a Git repository:
+In a Git repository with at least one commit:
 
 ```bash
 npx axiomlet init
 npx axiomlet rules
 ```
 
-`init` scaffolds `.axiomlet.yml`. Edit layers, forbidden imports, and companion requirements to match your tree. See [configuration.md](./configuration.md).
+`init` scaffolds `.axiomlet.yml` on disk and leaves the file untracked. Edit layers, forbidden imports, and companion requirements to match your tree. See [configuration.md](./configuration.md).
 
 ## First check
 
+Run a working-tree check first. That mode reads `.axiomlet.yml` from disk, so it succeeds after `init` even before the policy file is staged:
+
 ```bash
 npx axiomlet check
-npx axiomlet check --staged
-npx axiomlet check --base origin/main
 ```
 
-`--base` loads `.axiomlet.yml` from `origin/main`, not from the candidate branch tip. See [cli.md](./cli.md).
+`--staged` reads `.axiomlet.yml` from the Git index. Stage the policy file before that mode:
+
+```bash
+git add .axiomlet.yml
+npx axiomlet check --staged
+```
+
+`--base <ref>` loads `.axiomlet.yml` from `<ref>`, not from the candidate branch tip. Commit the policy on that ref first, and pass a local ref that exists in this clone:
+
+```bash
+git config user.name "Axiomlet Demo"
+git config user.email "demo@axiomlet.local"
+git add .axiomlet.yml && git commit -m "Add Axiomlet policy"
+npx axiomlet check --base "$(git branch --show-current)"
+```
+
+Pass `origin/main` only after a remote is added and that remote-tracking ref exists. See [cli.md](./cli.md).
 
 Exit codes: `0` no error findings, `1` error-severity violations, `2` config/usage/execution error. Details: [cli.md](./cli.md).
 
 ## First demo: missing companions
 
-Work through [`examples/pilot-demo/`](../examples/pilot-demo/) before the architecture walkthrough below. The baseline is a small service with tests and a complete migration. Two overlays then model pull-request patches:
+Work through [`examples/pilot-demo/`](../examples/pilot-demo/) before the architecture walkthrough below. That folder lives in the GitHub repository. The npm package does not ship `examples/`, so clone first. The baseline is a small service with tests and a complete migration. Two overlays then model pull-request patches:
 
 - Passing: add `src/domain/invite.ts` together with `tests/domain/invite.test.ts` and the `002_invites` migration companions
 - Failing: add `src/domain/invite.ts` only
 
 ```bash
-cd examples/pilot-demo
+git clone https://github.com/dranzer98/axiomlet.git
+cd axiomlet/examples/pilot-demo
 ./run-demo.sh
 ```
 
@@ -111,7 +129,7 @@ error architecture-boundaries src/domain/leak.ts:1:25 Layer "domain" must not im
 Summary: 1 finding(s) (error=1 warning=0 info=0)
 ```
 
-The companion demo is [`examples/pilot-demo/`](../examples/pilot-demo/). A later multi-rule sample lives under [`examples/basic-project/`](../examples/basic-project/).
+The companion demo is [`examples/pilot-demo/`](../examples/pilot-demo/) in a clone of this repository. A later multi-rule sample lives under [`examples/basic-project/`](../examples/basic-project/).
 
 Real CLI screenshots (see [assets/README.md](./assets/README.md) for alt text):
 

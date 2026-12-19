@@ -45,9 +45,12 @@ Manual walkthrough (failing case):
 
 ```bash
 TMP=$(mktemp -d)
+mkdir -p "$TMP/demo"
 cp -R .axiomlet.yml src tests db docs "$TMP/demo"
 cd "$TMP/demo"
 git init -b main
+git config user.name "Axiomlet Demo"
+git config user.email "demo@axiomlet.local"
 git add -A && git commit -m "base"
 cp -R /path/to/examples/pilot-demo/cases/fail/. .
 git checkout -b demo/fail

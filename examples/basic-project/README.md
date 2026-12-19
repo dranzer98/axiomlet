@@ -45,7 +45,10 @@ To see violations locally without polluting the main repo history, copy this fol
 TMP=$(mktemp -d)
 cp -R . "$TMP/demo"
 cd "$TMP/demo"
-git init && git add -A && git commit -m "base"
+git init
+git config user.name "Axiomlet Demo"
+git config user.email "demo@axiomlet.local"
+git add -A && git commit -m "base"
 
 # Introduce a domain → infrastructure import (architecture-boundaries + often forbidden)
 cat > src/domain/bad.ts <<'EOF'
