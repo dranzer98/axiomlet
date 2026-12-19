@@ -2,7 +2,7 @@
 
 Axiomlet reads **`.axiomlet.yml`** from the repository root (preferred when running inside a Git repo). Nested packages may add their own `.axiomlet.yml` files; see [monorepo.md](./monorepo.md) for merge and override rules.
 
-During `check`, analysis bytes still follow the change-set snapshot: working tree by default, the index with `--staged`, or `HEAD` with `--base`. Policy loading is separate:
+During `check`, analysis bytes still follow the change-set snapshot: working tree by default, the index with `--staged`, or `HEAD` with `--base`. Content-reading rules and tsconfig path maps use that same analysis snapshot. Policy loading is separate:
 
 - Default `axiomlet check` reads root and nested `.axiomlet.yml` from the working tree.
 - `--staged` reads policy from the Git index.

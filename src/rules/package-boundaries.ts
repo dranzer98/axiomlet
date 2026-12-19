@@ -9,6 +9,7 @@ import {
   type DependencyPathExplanation,
 } from "../core/dependency-paths.js";
 import type { Finding, Rule, RuleContext } from "../core/types.js";
+import { listSnapshotFiles, type FileContentProvider } from "../git/content.js";
 import { matchAnyGlob } from "../shared/glob.js";
 import { pathVariantsForMatch } from "../shared/path-variants.js";
 import { assertBoolean, assertPlainObject, assertStringArray, isPlainObject } from "./helpers.js";
@@ -208,7 +209,7 @@ function parsePackageEntry(ruleId: string, index: number, entry: unknown): Archi
  * Expand a single-star directory glob such as `packages/*` or `apps/web/*`
  * into concrete child directory paths relative to the repository root.
  */
-async function expandRootGlob(repositoryRoot: string, rootGlob: string): Promise<string[]> {
+function assertDiscoverRootGlob(rootGlob: string): { parentRel: string } {
   const normalized = rootGlob.replaceAll("\\", "/").replace(/\/+$/, "");
   const starIndex = normalized.indexOf("*");
   if (starIndex < 0 || normalized.includes("**") || normalized.indexOf("*", starIndex + 1) >= 0) {
@@ -225,8 +226,14 @@ async function expandRootGlob(repositoryRoot: string, rootGlob: string): Promise
       );
     }
   }
+  return { parentRel: normalized === "*" ? "" : normalized.slice(0, -2) };
+}
 
-  const parentRel = normalized === "*" ? "" : normalized.slice(0, -2);
+async function expandRootGlobFromWorkingTree(
+  repositoryRoot: string,
+  rootGlob: string,
+): Promise<string[]> {
+  const { parentRel } = assertDiscoverRootGlob(rootGlob);
   const parentAbs =
     parentRel.length === 0 ? repositoryRoot : path.resolve(repositoryRoot, parentRel);
   let entries: string[];
@@ -255,13 +262,45 @@ async function expandRootGlob(repositoryRoot: string, rootGlob: string): Promise
   return results;
 }
 
-async function readPackageJsonName(
+async function expandRootGlobFromSnapshot(
+  content: FileContentProvider,
+  rootGlob: string,
+): Promise<string[]> {
+  const { parentRel } = assertDiscoverRootGlob(rootGlob);
+  const files = await listSnapshotFiles(content);
+  const prefix = parentRel.length === 0 ? "" : `${parentRel}/`;
+  const children = new Set<string>();
+  for (const filePath of files) {
+    if (prefix.length > 0 && !filePath.startsWith(prefix)) {
+      continue;
+    }
+    const rest = prefix.length === 0 ? filePath : filePath.slice(prefix.length);
+    const slash = rest.indexOf("/");
+    if (slash <= 0) {
+      continue;
+    }
+    const name = rest.slice(0, slash);
+    if (name === "node_modules" || name.startsWith(".")) {
+      continue;
+    }
+    children.add(prefix.length === 0 ? name : `${parentRel}/${name}`);
+  }
+  return [...children].sort((a, b) => a.localeCompare(b));
+}
+
+async function expandRootGlob(
   repositoryRoot: string,
-  packageRoot: string,
-): Promise<string | undefined> {
-  const packageJsonPath = path.resolve(repositoryRoot, packageRoot, "package.json");
+  rootGlob: string,
+  content: FileContentProvider | undefined,
+): Promise<string[]> {
+  if (content !== undefined) {
+    return expandRootGlobFromSnapshot(content, rootGlob);
+  }
+  return expandRootGlobFromWorkingTree(repositoryRoot, rootGlob);
+}
+
+function packageNameFromJson(raw: string): string | undefined {
   try {
-    const raw = await readFile(packageJsonPath, "utf8");
     const parsed: unknown = JSON.parse(raw);
     if (!isPlainObject(parsed)) {
       return undefined;
@@ -273,20 +312,43 @@ async function readPackageJsonName(
   }
 }
 
+async function readPackageJsonName(
+  repositoryRoot: string,
+  packageRoot: string,
+  content: FileContentProvider | undefined,
+): Promise<string | undefined> {
+  const relative = `${packageRoot.replaceAll("\\", "/")}/package.json`;
+  if (content !== undefined) {
+    const read = await content.readText(relative);
+    if (!read.ok) {
+      return undefined;
+    }
+    return packageNameFromJson(read.content);
+  }
+  const packageJsonPath = path.resolve(repositoryRoot, packageRoot, "package.json");
+  try {
+    const raw = await readFile(packageJsonPath, "utf8");
+    return packageNameFromJson(raw);
+  } catch {
+    return undefined;
+  }
+}
+
 async function discoverPackages(
   repositoryRoot: string,
   specs: readonly PackageDiscoverSpec[],
+  content: FileContentProvider | undefined,
 ): Promise<ArchitecturePackage[]> {
   const discovered: ArchitecturePackage[] = [];
 
   for (const spec of specs) {
     const batchNames: string[] = [];
     for (const rootGlob of spec.roots) {
-      const dirs = await expandRootGlob(repositoryRoot, rootGlob);
+      const dirs = await expandRootGlob(repositoryRoot, rootGlob, content);
       for (const dir of dirs) {
         let name = path.posix.basename(dir);
         if (spec.nameFrom === "packageJson") {
-          const fromJson = await readPackageJsonName(repositoryRoot, dir);
+          const fromJson = await readPackageJsonName(repositoryRoot, dir, content);
           if (fromJson !== undefined) {
             name = fromJson;
           }
@@ -564,7 +626,7 @@ export const packageBoundariesRule: Rule = {
     const options = context.options as PackageBoundariesOptions;
     const discovered =
       options.discover.length > 0
-        ? await discoverPackages(context.repositoryRoot, options.discover)
+        ? await discoverPackages(context.repositoryRoot, options.discover, context.content)
         : [];
     const packages = mergePackages(options.packages, discovered);
     if (packages.length === 0) {

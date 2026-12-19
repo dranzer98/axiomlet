@@ -3,6 +3,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { PathResolver, typescriptAnalyzer } from "../../src/analyzers/index.js";
 import { analyzeWithImportClosure } from "../../src/core/index.js";
+import { createFileContentProvider } from "../../src/git/content.js";
+import { commitAll, createTempRepo, gitMutate, writeRepoFile } from "../git/temp-repo.js";
 
 const aliasesRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "aliases");
 
@@ -69,5 +71,96 @@ describe("PathResolver / tsconfig paths", () => {
       "packages/lib/src/index.ts",
     );
     expect(resolver.resolveAlias("packages/lib/src/index.ts", "@lib/util")).toBeUndefined();
+  });
+
+  it("reads staged tsconfig path maps instead of dirty working-tree files", async () => {
+    const { root } = await createTempRepo();
+    await writeRepoFile(
+      root,
+      "tsconfig.json",
+      JSON.stringify({
+        compilerOptions: { baseUrl: ".", paths: { "@ok/*": ["src/ok/*"] } },
+      }),
+    );
+    await writeRepoFile(root, "src/ok/value.ts", "export const value = 1;\n");
+    await writeRepoFile(root, "src/bad/value.ts", "export const value = 2;\n");
+    await writeRepoFile(root, "src/consumer.ts", 'export { value } from "@ok/value.js";\n');
+    await commitAll(root, "base");
+
+    await writeRepoFile(
+      root,
+      "tsconfig.json",
+      JSON.stringify({
+        compilerOptions: { baseUrl: ".", paths: { "@staged/*": ["src/bad/*"] } },
+      }),
+    );
+    await gitMutate(root, ["add", "tsconfig.json"]);
+    await writeRepoFile(
+      root,
+      "tsconfig.json",
+      JSON.stringify({
+        compilerOptions: { baseUrl: ".", paths: { "@ok/*": ["src/ok/*"] } },
+      }),
+    );
+
+    const staged = await PathResolver.create({
+      repositoryRoot: root,
+      content: createFileContentProvider({
+        repositoryRoot: root,
+        changeSet: { staged: true },
+      }),
+    });
+    expect(staged.resolveAlias("src/consumer.ts", "@staged/value.js")).toBe("src/bad/value.js");
+    expect(staged.resolveAlias("src/consumer.ts", "@ok/value.js")).toBeUndefined();
+
+    const working = await PathResolver.create({
+      repositoryRoot: root,
+      content: createFileContentProvider({
+        repositoryRoot: root,
+        changeSet: {},
+      }),
+    });
+    expect(working.resolveAlias("src/consumer.ts", "@ok/value.js")).toBe("src/ok/value.js");
+    expect(working.resolveAlias("src/consumer.ts", "@staged/value.js")).toBeUndefined();
+  });
+
+  it("follows in-repo tsconfig extends from the HEAD snapshot", async () => {
+    const { root } = await createTempRepo();
+    await writeRepoFile(
+      root,
+      "tsconfig.base.json",
+      JSON.stringify({
+        compilerOptions: { baseUrl: ".", paths: { "@base/*": ["src/base/*"] } },
+      }),
+    );
+    await writeRepoFile(
+      root,
+      "tsconfig.json",
+      JSON.stringify({
+        extends: "./tsconfig.base.json",
+        compilerOptions: { baseUrl: "." },
+      }),
+    );
+    await writeRepoFile(root, "src/base/value.ts", "export const value = 1;\n");
+    await writeRepoFile(root, "src/consumer.ts", 'export { value } from "@base/value.js";\n');
+    await commitAll(root, "base");
+
+    await writeRepoFile(
+      root,
+      "tsconfig.base.json",
+      JSON.stringify({
+        compilerOptions: { baseUrl: ".", paths: { "@dirty/*": ["src/dirty/*"] } },
+      }),
+    );
+
+    const head = await PathResolver.create({
+      repositoryRoot: root,
+      content: createFileContentProvider({
+        repositoryRoot: root,
+        changeSet: { baseRef: "HEAD" },
+      }),
+    });
+    expect(head.resolveAlias("src/consumer.ts", "@base/value.js")).toBe("src/base/value.js");
+    expect(head.resolveAlias("src/consumer.ts", "@dirty/value.js")).toBeUndefined();
   });
 });

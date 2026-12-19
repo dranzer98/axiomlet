@@ -19,7 +19,7 @@ Marketplace listing uses the **repository-root** [`action.yml`](../../action.yml
 
 On `pull_request` / `pull_request_target` jobs you may omit `base`; the Action infers `origin/<pr-base>` from `GITHUB_BASE_REF` or `GITHUB_EVENT_PATH`. If inference is not possible, the Action fails instead of running a working-tree-only check (a clean checkout can otherwise pass with zero findings). Pass an explicit `base` on `push` and other non-PR events.
 
-`--base` loads `.axiomlet.yml`, in-repo pack YAML, in-repo plugin modules, and in-repo baselines from the trusted base ref. Candidate HEAD cannot weaken those files for the check that judges it. Package-name packs and plugins from `node_modules` fail closed on `--base` / `--staged` unless the CLI is invoked with `--allow-package-extensions`. Pass `policy-ref: HEAD` only when a job must evaluate candidate policy (for example a bootstrap PR that introduces the config file).
+`--base` loads `.axiomlet.yml`, in-repo pack YAML, in-repo plugin modules, and in-repo baselines from the trusted base ref. Candidate HEAD cannot weaken those files for the check that judges it. Analysis bytes, content-reading rules, and tsconfig path maps still use candidate `HEAD`. Package-name packs and plugins from `node_modules` fail closed on `--base` / `--staged` unless the CLI is invoked with `--allow-package-extensions`. Pass `policy-ref: HEAD` only when a job must evaluate candidate policy (for example a bootstrap PR that introduces the config file).
 
 Action inputs are passed to the shell through environment variables. Do not interpolate untrusted workflow context into a later `run:` step. Extra `args` are parsed with POSIX quoting and are never evaluated as shell source. Unparseable extra `args` fail the check step with exit 2.
 

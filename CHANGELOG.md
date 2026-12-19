@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - GitHub Action: fail the check step with exit 2 when extra `args` cannot be parsed, instead of dropping the tokens and continuing.
+- `--base` and `--staged` checks read `api-documentation`, `config-consistency`, `env-consistency`, and `package-boundaries` package discovery from the selected Git snapshot instead of the working tree.
+- `--base` and `--staged` checks load tsconfig/jsconfig path maps from the analysis snapshot, including in-repo relative `extends`.
+
+### Added
+
+- CI packs the local build and runs both composite Action manifests against a fixture repository without publishing.
 
 ## [0.4.1] - 2026-12-18
 

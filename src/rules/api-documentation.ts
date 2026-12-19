@@ -1,12 +1,10 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import ts from "typescript";
 import type { Finding, Rule, RuleContext } from "../core/types.js";
 import { scriptKindForPath } from "../analyzers/shared/extract-imports.js";
 import { isActiveChange } from "../shared/change-set.js";
 import { matchAnyGlob } from "../shared/glob.js";
-import { listFilesMatchingGlobs } from "../shared/repo-files.js";
 import { assertBoolean, assertPlainObject, assertStringArray, isPlainObject } from "./helpers.js";
+import { listRuleFiles, readRuleText } from "./rule-content.js";
 
 export interface ApiDocumentationSurface {
   /** Globs for public API source files (TypeScript / JavaScript). */
@@ -285,13 +283,13 @@ export const apiDocumentationRule: Rule = {
         }
       }
 
-      const docPaths = await listFilesMatchingGlobs(context.repositoryRoot, surface.docs);
+      const docPaths = await listRuleFiles(context, surface.docs);
       if (docPaths.length === 0) {
         findings.push({
           ruleId: this.id,
           severity: context.severity,
           filePath: changedSources[0]!,
-          message: `api-documentation surfaces[${i}] has no on-disk docs matching ${surface.docs.join(", ")}.`,
+          message: `api-documentation surfaces[${i}] has no docs matching ${surface.docs.join(", ")} in the selected snapshot.`,
           suggestion: "Add documentation files or adjust the docs globs.",
         });
         continue;
@@ -299,22 +297,21 @@ export const apiDocumentationRule: Rule = {
 
       const docTexts: string[] = [];
       for (const docPath of docPaths) {
-        try {
-          docTexts.push(await readFile(path.resolve(context.repositoryRoot, docPath), "utf8"));
-        } catch {
+        const read = await readRuleText(context, docPath);
+        if (!read.ok) {
           // skip unreadable docs; missing files are already filtered by list
+          continue;
         }
+        docTexts.push(read.content);
       }
       const combinedDocs = docTexts.join("\n");
 
       for (const sourcePath of changedSources) {
-        const absolute = path.resolve(context.repositoryRoot, sourcePath);
-        let content: string;
-        try {
-          content = await readFile(absolute, "utf8");
-        } catch {
+        const read = await readRuleText(context, sourcePath);
+        if (!read.ok) {
           continue;
         }
+        const content = read.content;
         const symbols = extractExportedSymbolNames(content, sourcePath, {
           ignoreTypeOnly: surface.ignoreTypeOnly,
           ignore: surface.ignore,
