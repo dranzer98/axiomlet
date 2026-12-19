@@ -2,7 +2,15 @@
 
 Axiomlet reads **`.axiomlet.yml`** from the repository root (preferred when running inside a Git repo). Nested packages may add their own `.axiomlet.yml` files; see [monorepo.md](./monorepo.md) for merge and override rules.
 
-During `check`, root and nested configs are loaded from the same Git snapshot as analysis: working tree by default, the index with `--staged`, or `HEAD` with `--base`. Unstaged edits to `.axiomlet.yml` do not affect `--staged` / `--base` policy evaluation.
+During `check`, analysis bytes still follow the change-set snapshot: working tree by default, the index with `--staged`, or `HEAD` with `--base`. Policy loading is separate:
+
+- Default `axiomlet check` reads root and nested `.axiomlet.yml` from the working tree.
+- `--staged` reads policy from the Git index.
+- `--base <ref>` reads policy from that trusted revision (not from candidate `HEAD`). A PR cannot dilute the rules that judge it.
+- `--policy-ref <rev>` loads policy from an explicit Git revision (use `HEAD` when you need to preview candidate policy on a `--base` range).
+- `--config <path>` loads the root policy file from an explicit path on disk. Nested package configs still follow the trusted revision when `--base` or `--policy-ref` is set.
+
+Unstaged edits to `.axiomlet.yml` do not affect `--staged` checks. Dirty working-tree policy also does not affect `--base` checks. If the trusted revision has no `.axiomlet.yml`, `--base` fails closed (exit `2`). Land policy on the target branch first, or pass `--policy-ref HEAD` for a bootstrap PR that introduces Axiomlet.
 
 Scaffold a starter file with:
 

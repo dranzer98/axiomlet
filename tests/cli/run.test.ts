@@ -20,6 +20,8 @@ describe("runCli", () => {
     expect(result.stdout).toContain("Usage:");
     expect(result.stdout).toContain("check");
     expect(result.stdout).toContain("--staged");
+    expect(result.stdout).toContain("--policy-ref");
+    expect(result.stdout).toContain("--config");
     expect(result.stdout).toContain("--format");
     expect(result.stdout).toContain("--severity");
     expect(result.stdout).toContain("--baseline");

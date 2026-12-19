@@ -4,7 +4,7 @@ Axiomlet supports nested package policies via additional `.axiomlet.yml` files u
 
 ## How packages are selected
 
-For each changed file, Axiomlet walks from the file's directory up to the repository root and loads every `.axiomlet.yml` on that path from the selected Git snapshot (same source as analysis). Layers merge **root first, then nested** (deeper wins). Changed files are partitioned by their **nearest** config directory so each package evaluates with its own effective policy.
+For each changed file, Axiomlet walks from the file's directory up to the repository root and loads every `.axiomlet.yml` on that path from the policy source for the run (working tree, index, trusted `--base` revision, `--policy-ref`, or root `--config` plus nested files from that revision). Layers merge **root first, then nested** (deeper wins). Changed files are partitioned by their **nearest** config directory so each package evaluates with its own effective policy. A nested package cannot disable a root rule on a `--base` check unless that disable already exists on the trusted revision.
 
 Globs (`include`, `exclude`, suppression `paths`, and `baseline`) are always **repository-relative**, including in nested files.
 

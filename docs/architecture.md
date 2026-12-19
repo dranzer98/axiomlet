@@ -9,8 +9,9 @@ Axiomlet separates change selection, language analysis, policy evaluation, and r
 ```text
 CLI (init / check / rules / architecture / baseline)
   -> Git change set (working tree | --staged | --base <ref>)
-  -> FileContentProvider (working-tree | index | HEAD)
-  -> load config (.axiomlet.yml, nested packages) from that snapshot
+  -> FileContentProvider (working-tree | index | HEAD) for analysis
+  -> load config (.axiomlet.yml, nested packages) from the policy source
+     (working tree | index | --base ref | --policy-ref | --config path)
   -> packs / plugins (paths still resolved on disk)
   -> language analyzers (normalized imports + diagnostics)
   -> expand analysis graph when rules need import closure
@@ -41,13 +42,12 @@ CLI (init / check / rules / architecture / baseline)
 
 ## Snapshot content
 
-`--staged` reads the Git index; `--base` reads `HEAD`; the default check reads the working tree (including untracked files). The same provider supplies:
+`--staged` reads the Git index; `--base` reads `HEAD` for analysis; the default check reads the working tree (including untracked files). Analysis providers supply:
 
-- Root and nested `.axiomlet.yml` policy text
 - Analyzer / rule file bytes and companion `exists`
 - `generated-files` stamp membership and hashes
 
-Pack and plugin modules are still loaded from disk paths named by that trusted config. See [concepts.md](./concepts.md).
+Policy text is loaded separately. Default and `--staged` checks use the working tree or index. `--base` checks load root and nested `.axiomlet.yml` from the `--base` ref (or `--policy-ref` / `--config`). Pack and plugin modules are still loaded from disk paths named by that policy. See [concepts.md](./concepts.md).
 
 ## Non-goals of this layout
 

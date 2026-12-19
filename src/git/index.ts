@@ -6,6 +6,8 @@ export { parseNameStatusZ, parseNulPathsAsAdded, mergeChangedFiles } from "./par
 export {
   createFileContentProvider,
   createWorkingTreeContentProvider,
+  createRevisionContentProvider,
+  assertSafeGitRevision,
   contentSourceForChangeSet,
   normalizeRepositoryRelativePath,
   readSnapshotTextOrThrow,

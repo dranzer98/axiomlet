@@ -3,7 +3,11 @@ import type { FileContentProvider } from "../git/content.js";
 import type { ConfigLayer } from "./merge.js";
 import { mergeConfigLayers } from "./merge.js";
 import type { AxiomletConfig } from "./types.js";
-import { loadConfigLayersForFile, nearestConfigKey } from "./resolve-layers.js";
+import {
+  loadConfigLayersForFile,
+  nearestConfigKey,
+  type RootConfigOverride,
+} from "./resolve-layers.js";
 
 export interface ConfigPartition {
   /** Repository-relative directory of the nearest config ("" = root). */
@@ -25,6 +29,7 @@ export async function partitionChangeSetByConfig(
   changeSet: ChangeSet,
   filename?: string,
   content?: FileContentProvider,
+  rootOverride?: RootConfigOverride,
 ): Promise<ConfigPartition[]> {
   const groups = new Map<
     string,
@@ -36,7 +41,13 @@ export async function partitionChangeSetByConfig(
 
   const sortedFiles = [...changeSet.files].sort((a, b) => a.path.localeCompare(b.path));
   for (const file of sortedFiles) {
-    const layers = await loadConfigLayersForFile(repositoryRoot, file.path, filename, content);
+    const layers = await loadConfigLayersForFile(
+      repositoryRoot,
+      file.path,
+      filename,
+      content,
+      rootOverride,
+    );
     if (layers.length === 0) {
       continue;
     }

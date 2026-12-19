@@ -4,6 +4,14 @@ import { pathExists } from "../shared/repo-files.js";
 import { DEFAULT_CONFIG_FILENAME } from "./defaults.js";
 import type { ConfigLayer } from "./merge.js";
 import { loadConfigFile } from "./load-file.js";
+import type { AxiomletConfig } from "./types.js";
+
+/** Root layer override used when `--config` names an explicit trusted path. */
+export interface RootConfigOverride {
+  configPath: string;
+  config: AxiomletConfig;
+  disabledRules: string[];
+}
 
 async function layerConfigExists(
   absolutePath: string,
@@ -33,6 +41,7 @@ export async function loadConfigLayersForDirectory(
   startDir: string,
   filename: string = DEFAULT_CONFIG_FILENAME,
   content?: FileContentProvider,
+  rootOverride?: RootConfigOverride,
 ): Promise<ConfigLayer[]> {
   const root = path.resolve(repositoryRoot);
   let current = path.resolve(startDir);
@@ -42,18 +51,28 @@ export async function loadConfigLayersForDirectory(
 
   const deepestFirst: ConfigLayer[] = [];
   for (;;) {
-    const candidate = path.join(current, filename);
-    if (await layerConfigExists(candidate, content)) {
-      const relativeDirectory =
-        current === root ? "" : path.relative(root, current).replaceAll("\\", "/");
-      const loaded = await loadConfigFile(candidate, content);
+    if (current === root && rootOverride !== undefined) {
       deepestFirst.push({
-        configPath: candidate,
-        directory: current,
-        relativeDirectory,
-        config: loaded.config,
-        disabledRules: loaded.disabledRules,
+        configPath: rootOverride.configPath,
+        directory: root,
+        relativeDirectory: "",
+        config: rootOverride.config,
+        disabledRules: rootOverride.disabledRules,
       });
+    } else {
+      const candidate = path.join(current, filename);
+      if (await layerConfigExists(candidate, content)) {
+        const relativeDirectory =
+          current === root ? "" : path.relative(root, current).replaceAll("\\", "/");
+        const loaded = await loadConfigFile(candidate, content);
+        deepestFirst.push({
+          configPath: candidate,
+          directory: current,
+          relativeDirectory,
+          config: loaded.config,
+          disabledRules: loaded.disabledRules,
+        });
+      }
     }
     if (current === root) {
       break;
@@ -76,10 +95,11 @@ export async function loadConfigLayersForFile(
   filePath: string,
   filename: string = DEFAULT_CONFIG_FILENAME,
   content?: FileContentProvider,
+  rootOverride?: RootConfigOverride,
 ): Promise<ConfigLayer[]> {
   const absoluteFile = path.resolve(repositoryRoot, filePath);
   const startDir = path.dirname(absoluteFile);
-  return loadConfigLayersForDirectory(repositoryRoot, startDir, filename, content);
+  return loadConfigLayersForDirectory(repositoryRoot, startDir, filename, content, rootOverride);
 }
 
 /**

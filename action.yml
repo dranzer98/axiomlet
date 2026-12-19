@@ -21,6 +21,7 @@ inputs:
   base:
     description: >-
       Git ref passed to `axiomlet check --base` (mutually exclusive with staged).
+      Policy is loaded from this trusted revision, not from candidate HEAD.
       When omitted, the Action infers the PR base from GITHUB_BASE_REF or
       GITHUB_EVENT_PATH (pull_request.base.ref). If neither is available, the
       Action fails instead of running a working-tree-only check.
@@ -44,6 +45,16 @@ inputs:
     default: "info"
   baseline:
     description: Optional baseline path for `axiomlet check --baseline`.
+    required: false
+    default: ""
+  policy-ref:
+    description: >-
+      Optional Git revision for `--policy-ref`. When omitted, `--base` checks
+      load `.axiomlet.yml` from the base ref. Pass HEAD only to preview candidate policy.
+    required: false
+    default: ""
+  config:
+    description: Optional filesystem path for `--config` (explicit trusted root policy file).
     required: false
     default: ""
   sarif-file:
@@ -111,6 +122,12 @@ runs:
         fi
         if [[ -n "${{ inputs.baseline }}" ]]; then
           ARGS+=(--baseline "${{ inputs.baseline }}")
+        fi
+        if [[ -n "${{ inputs.policy-ref }}" ]]; then
+          ARGS+=(--policy-ref "${{ inputs.policy-ref }}")
+        fi
+        if [[ -n "${{ inputs.config }}" ]]; then
+          ARGS+=(--config "${{ inputs.config }}")
         fi
 
         FORMAT="${{ inputs.format }}"

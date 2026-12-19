@@ -47,22 +47,22 @@ The policy engine stays language-agnostic; analyzers are pluggable. See [support
 
 ## Working tree, staged, and base
 
-| Mode | Changed paths | Policy config, file text, companion `exists`, generated stamps |
-| --- | --- | --- |
-| Default | Working tree vs `HEAD` (includes untracked) | Working tree |
-| `--staged` | Index vs `HEAD` | Git index |
-| `--base <ref>` | Diff against that ref | `HEAD` (committed tip of the evaluated range) |
+| Mode | Changed paths | File text, companion `exists`, generated stamps | Policy (`.axiomlet.yml`) |
+| --- | --- | --- | --- |
+| Default | Working tree vs `HEAD` (includes untracked) | Working tree | Working tree |
+| `--staged` | Index vs `HEAD` | Git index | Git index |
+| `--base <ref>` | Diff against that ref | `HEAD` (committed tip of the evaluated range) | The `--base` ref (trusted revision) |
 
 Deleted seeds are skipped for content analysis. Missing or binary reads become structured failures or analyzer diagnostics.
 
-Root and nested `.axiomlet.yml` files, plus `generated-files` stamp verification, use the same snapshot as analysis. A dirty working-tree edit cannot silently weaken staged or `--base` policy.
+`--base` checks load root and nested `.axiomlet.yml` from the trusted revision (the `--base` ref by default). A pull request cannot weaken the rules that judge it by editing policy on the candidate `HEAD`. Override with `--policy-ref <rev>` (for example `HEAD` to preview candidate policy) or `--config <path>` for an explicit trusted file. `generated-files` stamp verification still uses the analysis snapshot. Local `axiomlet check` and `--staged` keep working-tree and index policy so day-to-day edits stay immediate.
 
 ## How a check works
 
 ![Axiomlet check pipeline: Git changes to content providers to analyzers to rules to reporters](./assets/architecture-pipeline.svg)
 
 1. Discover the Git repository root and compute a **change set** (working-tree, `--staged`, or `--base <ref>`). Diffs use Git rename (`-M`) and copy (`-C`) detection; copies appear as added at the destination.
-2. Load the root `.axiomlet.yml` (plus nested package configs) from the snapshot that matches the change mode.
+2. Load the root `.axiomlet.yml` (plus nested package configs) from the policy source for that mode: working tree, index, trusted `--base` revision, `--policy-ref`, or `--config`.
 3. Partition changed files by nearest config, merge root→package policies, and apply each effective `include` / `exclude`.
 4. Load configured local plugins (custom rules and analyzers) from disk.
 5. Run language analyzers on the change set (shared analysis graph, including plugin analyzers). File bytes come from a content provider matched to the change mode.

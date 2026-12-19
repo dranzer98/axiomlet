@@ -14,6 +14,15 @@ describe("parseArgs", () => {
     expect(parseArgs(["check", "--base=origin/main"])).toMatchObject({
       flags: { base: "origin/main" },
     });
+    expect(parseArgs(["check", "--base", "main", "--policy-ref", "HEAD"])).toMatchObject({
+      flags: { base: "main", policyRef: "HEAD" },
+    });
+    expect(parseArgs(["check", "--config", "/trusted/.axiomlet.yml"])).toMatchObject({
+      flags: { configPath: "/trusted/.axiomlet.yml" },
+    });
+    expect(parseArgs(["check", "--config=policy.yml"])).toMatchObject({
+      flags: { configPath: "policy.yml" },
+    });
   });
 
   it("parses --format and --severity", () => {
@@ -40,6 +49,10 @@ describe("parseArgs", () => {
 
   it("records missing values and unknown flags", () => {
     expect(parseArgs(["check", "--base"]).unknownFlags).toContain("--base (missing value)");
+    expect(parseArgs(["check", "--policy-ref"]).unknownFlags).toContain(
+      "--policy-ref (missing value)",
+    );
+    expect(parseArgs(["check", "--config"]).unknownFlags).toContain("--config (missing value)");
     expect(parseArgs(["check", "--wat"]).unknownFlags).toContain("--wat");
     expect(parseArgs(["check", "--format"]).unknownFlags).toContain("--format (missing value)");
     expect(parseArgs(["check", "--format", "xml"]).unknownFlags[0]).toMatch(/invalid value "xml"/);

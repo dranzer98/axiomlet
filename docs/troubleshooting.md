@@ -17,7 +17,10 @@ Practical issues seen with the current CLI and Action. Prefer precise config fix
 | `--base` cannot resolve ref | Shallow clone | `fetch-depth: 0` / `GIT_DEPTH: 0` ([ci/index.md](./ci/index.md)). |
 | `--staged` disagrees with editor buffer | Analysis, policy config, and stamps use the index, not dirty WT bytes | Stage the intended content, or run without `--staged`. |
 | Deleted companion still "exists" on `--staged` | Companion blob remains in the index | Stage the deletion too, or use working-tree check. |
-| Local `.axiomlet.yml` edit ignored under `--staged` / `--base` | Policy is read from the selected snapshot | Stage or commit the config change, or run a working-tree check. |
+| Local `.axiomlet.yml` edit ignored under `--staged` | Policy is read from the Git index | Stage the config change, or run a working-tree check. |
+| `--base` still enforces old rules after a policy edit on the branch | `--base` loads policy from the `--base` ref | Land the policy change on the target branch, or preview with `--policy-ref HEAD`. |
+| `--base` exits `2` with no `.axiomlet.yml` | Trusted revision has no policy file yet | Commit policy on the base branch first, or run `--policy-ref HEAD` for the introducing PR. |
+| `--config` path not found | Explicit trusted path is missing on disk | Point `--config` at a file that exists in the CI workspace or operator checkout. |
 | Stamp mismatch only on working-tree check | Dirty outputs/stamp on disk; index/`HEAD` still match | Regenerate and stage stamp+outputs together, or fix the working tree. |
 
 ## Analyzers
