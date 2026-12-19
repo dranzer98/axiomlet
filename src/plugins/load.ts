@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { LanguageAnalyzer } from "../analyzers/types.js";
 import type { Rule } from "../core/types.js";
+import { isInsideRepository } from "../shared/confine-path.js";
 import { pathExists } from "../shared/repo-files.js";
 import { extractPluginExport } from "./validate.js";
 import type { LoadedPlugins } from "./types.js";
@@ -12,6 +13,16 @@ import type { LoadedPlugins } from "./types.js";
  * Relative paths are resolved against `baseDir` (config directory or repository root).
  * Bare package names resolve via Node from `repositoryRoot` (local node_modules only).
  */
+export function isPackagePluginSpecifier(specifier: string): boolean {
+  const trimmed = specifier.trim();
+  return !(
+    trimmed.startsWith(".") ||
+    trimmed.startsWith("/") ||
+    path.isAbsolute(trimmed) ||
+    trimmed.startsWith("file:")
+  );
+}
+
 export function resolvePluginPath(
   specifier: string,
   baseDir: string,
@@ -28,10 +39,16 @@ export function resolvePluginPath(
     path.isAbsolute(trimmed) ||
     trimmed.startsWith("file:")
   ) {
-    if (trimmed.startsWith("file:")) {
-      return path.resolve(fileURLToPathSafe(trimmed));
+    const resolved = trimmed.startsWith("file:")
+      ? path.resolve(fileURLToPathSafe(trimmed))
+      : path.resolve(baseDir, trimmed);
+    const relativeSpecifier = trimmed.startsWith(".") || trimmed.startsWith("file:./");
+    if (relativeSpecifier && !isInsideRepository(repositoryRoot, resolved)) {
+      throw new Error(
+        `Plugin path "${trimmed}" escapes the repository. Relative plugin paths must stay inside the repository root.`,
+      );
     }
-    return path.resolve(baseDir, trimmed);
+    return resolved;
   }
 
   try {

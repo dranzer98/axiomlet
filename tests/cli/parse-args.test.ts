@@ -85,5 +85,8 @@ describe("parseArgs", () => {
       positionals: ["update"],
       flags: { output: "b.json" },
     });
+    expect(parseArgs(["check", "--allow-package-extensions"])).toMatchObject({
+      flags: { allowPackageExtensions: true },
+    });
   });
 });

@@ -1,6 +1,8 @@
 import { readFile, writeFile } from "node:fs/promises";
 import type { Finding } from "../core/types.js";
 import { compareFindings } from "../core/types.js";
+import type { FileContentProvider } from "../git/content.js";
+import { isInsideRepository, toRepositoryRelativePath } from "../shared/confine-path.js";
 import { findingIdentity } from "./identity.js";
 import { BASELINE_VERSION, type BaselineDocument, type BaselineFinding } from "./types.js";
 
@@ -180,11 +182,36 @@ export function parseBaselineDocument(raw: unknown, sourcePath?: string): Baseli
 
 /**
  * Load a baseline file from disk. Missing file returns undefined when `required` is false.
+ * When `content` is a non-working-tree snapshot and the path is inside the repository,
+ * bytes come from that snapshot instead of the working tree.
  */
 export async function loadBaselineFile(
   absolutePath: string,
-  options: { required?: boolean } = {},
+  options: { required?: boolean; content?: FileContentProvider } = {},
 ): Promise<BaselineDocument | undefined> {
+  const content = options.content;
+  if (
+    content !== undefined &&
+    content.source !== "working-tree" &&
+    isInsideRepository(content.repositoryRoot, absolutePath)
+  ) {
+    const relative = toRepositoryRelativePath(content.repositoryRoot, absolutePath);
+    if (relative.length === 0) {
+      if (options.required === true) {
+        throw new Error(`Baseline path is not a file: ${absolutePath}`);
+      }
+      return undefined;
+    }
+    const result = await content.readText(relative);
+    if (!result.ok) {
+      if (options.required !== true && result.reason === "missing") {
+        return undefined;
+      }
+      throw new Error(result.message);
+    }
+    return parseBaselineDocument(JSON.parse(result.content) as unknown, absolutePath);
+  }
+
   try {
     const text = await readFile(absolutePath, "utf8");
     return parseBaselineDocument(JSON.parse(text) as unknown, absolutePath);

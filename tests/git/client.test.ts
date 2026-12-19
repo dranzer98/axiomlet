@@ -8,6 +8,13 @@ import { commitAll, createTempRepo, gitMutate, writeRepoFile } from "./temp-repo
 describe("SystemGitClient", () => {
   const client = new SystemGitClient();
 
+  it("rejects a --base ref that looks like a Git option", async () => {
+    const { root } = await createTempRepo();
+    await expect(
+      client.getChangedFiles({ repositoryRoot: root, baseRef: "-evil" }),
+    ).rejects.toThrow(/looks like an option/);
+  });
+
   it("detects working-tree changes including untracked and paths with spaces", async () => {
     const { root } = await createTempRepo();
     await writeRepoFile(root, "src/app.ts", "export {}\n");

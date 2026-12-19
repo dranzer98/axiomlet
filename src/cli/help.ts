@@ -33,6 +33,9 @@ Options:
                        Rewrite the baseline from current findings (check)
   --output <path>      Baseline output path (baseline update)
   --profile <name>     Enable a named config profile (repeatable; comma-separated ok)
+  --allow-package-extensions
+                       On --staged / --base checks, allow package-name packs and
+                       plugins from local node_modules (opt-in; default fail closed)
   --force              Overwrite an existing .axiomlet.yml (init)
   -h, --help           Show help
   -V, --version        Show version

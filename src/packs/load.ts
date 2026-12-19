@@ -4,7 +4,8 @@ import { parse as parseYaml } from "yaml";
 import { ConfigError } from "../config/errors.js";
 import { normalizeConfig } from "../config/normalize.js";
 import type { AxiomletConfig } from "../config/types.js";
-import { resolvePackPath } from "./resolve.js";
+import { isInsideRepository, toRepositoryRelativePath } from "../shared/confine-path.js";
+import { resolvePackPath, type ResolvePackOptions } from "./resolve.js";
 import type { LoadedPack } from "./types.js";
 import { validateRawPack } from "./validate.js";
 
@@ -46,25 +47,46 @@ function rewritePluginsForRepo(
   });
 }
 
-/**
- * Load and normalize a single policy pack from a specifier.
- */
-export async function loadPack(
-  specifier: string,
-  options: {
-    baseDir: string;
-    repositoryRoot: string;
-  },
-): Promise<LoadedPack> {
-  const packPath = await resolvePackPath(specifier, options.baseDir, options.repositoryRoot);
+export interface LoadPackOptions extends ResolvePackOptions {
+  baseDir: string;
+  repositoryRoot: string;
+}
 
-  let text: string;
+async function readPackText(packPath: string, options: LoadPackOptions): Promise<string> {
+  const content = options.content;
+  if (
+    content !== undefined &&
+    content.source !== "working-tree" &&
+    isInsideRepository(options.repositoryRoot, packPath)
+  ) {
+    const relative = toRepositoryRelativePath(options.repositoryRoot, packPath);
+    const result = await content.readText(relative);
+    if (!result.ok) {
+      throw new ConfigError(`Failed to read policy pack: ${result.message}`, packPath);
+    }
+    return result.content;
+  }
+
   try {
-    text = await readFile(packPath, "utf8");
+    return await readFile(packPath, "utf8");
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
     throw new ConfigError(`Failed to read policy pack: ${detail}`, packPath);
   }
+}
+
+/**
+ * Load and normalize a single policy pack from a specifier.
+ */
+export async function loadPack(specifier: string, options: LoadPackOptions): Promise<LoadedPack> {
+  const packPath = await resolvePackPath(specifier, options.baseDir, options.repositoryRoot, {
+    ...(options.content !== undefined ? { content: options.content } : {}),
+    ...(options.allowPackageExtensions !== undefined
+      ? { allowPackageExtensions: options.allowPackageExtensions }
+      : {}),
+  });
+
+  const text = await readPackText(packPath, options);
 
   let raw: unknown;
   try {
@@ -109,10 +131,7 @@ export async function loadPack(
  */
 export async function loadPacks(
   specifiers: readonly string[],
-  options: {
-    baseDir: string;
-    repositoryRoot: string;
-  },
+  options: LoadPackOptions,
 ): Promise<LoadedPack[]> {
   const loaded: LoadedPack[] = [];
   const seenPaths = new Set<string>();

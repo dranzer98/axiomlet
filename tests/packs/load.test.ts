@@ -85,6 +85,13 @@ describe("policy packs", () => {
     );
   });
 
+  it("rejects relative pack paths that escape the repository", async () => {
+    const root = await tempRoot();
+    await expect(resolvePackPath("./../outside.pack.yml", root, root)).rejects.toThrow(
+      /escapes the repository/,
+    );
+  });
+
   it("rejects nested packs inside a pack file", async () => {
     const root = await tempRoot();
     const packFile = path.join(root, "bad.pack.yml");
