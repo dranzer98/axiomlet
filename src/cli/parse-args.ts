@@ -42,6 +42,11 @@ export interface ParsedArgs {
     /** Optional output path for `baseline update --output`. */
     output: string | undefined;
     /**
+     * When true, snapshot checks may load package-name packs and plugins from
+     * local node_modules. Default is fail closed on --staged / --base.
+     */
+    allowPackageExtensions: boolean;
+    /**
      * Named config profiles from repeated `--profile` / `--profile=a,b`.
      * Empty when unset.
      */
@@ -114,6 +119,7 @@ export function parseArgs(argv: string[]): ParsedArgs {
     noBaseline: false,
     updateBaselinePath: undefined as string | undefined,
     output: undefined as string | undefined,
+    allowPackageExtensions: false,
     profiles: [] as string[],
   };
   const unknownFlags: string[] = [];
@@ -144,6 +150,10 @@ export function parseArgs(argv: string[]): ParsedArgs {
     }
     if (arg === "--no-baseline") {
       flags.noBaseline = true;
+      continue;
+    }
+    if (arg === "--allow-package-extensions") {
+      flags.allowPackageExtensions = true;
       continue;
     }
     if (arg === "--base" || arg.startsWith("--base=")) {

@@ -22,7 +22,7 @@ Official docs: [Publishing actions in GitHub Marketplace](https://docs.github.co
 ## Listing steps (GitHub UI)
 
 1. Confirm root `action.yml` fields (`name`, `description`, `branding`) match the listing card. Keep `action/action.yml` in sync (tests enforce this).
-2. Merge the readiness change to `main`, then create an annotated release tag whose commit includes root `action.yml` (prefer `v0.4.0` so Action ref and npm default align; draft `v0.2.1` remains optional for Action-only listing).
+2. Merge the readiness change to `main`, then create an annotated release tag whose commit includes root `action.yml` (prefer the tag that matches the published npm version; `v0.4.0` is the current published listing).
 3. Open **https://github.com/dranzer98/axiomlet/releases/new** (or **Releases** → **Draft a new release**).
 4. Choose the new tag (or create it in the UI from `main`). Set a release title.
 5. If the **Publish this Action to the GitHub Marketplace** checkbox is locked, open the linked **GitHub Marketplace Developer Agreement**, accept it as the repository owner, then return and re-select the tag (accepting the agreement can clear the tag field).
@@ -57,8 +57,10 @@ Official docs: [Publishing actions in GitHub Marketplace](https://docs.github.co
 ## Verification after listing
 
 - Marketplace search or direct URL shows **Axiomlet Policy Check** with the Feather `check-square` icon on a blue badge (from `action.yml` branding, not `icon-512.png`).
-- A scratch workflow using `uses: dranzer98/axiomlet@vX.Y.Z` installs `axiomlet@0.4.0` (or the pinned `version`) and exits `0` on a clean repo.
+- The live listing is https://github.com/marketplace/actions/axiomlet-policy-check and currently shows `v0.4.0` as Latest.
+- A scratch workflow using `uses: dranzer98/axiomlet@v0.4.0` installs `axiomlet@0.4.0` (or the pinned `version`) and exits `0` on a clean repo.
 - SARIF upload example in [action/README.md](../action/README.md) still matches the published inputs.
+- This repository's CI does not run the published Action. Listing updates remain a manual maintainer step.
 
 ## Related docs
 

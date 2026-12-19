@@ -37,7 +37,7 @@ The policy engine stays language-agnostic; analyzers are pluggable. See [support
 
 | Principle | Meaning |
 | --- | --- |
-| Deterministic | Same repo state + same config → same findings |
+| Deterministic | Same selected snapshot, trusted policy, and trusted extensions produce the same findings |
 | Local-first | Core engine needs no network |
 | No LLM | Core does not call models or external APIs |
 | Language-agnostic core | Policy evaluation is separate from language parsers |
@@ -55,7 +55,7 @@ The policy engine stays language-agnostic; analyzers are pluggable. See [support
 
 Deleted seeds are skipped for content analysis. Missing or binary reads become structured failures or analyzer diagnostics.
 
-`--base` checks load root and nested `.axiomlet.yml` from the trusted revision (the `--base` ref by default). A pull request cannot weaken the rules that judge it by editing policy on the candidate `HEAD`. Override with `--policy-ref <rev>` (for example `HEAD` to preview candidate policy) or `--config <path>` for an explicit trusted file. `generated-files` stamp verification still uses the analysis snapshot. Local `axiomlet check` and `--staged` keep working-tree and index policy so day-to-day edits stay immediate.
+`--base` checks load root and nested `.axiomlet.yml` from the trusted revision (the `--base` ref by default). In-repo pack YAML, in-repo plugin modules, and in-repo baseline files also load from that trusted revision. A pull request cannot weaken the rules that judge it by editing those files on candidate `HEAD`. Override with `--policy-ref <rev>` (for example `HEAD` to preview candidate policy) or `--config <path>` for an explicit trusted file. Package-name packs and plugins are not Git objects; `--base` and `--staged` fail closed unless `--allow-package-extensions` is set. `generated-files` stamp verification still uses the analysis snapshot. Local `axiomlet check` keeps working-tree policy, packs, and plugins so day-to-day edits stay immediate. `--staged` reads policy, packs, plugins, and baselines from the index.
 
 ## How a check works
 
@@ -64,7 +64,7 @@ Deleted seeds are skipped for content analysis. Missing or binary reads become s
 1. Discover the Git repository root and compute a **change set** (working-tree, `--staged`, or `--base <ref>`). Diffs use Git rename (`-M`) and copy (`-C`) detection; copies appear as added at the destination.
 2. Load the root `.axiomlet.yml` (plus nested package configs) from the policy source for that mode: working tree, index, trusted `--base` revision, `--policy-ref`, or `--config`.
 3. Partition changed files by nearest config, merge root→package policies, and apply each effective `include` / `exclude`.
-4. Load configured local plugins (custom rules and analyzers) from disk.
+4. Load configured local plugins (custom rules and analyzers). Working-tree checks import modules from disk. `--staged` and `--base` checks import in-repo plugins from the selected policy snapshot, never from a silent working-tree fallback.
 5. Run language analyzers on the change set (shared analysis graph, including plugin analyzers). File bytes come from a content provider matched to the change mode.
 6. Evaluate enabled rules per package partition (builtin + plugin rules).
 7. Filter by `--severity`, apply suppressions and optional baselines, format with the selected reporter, and set the exit code.

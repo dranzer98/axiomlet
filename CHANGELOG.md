@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Proposed `0.4.1` (package version is still `0.4.0` until a release is approved).
+
+### Fixed
+
+- GitHub Action: pass every input through step environment variables. Do not interpolate Action inputs into shell source. Extra `args` are parsed with POSIX quoting (no `eval`, no globbing).
+- `--base` and `--staged` checks load in-repo pack YAML from the policy snapshot instead of the working tree.
+- `--base` and `--staged` checks execute in-repo plugins from snapshot bytes materialized to a temp directory. They never silently fall back to working-tree plugin code. Missing snapshot modules fail closed.
+- `--base` and `--staged` checks load in-repo baseline files from the policy snapshot.
+- Relative pack and plugin paths cannot escape the repository root.
+- `--base` refs that look like Git options are rejected.
+
+### Added
+
+- `--allow-package-extensions` opt-in so `--staged` / `--base` checks can load package-name packs and plugins from local `node_modules`. Default is fail closed.
+
 ## [0.4.0] - 2026-12-18
 
 ### Added

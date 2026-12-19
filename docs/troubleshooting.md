@@ -20,6 +20,7 @@ Practical issues seen with the current CLI and Action. Prefer precise config fix
 | Local `.axiomlet.yml` edit ignored under `--staged` | Policy is read from the Git index | Stage the config change, or run a working-tree check. |
 | `--base` still enforces old rules after a policy edit on the branch | `--base` loads policy from the `--base` ref | Land the policy change on the target branch, or preview with `--policy-ref HEAD`. |
 | `--base` exits `2` with no `.axiomlet.yml` | Trusted revision has no policy file yet | Commit policy on the base branch first, or run `--policy-ref HEAD` for the introducing PR. |
+| `--base` / `--staged` exits `2` for a pack or plugin | In-repo pack or plugin is missing from the policy snapshot, or a package-name extension was used | Land the pack/plugin on the trusted revision, or pass `--allow-package-extensions` only when you accept `node_modules` code. |
 | `--config` path not found | Explicit trusted path is missing on disk | Point `--config` at a file that exists in the CI workspace or operator checkout. |
 | Stamp mismatch only on working-tree check | Dirty outputs/stamp on disk; index/`HEAD` still match | Regenerate and stage stamp+outputs together, or fix the working tree. |
 

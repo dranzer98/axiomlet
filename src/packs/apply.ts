@@ -1,5 +1,6 @@
 import { mergeConfigs } from "../config/merge.js";
 import type { AxiomletConfig } from "../config/types.js";
+import type { FileContentProvider } from "../git/content.js";
 import { emptyPackConfig, loadPacks } from "./load.js";
 import type { ApplyPacksResult } from "./types.js";
 
@@ -12,6 +13,8 @@ export async function applyConfiguredPacks(
   options: {
     baseDir: string;
     repositoryRoot: string;
+    content?: FileContentProvider;
+    allowPackageExtensions?: boolean;
   },
 ): Promise<ApplyPacksResult> {
   if (config.packs.length === 0) {

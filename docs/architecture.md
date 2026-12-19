@@ -12,7 +12,7 @@ CLI (init / check / rules / architecture / baseline)
   -> FileContentProvider (working-tree | index | HEAD) for analysis
   -> load config (.axiomlet.yml, nested packages) from the policy source
      (working tree | index | --base ref | --policy-ref | --config path)
-  -> packs / plugins (paths still resolved on disk)
+  -> packs / plugins (working tree on default checks; policy snapshot on --staged / --base)
   -> language analyzers (normalized imports + diagnostics)
   -> expand analysis graph when rules need import closure
   -> evaluate enabled rules (builtin + plugin; stamps use the snapshot)
@@ -47,7 +47,7 @@ CLI (init / check / rules / architecture / baseline)
 - Analyzer / rule file bytes and companion `exists`
 - `generated-files` stamp membership and hashes
 
-Policy text is loaded separately. Default and `--staged` checks use the working tree or index. `--base` checks load root and nested `.axiomlet.yml` from the `--base` ref (or `--policy-ref` / `--config`). Pack and plugin modules are still loaded from disk paths named by that policy. See [concepts.md](./concepts.md).
+Policy text is loaded separately. Default checks use the working tree. `--staged` checks use the index. `--base` checks load root and nested `.axiomlet.yml` from the `--base` ref (or `--policy-ref` / `--config`). In-repo pack YAML, plugin modules, and baselines follow that same policy snapshot. See [concepts.md](./concepts.md).
 
 ## Non-goals of this layout
 

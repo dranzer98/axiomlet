@@ -72,7 +72,10 @@ inputs:
     required: false
     default: "."
   args:
-    description: Extra arguments appended to `axiomlet check` (advanced).
+    description: >-
+      Extra arguments appended to `axiomlet check` (advanced). Parsed with POSIX
+      shell quoting: spaces and newlines separate tokens, quotes group a token,
+      and the value is never evaluated as shell source. Empty means no extra args.
     required: false
     default: ""
 
@@ -89,56 +92,71 @@ runs:
   steps:
     - name: Install axiomlet
       shell: bash
+      env:
+        AXIOMLET_INPUT_PACKAGE_SPEC: ${{ inputs.package-spec }}
+        AXIOMLET_INPUT_VERSION: ${{ inputs.version }}
       run: |
         set -euo pipefail
-        if [[ -n "${{ inputs.package-spec }}" ]]; then
-          SPEC="${{ inputs.package-spec }}"
+        if [[ -n "${AXIOMLET_INPUT_PACKAGE_SPEC}" ]]; then
+          SPEC="${AXIOMLET_INPUT_PACKAGE_SPEC}"
+        elif [[ -n "${AXIOMLET_INPUT_VERSION}" ]]; then
+          SPEC="axiomlet@${AXIOMLET_INPUT_VERSION}"
         else
-          SPEC="axiomlet@${{ inputs.version }}"
+          echo "Error: Action inputs version and package-spec are both empty." >&2
+          exit 2
         fi
         echo "Installing ${SPEC}"
-        npm install --global "${SPEC}"
+        npm install --global -- "${SPEC}"
 
     - name: Run axiomlet check
       id: run
       shell: bash
       working-directory: ${{ inputs.working-directory }}
+      env:
+        AXIOMLET_INPUT_STAGED: ${{ inputs.staged }}
+        AXIOMLET_INPUT_BASE: ${{ inputs.base }}
+        AXIOMLET_INPUT_SEVERITY: ${{ inputs.severity }}
+        AXIOMLET_INPUT_BASELINE: ${{ inputs.baseline }}
+        AXIOMLET_INPUT_POLICY_REF: ${{ inputs.policy-ref }}
+        AXIOMLET_INPUT_CONFIG: ${{ inputs.config }}
+        AXIOMLET_INPUT_FORMAT: ${{ inputs.format }}
+        AXIOMLET_INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
+        AXIOMLET_INPUT_ARGS: ${{ inputs.args }}
+        AXIOMLET_INPUT_FAIL_ON_FINDINGS: ${{ inputs.fail-on-findings }}
       run: |
         set -uo pipefail
 
         ARGS=(check)
-        if [[ "${{ inputs.staged }}" == "true" ]]; then
+        if [[ "${AXIOMLET_INPUT_STAGED}" == "true" ]]; then
           ARGS+=(--staged)
         else
-          BASE_REF="${{ inputs.base }}"
+          BASE_REF="${AXIOMLET_INPUT_BASE}"
           if [[ -z "${BASE_REF}" ]]; then
             # Infer PR base in Actions context, or fail clearly (no WT-only default).
             BASE_REF="$(bash "${GITHUB_ACTION_PATH}/resolve-action-base.sh")" || exit 2
           fi
           ARGS+=(--base "${BASE_REF}")
         fi
-        if [[ -n "${{ inputs.severity }}" ]]; then
-          ARGS+=(--severity "${{ inputs.severity }}")
+        if [[ -n "${AXIOMLET_INPUT_SEVERITY}" ]]; then
+          ARGS+=(--severity "${AXIOMLET_INPUT_SEVERITY}")
         fi
-        if [[ -n "${{ inputs.baseline }}" ]]; then
-          ARGS+=(--baseline "${{ inputs.baseline }}")
+        if [[ -n "${AXIOMLET_INPUT_BASELINE}" ]]; then
+          ARGS+=(--baseline "${AXIOMLET_INPUT_BASELINE}")
         fi
-        if [[ -n "${{ inputs.policy-ref }}" ]]; then
-          ARGS+=(--policy-ref "${{ inputs.policy-ref }}")
+        if [[ -n "${AXIOMLET_INPUT_POLICY_REF}" ]]; then
+          ARGS+=(--policy-ref "${AXIOMLET_INPUT_POLICY_REF}")
         fi
-        if [[ -n "${{ inputs.config }}" ]]; then
-          ARGS+=(--config "${{ inputs.config }}")
+        if [[ -n "${AXIOMLET_INPUT_CONFIG}" ]]; then
+          ARGS+=(--config "${AXIOMLET_INPUT_CONFIG}")
         fi
 
-        FORMAT="${{ inputs.format }}"
-        SARIF_FILE="${{ inputs.sarif-file }}"
-        EXTRA='${{ inputs.args }}'
+        FORMAT="${AXIOMLET_INPUT_FORMAT}"
+        SARIF_FILE="${AXIOMLET_INPUT_SARIF_FILE}"
 
-        # shellcheck disable=SC2206
-        if [[ -n "${EXTRA}" ]]; then
-          # Intentional word-splitting for advanced extra args from workflow authors.
-          EXTRA_ARGS=( ${EXTRA} )
-          ARGS+=("${EXTRA_ARGS[@]}")
+        if [[ -n "${AXIOMLET_INPUT_ARGS}" ]]; then
+          while IFS= read -r -d '' token; do
+            ARGS+=("${token}")
+          done < <(python3 "${GITHUB_ACTION_PATH}/parse-action-extra-args.py")
         fi
 
         set +e
@@ -175,7 +193,7 @@ runs:
         if [[ ${CODE} -eq 2 ]]; then
           exit 2
         fi
-        if [[ "${{ inputs.fail-on-findings }}" == "true" && ${CODE} -eq 1 ]]; then
+        if [[ "${AXIOMLET_INPUT_FAIL_ON_FINDINGS}" == "true" && ${CODE} -eq 1 ]]; then
           exit 1
         fi
         exit 0

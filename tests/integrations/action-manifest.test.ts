@@ -32,6 +32,8 @@ describe("GitHub Action manifest", () => {
     expect(manifest.inputs["base"]?.description ?? "").toContain("GITHUB_BASE_REF");
     expect(manifest.outputs["exit-code"]).toBeDefined();
     expect(manifest.outputs["sarif-file"]).toBeDefined();
+    expect(text).toContain("AXIOMLET_INPUT_BASE:");
+    expect(text).toContain('BASE_REF="${AXIOMLET_INPUT_BASE}"');
   });
 
   it("keeps root and action/action.yml identical for Marketplace and path pins", async () => {

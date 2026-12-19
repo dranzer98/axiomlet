@@ -2,7 +2,7 @@
 
 Axiomlet is designed to run in CI the same way it runs locally: install a **pinned** `axiomlet` release, then invoke the CLI against Git history. Evaluation stays deterministic and local-first (no network in the engine).
 
-**Version pin strategy:** pin both the GitHub Action ref (or GitLab image/job) and the npm package version (`0.4.0` today). Prefer release tags over moving branches. Until a tag exists on GitHub, use a commit SHA for the action and `package-spec` / `npx axiomlet@0.4.0` for the CLI.
+**Version pin strategy:** pin both the GitHub Action ref (or GitLab image/job) and the npm package version (`0.4.0` today). Prefer release tags over moving branches. `v0.4.0` is tagged on GitHub and published to npm.
 
 ## Guides in this section
 
@@ -19,7 +19,8 @@ Also: [hooks.md](../hooks.md) for pre-commit / husky.
 - Prefer `--base` against the PR/MR target branch in CI; use `--staged` in pre-commit hooks.
 - GitHub example workflows under [`examples/github-workflows/`](../../examples/github-workflows/) run on `pull_request` only. A `push` to the default branch with `--base origin/<default-branch>` compares the tip to itself, reports 0 files, and exits 0.
 - The GitHub Action infers the PR base when `base` is omitted on pull_request events; otherwise it requires an explicit `base` (or `staged`) and will not silently run a working-tree-only check.
-- Blocking `--base` checks load `.axiomlet.yml` from the `--base` ref (trusted revision), so a PR cannot weaken the rules that judge it. Analysis and generated-file stamps still use candidate `HEAD`.
+- Blocking `--base` checks load `.axiomlet.yml`, in-repo packs, in-repo plugins, and in-repo baselines from the `--base` ref (trusted revision), so a PR cannot weaken the rules that judge it. Analysis and generated-file stamps still use candidate `HEAD`.
+- The GitHub Action does not interpolate inputs into shell source. Pass Action inputs through the documented `with:` keys. Extra `args` use POSIX quoting, not shell evaluation.
 - Use `--policy-ref HEAD` only when you intentionally want candidate policy (bootstrap or local preview). Use `--config <path>` when CI has already placed a trusted policy file on disk.
 - Fetch the base ref (`fetch-depth: 0`) so `--base` can read both the diff and the trusted policy tree.
 - Warnings do not fail the process by themselves; only **error** findings yield exit code `1`.

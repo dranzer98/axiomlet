@@ -46,10 +46,11 @@ import {
   defaultGitClient,
   getRepositoryRoot,
   GitError,
+  type FileContentProvider,
 } from "../git/index.js";
 import type { GitChangeOptions } from "../git/types.js";
 import { applyConfiguredPacks } from "../packs/index.js";
-import { loadConfiguredPlugins } from "../plugins/index.js";
+import { loadConfiguredPlugins, loadTrustedSnapshotPlugins } from "../plugins/index.js";
 import { filterFindingsByMinSeverity, getReporter, type ReportFormat } from "../reporters/index.js";
 import { getBuiltinRule, listBuiltinRules } from "../rules/index.js";
 import { matchAnyGlob } from "../shared/glob.js";
@@ -230,6 +231,8 @@ interface EvaluationSuccess {
   pluginModuleCount: number;
   /** Number of policy packs successfully loaded for this run. */
   packCount: number;
+  /** Policy snapshot used for config, packs, and snapshot baselines. */
+  policyContent: FileContentProvider;
   /**
    * Effective configs keyed by nearest relative directory ("" = root),
    * used to resolve package-local baselines.
@@ -414,18 +417,18 @@ async function evaluateRepository(
 
   let packCount: number;
   try {
-    const rootPacks = await applyConfiguredPacks(config, {
+    const packLoad = {
       baseDir: repositoryRoot,
       repositoryRoot,
-    });
+      content: policySource.content,
+      allowPackageExtensions: args.flags.allowPackageExtensions,
+    };
+    const rootPacks = await applyConfiguredPacks(config, packLoad);
     config = rootPacks.config;
     packCount = rootPacks.packCount;
 
     for (const partition of partitions) {
-      const applied = await applyConfiguredPacks(partition.effective, {
-        baseDir: repositoryRoot,
-        repositoryRoot,
-      });
+      const applied = await applyConfiguredPacks(partition.effective, packLoad);
       partition.effective = applied.config;
       if (applied.packCount > packCount) {
         packCount = applied.packCount;
@@ -490,13 +493,24 @@ async function evaluateRepository(
     try {
       const reservedRuleIds = new Set(listBuiltinRules().map((rule) => rule.id));
       const reservedAnalyzerIds = new Set(analyzerRegistry.list().map((analyzer) => analyzer.id));
-      const loaded = await loadConfiguredPlugins({
-        specifiers: pluginSpecifiers,
-        baseDir: repositoryRoot,
-        repositoryRoot,
-        reservedRuleIds,
-        reservedAnalyzerIds,
-      });
+      const loaded =
+        policySource.content.source === "working-tree"
+          ? await loadConfiguredPlugins({
+              specifiers: pluginSpecifiers,
+              baseDir: repositoryRoot,
+              repositoryRoot,
+              reservedRuleIds,
+              reservedAnalyzerIds,
+            })
+          : await loadTrustedSnapshotPlugins({
+              specifiers: pluginSpecifiers,
+              baseDir: repositoryRoot,
+              repositoryRoot,
+              content: policySource.content,
+              allowPackageExtensions: args.flags.allowPackageExtensions,
+              reservedRuleIds,
+              reservedAnalyzerIds,
+            });
       pluginRules = loaded.rules;
       pluginModuleCount = loaded.modulePaths.length;
       for (const analyzer of loaded.analyzers) {
@@ -684,6 +698,7 @@ async function evaluateRepository(
     pluginModuleCount,
     packCount,
     partitionBaselines,
+    policyContent: policySource.content,
   };
 }
 
@@ -745,7 +760,10 @@ async function applyAdoptionFilters(
 
     let document: BaselineDocument | undefined;
     try {
-      document = await loadBaselineFile(baselineAbsolute, { required: false });
+      document = await loadBaselineFile(baselineAbsolute, {
+        required: false,
+        content: evaluation.policyContent,
+      });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       return {
@@ -792,7 +810,10 @@ async function applyAdoptionFilters(
 
       let document: BaselineDocument | undefined;
       try {
-        document = await loadBaselineFile(baselineAbsolute, { required: false });
+        document = await loadBaselineFile(baselineAbsolute, {
+          required: false,
+          content: evaluation.policyContent,
+        });
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         return {

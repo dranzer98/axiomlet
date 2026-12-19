@@ -1,4 +1,5 @@
 import type { ChangeSet } from "../core/types.js";
+import { assertSafeGitRevision } from "./content.js";
 import { GitError, runGit } from "./exec.js";
 import { mergeChangedFiles, parseNameStatusZ, parseNulPathsAsAdded } from "./parse-name-status.js";
 import type { GitChangeOptions, GitClient, GitCommitSubjectOptions } from "./types.js";
@@ -15,6 +16,7 @@ export async function getRepositoryRoot(cwd: string): Promise<string> {
 }
 
 async function ensureRefExists(cwd: string, ref: string): Promise<void> {
+  assertSafeGitRevision(ref);
   try {
     await runGit({ cwd, args: ["rev-parse", "--verify", `${ref}^{commit}`] });
   } catch (error) {

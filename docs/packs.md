@@ -2,7 +2,7 @@
 
 Policy packs share reusable rule sets and related config fragments across repositories. Packs are **local and offline**: Axiomlet resolves them from the filesystem only (repository-relative paths, pack directories, or packages already installed under the repository's `node_modules`). Evaluation never fetches packs from the network.
 
-`--base` checks load the `packs` list from the trusted `.axiomlet.yml`, but pack YAML files themselves are still read from disk. Keep in-repo pack files on the trusted revision, or treat pack edits as candidate-controlled until a later snapshot load lands.
+`--base` checks load the `packs` list and in-repo pack YAML from the trusted revision. `--staged` checks load in-repo pack YAML from the index. Working-tree checks still read pack files from disk. Package-name packs resolve from local `node_modules` on working-tree checks; `--base` and `--staged` fail closed unless `--allow-package-extensions` is set.
 
 ## Configure
 
