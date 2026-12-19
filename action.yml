@@ -154,9 +154,15 @@ runs:
         SARIF_FILE="${AXIOMLET_INPUT_SARIF_FILE}"
 
         if [[ -n "${AXIOMLET_INPUT_ARGS}" ]]; then
+          EXTRA_ARGS_FILE="$(mktemp)"
+          if ! python3 "${GITHUB_ACTION_PATH}/parse-action-extra-args.py" > "${EXTRA_ARGS_FILE}"; then
+            rm -f "${EXTRA_ARGS_FILE}"
+            exit 2
+          fi
           while IFS= read -r -d '' token; do
             ARGS+=("${token}")
-          done < <(python3 "${GITHUB_ACTION_PATH}/parse-action-extra-args.py")
+          done < "${EXTRA_ARGS_FILE}"
+          rm -f "${EXTRA_ARGS_FILE}"
         fi
 
         set +e

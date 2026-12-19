@@ -29,7 +29,7 @@ The Marketplace-listed metadata lives at the repository root [`action.yml`](../a
 
 Pin both the action ref (`@v0.4.1` or a commit SHA) and the `version` input so CI stays reproducible.
 
-Inputs are passed to bash through environment variables. Extra `args` are parsed with POSIX quoting and are not evaluated as shell source.
+Inputs are passed to bash through environment variables. Extra `args` are parsed with POSIX quoting and are not evaluated as shell source. Unparseable extra `args` fail the check step with exit 2.
 
 ### Change selection (`base` / `staged`)
 

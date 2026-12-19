@@ -102,6 +102,105 @@ describe("snapshot correctness regression matrix", () => {
     expect(result.exitCode).toBe(1);
   });
 
+  it("missing in-repo baseline on --base does not fall back to a candidate baseline file", async () => {
+    const { root } = await createTempRepo();
+    await writeRepoFile(root, "src/app.ts", 'import "lodash";\nexport const app = 1;\n');
+    await writeFile(
+      path.join(root, ".axiomlet.yml"),
+      `${FORBIDDEN}baseline: .axiomlet-baseline.json\n`,
+      "utf8",
+    );
+    await commitAll(root, "base names a baseline that is absent");
+    const baseSha = (await gitMutate(root, ["rev-parse", "HEAD"])).trim();
+
+    await writeRepoFile(root, "src/app.ts", 'import "lodash";\nexport const app = 2;\n');
+    await commitAll(root, "feature");
+
+    const failing = await runCli(["check", "--base", baseSha, "--format", "json"], { cwd: root });
+    expect(failing.exitCode).toBe(1);
+    const findings = JSON.parse(failing.stdout) as {
+      findings: Array<{
+        ruleId: string;
+        filePath: string;
+        message: string;
+        location?: { line?: number; column?: number };
+      }>;
+    };
+
+    await writeFile(
+      path.join(root, ".axiomlet-baseline.json"),
+      `${JSON.stringify(
+        {
+          version: 1,
+          findings: findings.findings.map((finding) => ({
+            ruleId: finding.ruleId,
+            filePath: finding.filePath,
+            message: finding.message,
+            ...(finding.location !== undefined ? { location: finding.location } : {}),
+          })),
+        },
+        null,
+        2,
+      )}\n`,
+      "utf8",
+    );
+
+    await writeRepoFile(root, "src/app.ts", 'import "lodash";\nexport const app = 3;\n');
+    const working = await runCli(["check", "--format", "json"], { cwd: root });
+    expect(working.exitCode).toBe(0);
+
+    const trusted = await runCli(["check", "--base", baseSha, "--format", "json"], { cwd: root });
+    expect(trusted.exitCode).toBe(1);
+  });
+
+  it("baselines present on the trusted revision still apply after the candidate deletes the file", async () => {
+    const { root } = await createTempRepo();
+    await writeRepoFile(root, "src/app.ts", "export const app = 1;\n");
+    await writeFile(
+      path.join(root, ".axiomlet.yml"),
+      `${FORBIDDEN}baseline: .axiomlet-baseline.json\n`,
+      "utf8",
+    );
+    await commitAll(root, "base policy");
+    await writeRepoFile(root, "src/app.ts", 'import "lodash";\nexport const app = 1;\n');
+    const seed = await runCli(["check", "--format", "json"], { cwd: root });
+    expect(seed.exitCode).toBe(1);
+    const seedFindings = JSON.parse(seed.stdout) as {
+      findings: Array<{
+        ruleId: string;
+        filePath: string;
+        message: string;
+        location?: { line?: number; column?: number };
+      }>;
+    };
+    await writeFile(
+      path.join(root, ".axiomlet-baseline.json"),
+      `${JSON.stringify(
+        {
+          version: 1,
+          findings: seedFindings.findings.map((finding) => ({
+            ruleId: finding.ruleId,
+            filePath: finding.filePath,
+            message: finding.message,
+            ...(finding.location !== undefined ? { location: finding.location } : {}),
+          })),
+        },
+        null,
+        2,
+      )}\n`,
+      "utf8",
+    );
+    await commitAll(root, "commit hiding baseline");
+    const baseSha = (await gitMutate(root, ["rev-parse", "HEAD"])).trim();
+
+    await unlink(path.join(root, ".axiomlet-baseline.json"));
+    await writeRepoFile(root, "src/app.ts", 'import "lodash";\nexport const app = 2;\n');
+    await commitAll(root, "candidate deletes baseline");
+
+    const trusted = await runCli(["check", "--base", baseSha, "--format", "json"], { cwd: root });
+    expect(trusted.exitCode).toBe(0);
+  });
+
   it("baselines on --base come from the trusted revision, not a dirty working tree", async () => {
     const { root } = await createTempRepo();
     await writeRepoFile(root, "src/app.ts", 'import "lodash";\nexport const app = 1;\n');
