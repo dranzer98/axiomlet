@@ -12,7 +12,7 @@ It answers whether the **patch** satisfies configured companions and policies (t
 
 It complements ESLint, Semgrep, and your test suite. It does not replace them.
 
-> **Status:** `0.4.2` on npm. Pin in CI. See [CHANGELOG.md](./CHANGELOG.md) and [docs/compatibility.md](./docs/compatibility.md).
+> **Status:** `0.4.3` on npm. Pin in CI. See [CHANGELOG.md](./CHANGELOG.md) and [docs/compatibility.md](./docs/compatibility.md).
 
 ## Install
 
@@ -43,8 +43,8 @@ Start with [`examples/pilot-demo/`](./examples/pilot-demo/). Copy the baseline i
 ```bash
 cd examples/pilot-demo
 ./run-demo.sh
-# or, after building this repository:
-AXIOMLET_BIN="node ../../dist/cli/bin.js" ./run-demo.sh
+# or, after building this repository (path stays valid after the script cds):
+AXIOMLET_BIN="node $(pwd)/../../dist/cli/bin.js" ./run-demo.sh
 ```
 
 The demo workflow is pull-request only: [`examples/pilot-demo/.github/workflows/policy.yml`](./examples/pilot-demo/.github/workflows/policy.yml). A `push` to `main` that compares `origin/main` after the merge sees an empty change set.
@@ -59,19 +59,19 @@ Passing check (real CLI; source and required companions present):
 
 ## Five-minute example
 
-Introduce a layering violation and let Axiomlet fail the staged change set.
+Introduce a layering violation and let Axiomlet fail the staged change set. The commands below write the policy file and stage it with the leak.
 
 ```bash
 mkdir demo && cd demo
 git init
+git config user.name "Axiomlet Demo"
+git config user.email "demo@axiomlet.local"
 mkdir -p src/domain src/infrastructure
 echo 'export const id = 1' > src/domain/user.ts
 echo 'export const connect = () => {}' > src/infrastructure/db.ts
 git add -A && git commit -m "base"
 npx axiomlet init
-```
-
-```yaml
+cat > .axiomlet.yml <<'EOF'
 version: 1
 rules:
   architecture-boundaries:
@@ -84,21 +84,27 @@ rules:
         - name: infrastructure
           paths: ["src/infrastructure/**"]
           mayImport: [domain, infrastructure]
-```
-
-```bash
+EOF
 cat > src/domain/leak.ts <<'EOF'
 import { connect } from "../infrastructure/db.js";
 export const bad = connect;
 EOF
-git add src/domain/leak.ts
+git add .axiomlet.yml src/domain/leak.ts
 npx axiomlet check --staged
 ```
 
-Example output (abridged):
+Example output:
 
 ```text
-error architecture-boundaries src/domain/leak.ts Layer "domain" must not import layer "infrastructure" (via "../infrastructure/db.js").
+Loaded config: .axiomlet.yml (1 rule enabled)
+Changed files (staged): 2
+  added=2 modified=0 deleted=0 renamed=0
+Language analysis: 2 file(s) analyzed
+
+error architecture-boundaries src/domain/leak.ts:1:25 Layer "domain" must not import layer "infrastructure" (via "../infrastructure/db.js").
+  remediation: Allow "infrastructure" in architecture-boundaries layer "domain".mayImport, or remove the dependency.
+  path: src/domain/leak.ts -> src/infrastructure/db.ts
+
 Summary: 1 finding(s) (error=1 warning=0 info=0)
 ```
 
@@ -165,7 +171,7 @@ Exit codes for `check`: `0` no error findings, `1` error-severity violations, `2
 
 ## CI
 
-- GitHub Action: root [`action.yml`](./action.yml) and [`action/`](./action/). Pin `uses: dranzer98/axiomlet@v0.4.2` or `uses: dranzer98/axiomlet/action@v0.4.2` with `version: "0.4.2"`. Omitting `base` on pull_request jobs infers the PR base; otherwise pass `base` (or `staged`) explicitly.
+- GitHub Action: root [`action.yml`](./action.yml) and [`action/`](./action/). Pin `uses: dranzer98/axiomlet@v0.4.3` or `uses: dranzer98/axiomlet/action@v0.4.3` with `version: "0.4.3"`. Omitting `base` on pull_request jobs infers the PR base; otherwise pass `base` (or `staged`) explicitly.
 - Examples: [`examples/github-workflows/`](./examples/github-workflows/)
 - GitLab: [`integrations/gitlab/axiomlet.gitlab-ci.yml`](./integrations/gitlab/axiomlet.gitlab-ci.yml)
 - Docs: [docs/ci/index.md](./docs/ci/index.md), [docs/hooks.md](./docs/hooks.md)
@@ -205,6 +211,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## Versioning and license
 
-Semantic versioning; current package version `0.4.2`. Pre-`1.0.0` minors may include breaking CLI/config changes when called out in [CHANGELOG.md](./CHANGELOG.md). Compatibility: [docs/compatibility.md](./docs/compatibility.md).
+Semantic versioning; current package version `0.4.3`. Pre-`1.0.0` minors may include breaking CLI/config changes when called out in [CHANGELOG.md](./CHANGELOG.md). Compatibility: [docs/compatibility.md](./docs/compatibility.md).
 
 [MIT](./LICENSE)
