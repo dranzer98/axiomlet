@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-18
+
 ### Added
 
 - First README demo: [`examples/pilot-demo/`](./examples/pilot-demo/) with a passing companion patch, a source-only failing patch, a pull-request-only workflow, and genuine CLI screenshots under [`docs/assets/`](./docs/assets/).
@@ -16,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `--base` checks load root and nested `.axiomlet.yml` from the `--base` ref (trusted revision) instead of candidate `HEAD`, so a pull request cannot weaken the rules that judge it. Override with `--policy-ref <rev>` or `--config <path>`. Default and `--staged` checks still load policy from the working tree or index.
 - GitHub Action Marketplace branding: Feather `branding.icon` set to `check-square` (was `shield`); `color` remains `blue`.
 - Brand assets under [`docs/assets/brand/`](./docs/assets/brand/): replace redrawn geometric SVGs with high-res PNG lockup and symbol crops from the approved original artwork; README showcase uses `logo.png`. Docs clarify that Marketplace Action badges use Feather `branding.icon` (not custom PNGs).
+- Package version set to `0.3.2`; README, Action defaults, and CI/hook pin examples updated toward `0.3.2`.
 
 ### Fixed
 
@@ -107,7 +110,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Plugin API v1 (local modules only).
 - JSON and SARIF reporters (human is the default CLI format). A GitHub annotations reporter was never shipped.
 
-[Unreleased]: https://github.com/dranzer98/axiomlet/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/dranzer98/axiomlet/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/dranzer98/axiomlet/releases/tag/v0.3.2
 [0.3.1]: https://github.com/dranzer98/axiomlet/releases/tag/v0.3.1
 [0.3.0]: https://github.com/dranzer98/axiomlet/releases/tag/v0.3.0
 [0.2.0]: https://github.com/dranzer98/axiomlet/releases/tag/v0.2.0
