@@ -1,5 +1,5 @@
 $ axiomlet --version
-axiomlet 0.4.3
+axiomlet 1.0.0
 
 $ axiomlet rules
 Builtin rules (19):

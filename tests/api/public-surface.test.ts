@@ -26,7 +26,7 @@ describe("public package API surface", () => {
   });
 
   it("exposes package version matching package.json readiness", () => {
-    expect(PACKAGE_VERSION).toBe("0.4.3");
+    expect(PACKAGE_VERSION).toBe("1.0.0");
   });
 
   it("keeps core engine, config, packs, rules, reporters, and CLI helpers importable", () => {

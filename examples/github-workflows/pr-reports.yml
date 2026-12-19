@@ -26,7 +26,7 @@ jobs:
           node-version: 22
 
       - name: Install Axiomlet
-        run: npm install --global axiomlet@0.4.3
+        run: npm install --global axiomlet@1.0.0
 
       - name: Inline PR annotations
         id: annotations
