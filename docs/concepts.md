@@ -47,7 +47,7 @@ The policy engine stays language-agnostic; analyzers are pluggable. See [support
 
 ## Working tree, staged, and base
 
-| Mode | Changed paths | File text, companion `exists`, generated stamps | Policy (`.axiomlet.yml`) |
+| Mode | Changed paths | File text, companion `exists`, generated stamps, content rules, tsconfig maps | Policy (`.axiomlet.yml`) |
 | --- | --- | --- | --- |
 | Default | Working tree vs `HEAD` (includes untracked) | Working tree | Working tree |
 | `--staged` | Index vs `HEAD` | Git index | Git index |

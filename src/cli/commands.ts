@@ -552,8 +552,9 @@ async function evaluateRepository(
   let analysis;
   try {
     const explicitTsconfig = explicitTsconfigFromLanguages(config.languages);
-    const pathResolver = new PathResolver({
+    const pathResolver = await PathResolver.create({
       repositoryRoot,
+      content,
       ...(explicitTsconfig !== undefined ? { explicitTsconfig } : {}),
     });
     analysis = await analyzeWithImportClosure({

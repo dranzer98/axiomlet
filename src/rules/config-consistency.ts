@@ -1,11 +1,9 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import { parse as parseYaml } from "yaml";
 import type { Finding, Rule, RuleContext } from "../core/types.js";
 import { isActiveChange } from "../shared/change-set.js";
 import { matchAnyGlob } from "../shared/glob.js";
-import { listFilesMatchingGlobs, pathExists } from "../shared/repo-files.js";
 import { assertPlainObject, assertStringArray, isPlainObject } from "./helpers.js";
+import { listRuleFiles, readRuleText, rulePathExists } from "./rule-content.js";
 
 export type ConfigConsistencyGroup =
   | {
@@ -47,16 +45,14 @@ export function canonicalizeConfigValue(value: unknown): string {
 }
 
 async function readConfigDocument(
-  repositoryRoot: string,
+  context: RuleContext,
   filePath: string,
 ): Promise<{ ok: true; value: unknown } | { ok: false; message: string }> {
-  const absolute = path.resolve(repositoryRoot, filePath);
-  let raw: string;
-  try {
-    raw = await readFile(absolute, "utf8");
-  } catch {
+  const read = await readRuleText(context, filePath);
+  if (!read.ok) {
     return { ok: false, message: `Could not read config file "${filePath}".` };
   }
+  const raw = read.content;
   const lower = filePath.toLowerCase();
   try {
     if (lower.endsWith(".json") || lower.endsWith(".jsonc")) {
@@ -212,13 +208,13 @@ export const configConsistencyRule: Rule = {
         continue;
       }
 
-      const members = await listFilesMatchingGlobs(context.repositoryRoot, group.files);
+      const members = await listRuleFiles(context, group.files);
       if (members.length === 0) {
         findings.push({
           ruleId: this.id,
           severity: context.severity,
           filePath: changedMembers[0]!,
-          message: `config-consistency groups[${i}] has no on-disk files matching ${group.files.join(", ")}.`,
+          message: `config-consistency groups[${i}] has no files matching ${group.files.join(", ")} in the selected snapshot.`,
           suggestion: "Add the config files or adjust the files globs.",
         });
         continue;
@@ -226,10 +222,10 @@ export const configConsistencyRule: Rule = {
 
       const values = new Map<string, string>();
       for (const member of members) {
-        if (!(await pathExists(path.resolve(context.repositoryRoot, member)))) {
+        if (!(await rulePathExists(context, member))) {
           continue;
         }
-        const parsed = await readConfigDocument(context.repositoryRoot, member);
+        const parsed = await readConfigDocument(context, member);
         if (!parsed.ok) {
           findings.push({
             ruleId: this.id,

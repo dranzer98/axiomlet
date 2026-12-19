@@ -30,7 +30,7 @@ Practical issues seen with the current CLI and Action. Prefer precise config fix
 | --- | --- | --- |
 | Rust level-2 edges missing under `--staged` / `--base` | `cargo metadata` runs only for working-tree snapshots | Expect level-1 syntax resolution off WT; see [supported-languages.md](./supported-languages.md). |
 | C++ angle include unresolved | No matching `compile_commands` entry or `includePaths` | Exact/suffix path match only (not basename). Configure `languages.cpp`. |
-| TS path alias wrong on `--staged` | tsconfig discovery still reads the working tree | Keep staged tsconfig aligned with WT, or check without `--staged` until snapshot-aware tsconfig lands. |
+| TS path alias missing on `--staged` / `--base` after a package `extends` | Snapshot checks follow in-repo relative `extends` only | Vendor the base tsconfig in the repository, or set `languages.typescript.tsconfig` to an in-repo file. |
 
 ## CI
 

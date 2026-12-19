@@ -1,5 +1,10 @@
 import path from "node:path";
 import ts from "typescript";
+import {
+  listSnapshotFiles,
+  normalizeRepositoryRelativePath,
+  type FileContentProvider,
+} from "../../git/content.js";
 
 export interface PathMapping {
   /** Absolute path to the tsconfig/jsconfig that owns these mappings. */
@@ -23,6 +28,16 @@ export interface PathResolverOptions {
    * `languages.typescript.tsconfig`. When set, used for every file.
    */
   explicitTsconfig?: string;
+  /**
+   * Snapshot content for `--staged` / `--base` analysis. When omitted, or when
+   * the provider reads the working tree, path maps use TypeScript filesystem APIs.
+   */
+  content?: FileContentProvider;
+}
+
+interface SnapshotTsconfigStore {
+  /** Repo-relative posix path → UTF-8 text. */
+  readonly files: ReadonlyMap<string, string>;
 }
 
 /**
@@ -32,6 +47,7 @@ export interface PathResolverOptions {
 export class PathResolver {
   private readonly repositoryRoot: string;
   private readonly explicitTsconfig: string | undefined;
+  private snapshot: SnapshotTsconfigStore | undefined;
   private readonly mappingByConfig = new Map<string, PathMapping | null>();
   private readonly configForDir = new Map<string, string | null>();
 
@@ -41,6 +57,30 @@ export class PathResolver {
       options.explicitTsconfig !== undefined && options.explicitTsconfig.trim().length > 0
         ? options.explicitTsconfig.replaceAll("\\", "/")
         : undefined;
+    this.snapshot = undefined;
+  }
+
+  /**
+   * Build a resolver for the selected analysis snapshot.
+   * Working-tree checks keep TypeScript filesystem discovery. Index and HEAD
+   * checks preload tsconfig/jsconfig bytes from `content` and never call `ts.sys`.
+   */
+  static async create(options: PathResolverOptions): Promise<PathResolver> {
+    const content = options.content;
+    if (content === undefined || content.source === "working-tree") {
+      return new PathResolver(options);
+    }
+    const snapshot = await loadSnapshotTsconfigs(content, options.explicitTsconfig);
+    return PathResolver.fromSnapshot(options, snapshot);
+  }
+
+  private static fromSnapshot(
+    options: PathResolverOptions,
+    snapshot: SnapshotTsconfigStore,
+  ): PathResolver {
+    const resolver = new PathResolver(options);
+    resolver.snapshot = snapshot;
+    return resolver;
   }
 
   /**
@@ -120,7 +160,7 @@ export class PathResolver {
 
       for (const name of ["tsconfig.json", "jsconfig.json"]) {
         const candidate = path.join(dir, name);
-        if (ts.sys.fileExists(candidate)) {
+        if (this.configFileExists(candidate)) {
           this.configForDir.set(normalizedDir, candidate);
           // Also remember for parent lookups that land here later.
           return this.loadMapping(candidate);
@@ -146,6 +186,37 @@ export class PathResolver {
     }
   }
 
+  private configFileExists(absolutePath: string): boolean {
+    if (this.snapshot !== undefined) {
+      const relative = this.toSnapshotKey(absolutePath);
+      return relative !== undefined && this.snapshot.files.has(relative);
+    }
+    return ts.sys.fileExists(absolutePath);
+  }
+
+  private toSnapshotKey(absolutePath: string): string | undefined {
+    const relative = path.relative(this.repositoryRoot, path.resolve(absolutePath));
+    if (relative.startsWith("..") || path.isAbsolute(relative)) {
+      return undefined;
+    }
+    return relative.split(path.sep).join("/");
+  }
+
+  private snapshotHost(): ts.ParseConfigHost {
+    return {
+      useCaseSensitiveFileNames: true,
+      readDirectory: () => [],
+      fileExists: (fileName) => this.configFileExists(fileName),
+      readFile: (fileName) => {
+        const relative = this.toSnapshotKey(fileName);
+        if (relative === undefined) {
+          return undefined;
+        }
+        return this.snapshot?.files.get(relative);
+      },
+    };
+  }
+
   private loadMapping(configPath: string): PathMapping | null {
     const normalized = path.resolve(configPath);
     const cached = this.mappingByConfig.get(normalized);
@@ -153,16 +224,34 @@ export class PathResolver {
       return cached;
     }
 
-    const read = ts.readConfigFile(normalized, ts.sys.readFile);
-    if (read.error !== undefined || read.config === undefined) {
-      this.mappingByConfig.set(normalized, null);
-      return null;
+    let configObject: unknown;
+    if (this.snapshot !== undefined) {
+      const relative = this.toSnapshotKey(normalized);
+      const text = relative === undefined ? undefined : this.snapshot.files.get(relative);
+      if (text === undefined) {
+        this.mappingByConfig.set(normalized, null);
+        return null;
+      }
+      const parsedJson = ts.parseConfigFileTextToJson(normalized, text);
+      if (parsedJson.error !== undefined || parsedJson.config === undefined) {
+        this.mappingByConfig.set(normalized, null);
+        return null;
+      }
+      configObject = parsedJson.config;
+    } else {
+      const read = ts.readConfigFile(normalized, ts.sys.readFile);
+      if (read.error !== undefined || read.config === undefined) {
+        this.mappingByConfig.set(normalized, null);
+        return null;
+      }
+      configObject = read.config;
     }
 
     const configDir = path.dirname(normalized);
+    const host = this.snapshot !== undefined ? this.snapshotHost() : ts.sys;
     const parsed = ts.parseJsonConfigFileContent(
-      read.config,
-      ts.sys,
+      configObject,
+      host,
       configDir,
       undefined,
       normalized,
@@ -226,6 +315,106 @@ export class PathResolver {
     this.mappingByConfig.set(normalized, mapping);
     return mapping;
   }
+}
+
+function isTsconfigLikePath(repositoryRelativePath: string): boolean {
+  const base = path.posix.basename(repositoryRelativePath.replaceAll("\\", "/"));
+  return (
+    base === "tsconfig.json" ||
+    base === "jsconfig.json" ||
+    /^tsconfig\..+\.json$/i.test(base) ||
+    /^jsconfig\..+\.json$/i.test(base)
+  );
+}
+
+function extendsSpecifiers(config: unknown): string[] {
+  if (typeof config !== "object" || config === null || Array.isArray(config)) {
+    return [];
+  }
+  const value = (config as Record<string, unknown>)["extends"];
+  if (typeof value === "string" && value.trim().length > 0) {
+    return [value.trim()];
+  }
+  if (Array.isArray(value)) {
+    return value.filter(
+      (entry): entry is string => typeof entry === "string" && entry.trim().length > 0,
+    );
+  }
+  return [];
+}
+
+function resolveRelativeExtends(
+  repositoryRoot: string,
+  configRelativePath: string,
+  specifier: string,
+): string | undefined {
+  const trimmed = specifier.trim().replaceAll("\\", "/");
+  if (!(trimmed.startsWith("./") || trimmed.startsWith("../"))) {
+    // Package extends (for example `@tsconfig/node20`) are not Git snapshot objects.
+    return undefined;
+  }
+  const configDir = path.posix.dirname(configRelativePath.replaceAll("\\", "/"));
+  const joined = path.posix.normalize(path.posix.join(configDir === "." ? "" : configDir, trimmed));
+  const candidates = joined.toLowerCase().endsWith(".json") ? [joined] : [joined, `${joined}.json`];
+  for (const candidate of candidates) {
+    try {
+      return normalizeRepositoryRelativePath(repositoryRoot, candidate);
+    } catch {
+      // try next candidate
+    }
+  }
+  return undefined;
+}
+
+async function loadSnapshotTsconfigs(
+  content: FileContentProvider,
+  explicitTsconfig: string | undefined,
+): Promise<SnapshotTsconfigStore> {
+  const files = new Map<string, string>();
+  const queue: string[] = [];
+  const seen = new Set<string>();
+
+  const enqueue = (repositoryRelativePath: string): void => {
+    const normalized = repositoryRelativePath.replaceAll("\\", "/");
+    if (normalized.length === 0 || seen.has(normalized)) {
+      return;
+    }
+    seen.add(normalized);
+    queue.push(normalized);
+  };
+
+  for (const filePath of await listSnapshotFiles(content)) {
+    if (isTsconfigLikePath(filePath)) {
+      enqueue(filePath);
+    }
+  }
+  if (explicitTsconfig !== undefined && explicitTsconfig.trim().length > 0) {
+    enqueue(explicitTsconfig);
+  }
+
+  while (queue.length > 0) {
+    const relative = queue.shift();
+    if (relative === undefined) {
+      break;
+    }
+    const read = await content.readText(relative);
+    if (!read.ok) {
+      continue;
+    }
+    files.set(relative, read.content);
+    const parsed = ts.parseConfigFileTextToJson(relative, read.content);
+    if (parsed.config === undefined) {
+      continue;
+    }
+    for (const specifier of extendsSpecifiers(parsed.config)) {
+      const resolved = resolveRelativeExtends(content.repositoryRoot, relative, specifier);
+      if (resolved !== undefined) {
+        enqueue(resolved);
+      }
+    }
+  }
+
+  return { files };
 }
 
 /**

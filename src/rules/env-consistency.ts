@@ -1,10 +1,8 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import type { Finding, Rule, RuleContext } from "../core/types.js";
 import { isActiveChange } from "../shared/change-set.js";
 import { matchAnyGlob } from "../shared/glob.js";
-import { listFilesMatchingGlobs } from "../shared/repo-files.js";
 import { assertPlainObject, assertStringArray } from "./helpers.js";
+import { listRuleFiles, readRuleText } from "./rule-content.js";
 
 export interface EnvConsistencyOptions {
   /** Paths/globs for declared env key catalogs (`.env.example`, etc.). */
@@ -163,13 +161,13 @@ export const envConsistencyRule: Rule = {
       return findings;
     }
 
-    const declaredPaths = await listFilesMatchingGlobs(context.repositoryRoot, options.declared);
+    const declaredPaths = await listRuleFiles(context, options.declared);
     if (declaredPaths.length === 0) {
       findings.push({
         ruleId: this.id,
         severity: context.severity,
         filePath: changedSources[0]!,
-        message: `env-consistency has no on-disk declared catalogs matching ${options.declared.join(", ")}.`,
+        message: `env-consistency has no declared catalogs matching ${options.declared.join(", ")} in the selected snapshot.`,
         suggestion: "Add a .env.example (or similar) or adjust options.declared.",
       });
       return findings;
@@ -177,12 +175,8 @@ export const envConsistencyRule: Rule = {
 
     const declaredKeys = new Set<string>();
     for (const declaredPath of declaredPaths) {
-      try {
-        const content = await readFile(path.resolve(context.repositoryRoot, declaredPath), "utf8");
-        for (const key of parseDeclaredEnvKeys(content)) {
-          declaredKeys.add(key);
-        }
-      } catch {
+      const read = await readRuleText(context, declaredPath);
+      if (!read.ok) {
         findings.push({
           ruleId: this.id,
           severity: context.severity,
@@ -190,16 +184,19 @@ export const envConsistencyRule: Rule = {
           message: `Could not read declared env catalog "${declaredPath}".`,
           suggestion: "Fix the file path or permissions.",
         });
+        continue;
+      }
+      for (const key of parseDeclaredEnvKeys(read.content)) {
+        declaredKeys.add(key);
       }
     }
 
     for (const sourcePath of changedSources) {
-      let content: string;
-      try {
-        content = await readFile(path.resolve(context.repositoryRoot, sourcePath), "utf8");
-      } catch {
+      const read = await readRuleText(context, sourcePath);
+      if (!read.ok) {
         continue;
       }
+      const content = read.content;
       const used = extractEnvKeysFromSource(content).filter((key) => !ignore.has(key));
       for (const key of used) {
         if (!declaredKeys.has(key)) {

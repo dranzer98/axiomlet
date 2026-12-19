@@ -17,7 +17,7 @@ Group `type: sameValue`:
 | `files` | `string[]` | yes | Globs for config files that must share one value |
 | `jsonPath` | `string` | yes | Dot path into JSON/YAML (for example `engines.node`) |
 
-When any matching file changes, every on-disk match is compared at `jsonPath`.
+When any matching file changes, every match in the selected Git snapshot is compared at `jsonPath`.
 
 Group `type: companions`:
 

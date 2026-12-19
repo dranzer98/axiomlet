@@ -51,3 +51,70 @@ jobs:
         run: |
           node dist/cli/bin.js --version
           node dist/cli/bin.js --help
+
+  action-manifests:
+    name: Composite Action smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: verify
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm run build
+
+      - name: Pack local tarball
+        run: npm pack
+
+      - name: Create Action smoke fixture
+        run: |
+          set -euo pipefail
+          FIXTURE="${RUNNER_TEMP}/axiomlet-action-smoke"
+          mkdir -p "${FIXTURE}/src"
+          git -C "${FIXTURE}" init -b main
+          git -C "${FIXTURE}" config user.name "Axiomlet CI"
+          git -C "${FIXTURE}" config user.email "ci@axiomlet.local"
+          git -C "${FIXTURE}" config commit.gpgsign false
+          cat > "${FIXTURE}/.axiomlet.yml" <<'EOF'
+          version: 1
+          rules:
+            no-forbidden-imports:
+              severity: error
+              options:
+                forbidden:
+                  - lodash
+          EOF
+          printf 'export const app = 1;\n' > "${FIXTURE}/src/app.ts"
+          git -C "${FIXTURE}" add -A
+          git -C "${FIXTURE}" commit -m "base"
+          printf 'export const app = 2;\n' > "${FIXTURE}/src/app.ts"
+          git -C "${FIXTURE}" add -A
+          git -C "${FIXTURE}" commit -m "change"
+
+      - name: Run root composite Action
+        uses: ./
+        with:
+          package-spec: ${{ github.workspace }}/axiomlet-0.4.1.tgz
+          working-directory: ${{ runner.temp }}/axiomlet-action-smoke
+          base: HEAD~1
+
+      - name: Run path composite Action
+        uses: ./action
+        with:
+          package-spec: ${{ github.workspace }}/axiomlet-0.4.1.tgz
+          working-directory: ${{ runner.temp }}/axiomlet-action-smoke
+          base: HEAD~1

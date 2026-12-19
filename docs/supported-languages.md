@@ -20,7 +20,7 @@ Supported today for **import extraction** and import-aware rules (`architecture-
 ### TypeScript / JavaScript
 
 - Relative and package imports as written in source
-- TypeScript/JavaScript path aliases from nearest (or configured) `tsconfig.json` / `jsconfig.json` `compilerOptions.paths`
+- TypeScript/JavaScript path aliases from nearest (or configured) `tsconfig.json` / `jsconfig.json` `compilerOptions.paths`. `--staged` and `--base` read those files from the analysis snapshot (index or `HEAD`), including in-repo relative `extends`. Package `extends` targets from `node_modules` are not Git snapshot objects and are skipped on those modes.
 - Re-exports (`export ... from`) including indirect dependencies through barrel files
 - Literal dynamic loads: `import("...")` and `require("...")` (non-literal specifiers are ignored)
 - Type-only imports (`import type`, `export type`, and all-inline `type` bindings), marked so rules can ignore them by default

@@ -34,4 +34,4 @@ Also: [hooks.md](../hooks.md) for pre-commit / husky.
 
 ## This repository's CI
 
-Axiomlet's own GitHub Actions workflow (`.github/workflows/ci.yml`) runs typecheck, lint, format check, tests, build, and a CLI binary smoke (`--version` / `--help`). It does not publish to npm or the Marketplace.
+Axiomlet's own GitHub Actions workflow (`.github/workflows/ci.yml`) runs typecheck, lint, format check, tests, build, and a CLI binary smoke (`--version` / `--help`). A follow-up job packs the local build and runs both composite Action manifests (`./` and `./action`) against a fixture repository, installing that tarball through `package-spec`. It does not publish to npm or the Marketplace.
