@@ -12,6 +12,8 @@ It answers whether the **patch** satisfies configured companions and policies (t
 
 It complements ESLint, Semgrep, and your test suite. It does not replace them.
 
+AI agents can write plausible code quickly and still skip companion tests, migrations, generated clients, or architecture boundaries. Axiomlet checks the patch against explicit rules before review.
+
 > **Status:** `1.0.0` on npm. Pin in CI. See [CHANGELOG.md](./CHANGELOG.md) and [docs/compatibility.md](./docs/compatibility.md).
 
 ## Install
@@ -159,6 +161,8 @@ Full schema: [docs/configuration.md](./docs/configuration.md). Rule catalog: [do
 ## Supported languages
 
 Import analysis ships for **TypeScript**, **JavaScript** (TSX/JSX), **Python**, **Go**, **Java**, **C#**, **Rust**, and **C/C++**. Path-based rules apply to any changed file. Limits: [docs/supported-languages.md](./docs/supported-languages.md).
+
+TypeScript, JavaScript, Python, Go, Java, and C# extract imports from source; Java maps non-wildcard type imports to in-repo `.java` paths, and C# maps type-like `using` directives to in-repo `.cs` paths. Rust is level 1 syntax-aware `use`/`mod` analysis with optional offline Cargo metadata, and C/C++ is level 1 syntax-aware `#include` analysis with an optional compile database; see [docs/supported-languages.md](./docs/supported-languages.md).
 
 ## CLI
 
