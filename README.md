@@ -16,7 +16,7 @@ It complements ESLint, Semgrep, and your test suite. It does not replace them.
 
 ## Install
 
-**Requirements:** Node.js 20+, Git on `PATH`.
+**Requirements:** Node.js 20+, Git on `PATH`. `axiomlet check` must run inside a Git repository with at least one commit.
 
 ```bash
 # One-off
@@ -28,34 +28,13 @@ npm install -D axiomlet
 ```
 
 ```bash
+# Inside a Git repository with at least one commit
 npx axiomlet init
 npx axiomlet check
 npx axiomlet rules
 ```
 
-## First demo: missing companions
-
-Start with [`examples/pilot-demo/`](./examples/pilot-demo/). Copy the baseline into a temporary Git repo, then compare two patches against `main`:
-
-- Passing case: add a source file and its required companions (test, migration down script, migration doc)
-- Failing case: add the source file only
-
-```bash
-cd examples/pilot-demo
-./run-demo.sh
-# or, after building this repository (path stays valid after the script cds):
-AXIOMLET_BIN="node $(pwd)/../../dist/cli/bin.js" ./run-demo.sh
-```
-
-The demo workflow is pull-request only: [`examples/pilot-demo/.github/workflows/policy.yml`](./examples/pilot-demo/.github/workflows/policy.yml). A `push` to `main` that compares `origin/main` after the merge sees an empty change set.
-
-Failing check (real CLI; source added without its test):
-
-![Terminal screenshot of axiomlet check --base main failing because src/domain/invite.ts is missing tests/domain/invite.test.ts](./docs/assets/pilot-demo-fail-source-only.png)
-
-Passing check (real CLI; source and required companions present):
-
-![Terminal screenshot of axiomlet check --base main succeeding after source and required companions are present](./docs/assets/pilot-demo-pass-companions.png)
+If you installed from npm, or you are reading this page on npm or Marketplace, start with the five-minute example below. The published package includes the CLI and docs. It does not ship `examples/`.
 
 ## Five-minute example
 
@@ -117,6 +96,33 @@ Clean staged check:
 ![Terminal screenshot of axiomlet check --staged succeeding with no policy violations](./docs/assets/check-pass-clean.png)
 
 Exit code `1` means error-severity violations (safe for CI). More: [docs/getting-started.md](./docs/getting-started.md). Assets: [docs/assets/](./docs/assets/).
+
+## First demo: missing companions
+
+The companion demo lives in the GitHub repository at [`examples/pilot-demo/`](./examples/pilot-demo/). Clone that repository first. The published npm package includes the CLI and docs, and the demo folder is only in the clone.
+
+Copy the baseline into a temporary Git repo, then compare two patches against `main`:
+
+- Passing case: add a source file and its required companions (test, migration down script, migration doc)
+- Failing case: add the source file only
+
+```bash
+git clone https://github.com/dranzer98/axiomlet.git
+cd axiomlet/examples/pilot-demo
+./run-demo.sh
+# or, after building this repository (path stays valid after the script cds):
+AXIOMLET_BIN="node $(pwd)/../../dist/cli/bin.js" ./run-demo.sh
+```
+
+The demo workflow is pull-request only: [`examples/pilot-demo/.github/workflows/policy.yml`](./examples/pilot-demo/.github/workflows/policy.yml). A `push` to `main` that compares `origin/main` after the merge sees an empty change set.
+
+Failing check (real CLI; source added without its test):
+
+![Terminal screenshot of axiomlet check --base main failing because src/domain/invite.ts is missing tests/domain/invite.test.ts](./docs/assets/pilot-demo-fail-source-only.png)
+
+Passing check (real CLI; source and required companions present):
+
+![Terminal screenshot of axiomlet check --base main succeeding after source and required companions are present](./docs/assets/pilot-demo-pass-companions.png)
 
 ## Configuration (minimal)
 

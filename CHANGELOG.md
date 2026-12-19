@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Getting-started first check is a working-tree run after `init`. `--staged` waits until `.axiomlet.yml` is in the index. `--base` uses a local ref that already contains the policy. README install text requires a Git repository for `check`. npm and Marketplace readers are pointed at the five-minute example. The pilot demo starts with a clone because the published package does not ship `examples/`.
+- Pilot-demo and basic-project walkthroughs set a local Git identity before `git commit`. The pilot-demo walkthrough creates the temp demo directory before copying the baseline.
+- `--base` pilot-demo screenshots and transcripts include the current `Policy source: main` line.
+
 ## [0.4.3] - 2026-12-19
 
 ### Fixed
