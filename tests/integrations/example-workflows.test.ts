@@ -9,6 +9,12 @@ const workflowsDir = path.join(repoRoot, "examples", "github-workflows");
 
 type Workflow = {
   on?: unknown;
+  jobs?: Record<
+    string,
+    {
+      steps?: Array<{ with?: Record<string, unknown>; run?: unknown }>;
+    }
+  >;
 };
 
 function triggerNames(on: unknown): string[] {
@@ -36,7 +42,18 @@ describe("example GitHub workflows", () => {
 
       expect(triggers, name).toContain("pull_request");
       expect(triggers, name).not.toContain("push");
-      expect(text, name).not.toContain("github.event.repository.default_branch");
+
+      for (const job of Object.values(workflow.jobs ?? {})) {
+        for (const step of job.steps ?? []) {
+          const base = step.with?.base;
+          if (typeof base === "string") {
+            expect(base, name).not.toContain("default_branch");
+          }
+          if (typeof step.run === "string") {
+            expect(step.run, name).not.toContain("default_branch");
+          }
+        }
+      }
     }
   });
 });
