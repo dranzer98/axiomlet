@@ -16,18 +16,18 @@ The Marketplace-listed metadata lives at the repository root [`action.yml`](../a
     node-version: 22
 
 # Root / Marketplace pin (PR jobs can omit base; the Action infers it)
-- uses: dranzer98/axiomlet@v0.4.1
+- uses: dranzer98/axiomlet@v0.4.2
   with:
-    version: "0.4.1"
+    version: "0.4.2"
 
 # Path pin (explicit base is still recommended for push jobs)
-- uses: dranzer98/axiomlet/action@v0.4.1
+- uses: dranzer98/axiomlet/action@v0.4.2
   with:
-    version: "0.4.1"
+    version: "0.4.2"
     base: origin/main
 ```
 
-Pin both the action ref (`@v0.4.1` or a commit SHA) and the `version` input so CI stays reproducible.
+Pin both the action ref (`@v0.4.2` or a commit SHA) and the `version` input so CI stays reproducible.
 
 Inputs are passed to bash through environment variables. Extra `args` are parsed with POSIX quoting and are not evaluated as shell source. Unparseable extra `args` fail the check step with exit 2.
 
@@ -44,10 +44,10 @@ Prefer an explicit `base` on non-PR workflows. Do not pass `origin/<default-bran
 ## SARIF upload
 
 ```yaml
-- uses: dranzer98/axiomlet/action@v0.4.1
+- uses: dranzer98/axiomlet/action@v0.4.2
   id: axiomlet
   with:
-    version: "0.4.1"
+    version: "0.4.2"
     base: origin/${{ github.base_ref }}
     sarif-file: axiomlet.sarif
     fail-on-findings: "false"

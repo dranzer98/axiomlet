@@ -110,7 +110,7 @@ Each line includes `file`, optional `line` / `col` / `endLine` / `endColumn`, an
 Empty runs emit no lines. Outside Actions the same stdout is plain text and does nothing special; the engine stays local-first.
 
 ```bash
-npx axiomlet@0.4.1 check --base origin/main --format annotations
+npx axiomlet@0.4.2 check --base origin/main --format annotations
 ```
 
 ## Markdown (`--format markdown`)
@@ -119,7 +119,7 @@ Writes a Markdown report intended for the GitHub Actions job summary (`$GITHUB_S
 
 ```yaml
 - name: Axiomlet job summary
-  run: npx axiomlet@0.4.1 check --base origin/main --format markdown >> "$GITHUB_STEP_SUMMARY"
+  run: npx axiomlet@0.4.2 check --base origin/main --format markdown >> "$GITHUB_STEP_SUMMARY"
 ```
 
 The report includes a title, optional human preamble as blockquotes, finding headings with severity / rule / path, remediation bullets, dependency paths, and analyzer diagnostics when present.

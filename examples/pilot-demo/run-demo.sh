@@ -7,7 +7,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
-AXIOMLET_BIN="${AXIOMLET_BIN:-npx --yes axiomlet@0.4.1}"
+AXIOMLET_BIN="${AXIOMLET_BIN:-npx --yes axiomlet@0.4.2}"
 
 copy_baseline() {
   local dest="$1"

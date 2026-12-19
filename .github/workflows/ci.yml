@@ -108,14 +108,14 @@ jobs:
       - name: Run root composite Action
         uses: ./
         with:
-          package-spec: ${{ github.workspace }}/axiomlet-0.4.1.tgz
+          package-spec: ${{ github.workspace }}/axiomlet-0.4.2.tgz
           working-directory: ${{ runner.temp }}/axiomlet-action-smoke
           base: HEAD~1
 
       - name: Run path composite Action
         uses: ./action
         with:
-          package-spec: ${{ github.workspace }}/axiomlet-0.4.1.tgz
+          package-spec: ${{ github.workspace }}/axiomlet-0.4.2.tgz
           working-directory: ${{ runner.temp }}/axiomlet-action-smoke
           base: HEAD~1
 
@@ -148,7 +148,7 @@ jobs:
         id: consumer
         uses: ./
         with:
-          package-spec: ${{ github.workspace }}/axiomlet-0.4.1.tgz
+          package-spec: ${{ github.workspace }}/axiomlet-0.4.2.tgz
           working-directory: ${{ runner.temp }}/axiomlet-action-consumer
           base: HEAD~1
           sarif-file: axiomlet.sarif

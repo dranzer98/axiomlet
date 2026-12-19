@@ -2,7 +2,7 @@
 
 Axiomlet stays local-first: hooks only invoke the CLI against your repository Git state. No network is required at evaluation time (installing the package still uses your package manager).
 
-Pin a release (`axiomlet@0.4.1`) in CI and local tooling so everyone runs the same checker.
+Pin a release (`axiomlet@0.4.2`) in CI and local tooling so everyone runs the same checker.
 
 ## pre-commit framework
 
@@ -13,7 +13,7 @@ In a consuming repo `.pre-commit-config.yaml`:
 ```yaml
 repos:
   - repo: https://github.com/dranzer98/axiomlet
-    rev: v0.4.1
+    rev: v0.4.2
     hooks:
       - id: axiomlet
       # Optional push-time check:
@@ -50,7 +50,7 @@ chmod +x .git/hooks/pre-commit .git/hooks/pre-push
 With husky in a Node repo:
 
 ```bash
-pnpm add -D axiomlet@0.4.1 husky
+pnpm add -D axiomlet@0.4.2 husky
 pnpm exec husky init
 ```
 
