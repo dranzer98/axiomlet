@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- GitHub Action: fail the check step with exit 2 when extra `args` cannot be parsed, instead of dropping the tokens and continuing.
+
 ## [0.4.1] - 2026-12-18
 
 ### Fixed

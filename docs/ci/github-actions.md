@@ -21,7 +21,7 @@ On `pull_request` / `pull_request_target` jobs you may omit `base`; the Action i
 
 `--base` loads `.axiomlet.yml`, in-repo pack YAML, in-repo plugin modules, and in-repo baselines from the trusted base ref. Candidate HEAD cannot weaken those files for the check that judges it. Package-name packs and plugins from `node_modules` fail closed on `--base` / `--staged` unless the CLI is invoked with `--allow-package-extensions`. Pass `policy-ref: HEAD` only when a job must evaluate candidate policy (for example a bootstrap PR that introduces the config file).
 
-Action inputs are passed to the shell through environment variables. Do not interpolate untrusted workflow context into a later `run:` step. Extra `args` are parsed with POSIX quoting and are never evaluated as shell source.
+Action inputs are passed to the shell through environment variables. Do not interpolate untrusted workflow context into a later `run:` step. Extra `args` are parsed with POSIX quoting and are never evaluated as shell source. Unparseable extra `args` fail the check step with exit 2.
 
 Do not run a `push` job to the default branch with `base: origin/<default-branch>` (or `origin/${{ github.event.repository.default_branch }}`). After the push, `HEAD` is that branch tip, `main...HEAD` is empty, and `axiomlet check` reports 0 changed files and exits 0. The shipped example workflows are `pull_request`-only for this reason. If you need a default-branch push check, compare against a previous SHA such as `${{ github.event.before }}`, and fail or skip when that ref is missing or the range is empty. Do not treat a 0-file default-branch comparison as a passing policy check.
 
