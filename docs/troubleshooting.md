@@ -21,7 +21,7 @@ Practical issues seen with the current CLI and Action. Prefer precise config fix
 | `--base` still enforces old rules after a policy edit on the branch | `--base` loads policy from the `--base` ref | Land the policy change on the target branch, or preview with `--policy-ref HEAD`. |
 | `--base` exits `2` with no `.axiomlet.yml` | Trusted revision has no policy file yet | Commit policy on the base branch first, or run `--policy-ref HEAD` for the introducing PR. |
 | `--base` / `--staged` exits `2` for a pack or plugin | In-repo pack or plugin is missing from the policy snapshot, or a package-name extension was used | Land the pack/plugin on the trusted revision, or pass `--allow-package-extensions` only when you accept `node_modules` code. |
-| `--config` path not found | Explicit trusted path is missing on disk | Point `--config` at a file that exists in the CI workspace or operator checkout. |
+| `--config` path not found | Working-tree path is missing on disk, or `--staged` / `--base` in-repo path is missing from the trusted snapshot | Point `--config` at a file that exists on disk for working-tree checks. For `--staged` / `--base`, land the in-repo file on the index or base ref, or use a path outside the repository. |
 | Stamp mismatch only on working-tree check | Dirty outputs/stamp on disk; index/`HEAD` still match | Regenerate and stage stamp+outputs together, or fix the working tree. |
 
 ## Analyzers
@@ -31,8 +31,8 @@ Practical issues seen with the current CLI and Action. Prefer precise config fix
 | Rust level-2 edges missing under `--staged` / `--base` | Snapshot materialize failed, Cargo is missing, or `languages.rust.cargoMetadata` is false | Read the analyzer warning; see [supported-languages.md](./supported-languages.md). |
 | C++ angle include unresolved | No matching `compile_commands` entry or `includePaths` | Exact/suffix path match only (not basename). Configure `languages.cpp`. |
 | TS path alias missing on `--staged` / `--base` after a package `extends` | Local `node_modules` is missing the package tsconfig, or the resolved file sits outside the repository | Install the package locally, vendor the base tsconfig, or set `languages.typescript.tsconfig` to an in-repo file. Tsconfig files outside the repository are skipped. |
-| C# architecture edge missing for `using Infra;` | Namespace-only usings stay unresolved | Use a type-like using such as `using Infra.Db;`, or accept that namespace-only usings are not file edges. |
-| `commit-message` never fires locally | The rule inspects `--base` ranges only | Run `axiomlet check --base <ref>`. Working-tree and `--staged` checks produce no commit-message findings. |
+| C# architecture edge missing for `using Infra;` | Namespace does not map to in-repo `.cs` files, or layer globs do not match the resolved path | Put sources under `Infra/`, `src/Infra/`, or `src/main/csharp/Infra/`, and match those paths in layer globs. |
+| `commit-message` finding without inspecting subjects | The rule is enabled and `--base` was omitted | Run `axiomlet check --base <ref>`. Working-tree and `--staged` checks emit an explicit finding that `--base` is required. |
 
 ## CI
 
@@ -48,10 +48,8 @@ Practical issues seen with the current CLI and Action. Prefer precise config fix
 These behaviors are current and intentional. They are not bugs to work around with a silent pass.
 
 - Full rustc resolution and libclang/LLVM compile graphs are out of scope. Rust may run offline `cargo metadata`. C/C++ may read `compile_commands.json` include paths. See [supported-languages.md](./supported-languages.md).
-- C# namespace-only usings such as `using Infra;` stay unresolved.
-- `commit-message` reports nothing without `--base`.
 - tsconfig `extends` files that resolve outside the repository are skipped.
-- `--config <path>` always reads the named root policy file from disk, including on `--staged` and `--base`.
+- `--config` paths outside the repository still read from disk, including on `--staged` and `--base`. In-repo `--config` files load from the trusted snapshot on those modes.
 - Absolute pack and plugin paths remain allowed on working-tree checks. `--staged` and `--base` reject absolute paths outside the repository.
 
 ## Debugging tips

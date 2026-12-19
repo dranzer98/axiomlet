@@ -23,6 +23,7 @@ Options:
   --policy-ref <ref>   Load .axiomlet.yml from this Git revision
                        (default for --base: the --base ref)
   --config <path>      Load the root policy file from this path
+                       (disk on working-tree checks; snapshot on --staged / --base)
   --format <human|json|sarif|annotations|markdown>
                        Output format for check (default: human); architecture supports human|json
   --severity <level>    Minimum severity to report: error|warning|info

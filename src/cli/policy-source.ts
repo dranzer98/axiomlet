@@ -42,7 +42,8 @@ async function verifyGitRevision(repositoryRoot: string, ref: string): Promise<v
  *
  * - default / `--staged`: same snapshot as analysis (working tree or index)
  * - `--base`: the `--base` ref, unless `--policy-ref` overrides it
- * - `--config`: explicit root file on disk
+ * - `--config`: working-tree checks read the named file from disk; `--staged`
+ *   and `--base` load an in-repo `--config` file from the same policy snapshot
  */
 export async function resolvePolicySource(options: {
   repositoryRoot: string;
@@ -71,9 +72,23 @@ export async function resolvePolicySource(options: {
       : analysisContent;
 
   const explicitConfig = configPath !== undefined ? path.resolve(cwd, configPath) : undefined;
+  const trustedSnapshot = changeSet.staged === true || changeSet.baseRef !== undefined;
+  const explicitRelative =
+    explicitConfig !== undefined
+      ? path.relative(path.resolve(repositoryRoot), explicitConfig).replaceAll("\\", "/")
+      : undefined;
+  const explicitInRepo =
+    explicitRelative !== undefined &&
+    explicitRelative.length > 0 &&
+    explicitRelative !== "." &&
+    !explicitRelative.startsWith("..") &&
+    !path.isAbsolute(explicitRelative);
 
   let label: string;
-  if (explicitConfig !== undefined && revision !== undefined) {
+  if (explicitConfig !== undefined && trustedSnapshot && explicitInRepo) {
+    const snapshotName = revision ?? (content.source === "index" ? "index" : content.source);
+    label = `${explicitRelative} from ${snapshotName}`;
+  } else if (explicitConfig !== undefined && revision !== undefined) {
     label = `${explicitConfig} (nested from ${revision})`;
   } else if (explicitConfig !== undefined) {
     label = explicitConfig;

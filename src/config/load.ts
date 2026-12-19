@@ -70,10 +70,46 @@ export interface LoadConfigOptions {
    */
   content?: FileContentProvider;
   /**
-   * Explicit root config file path. When set, discovery is skipped and this
-   * file is read from disk (trusted path). Nested configs still use `content`.
+   * Explicit root config file path. When set, discovery is skipped.
+   * On working-tree checks this file is read from disk. When `content` is a
+   * `--staged` or `--base` snapshot and the path is inside the repository,
+   * bytes come from that snapshot and a missing file fails closed.
+   * Nested configs still use `content`.
    */
   configPath?: string;
+}
+
+function repositoryRelativeIfInside(
+  repositoryRoot: string,
+  absolutePath: string,
+): string | undefined {
+  const relative = path
+    .relative(path.resolve(repositoryRoot), path.resolve(absolutePath))
+    .replaceAll("\\", "/");
+  if (
+    relative.length === 0 ||
+    relative === "." ||
+    relative.startsWith("..") ||
+    path.isAbsolute(relative)
+  ) {
+    return undefined;
+  }
+  return relative;
+}
+
+/** True when `--config` should be read from a Git snapshot rather than disk. */
+export function explicitConfigUsesSnapshot(
+  content: FileContentProvider | undefined,
+  repositoryRoot: string,
+  absoluteConfigPath: string,
+): boolean {
+  if (content === undefined) {
+    return false;
+  }
+  if (content.source === "working-tree") {
+    return false;
+  }
+  return repositoryRelativeIfInside(repositoryRoot, absoluteConfigPath) !== undefined;
 }
 
 /**
@@ -88,6 +124,19 @@ export async function loadConfig(options: LoadConfigOptions = {}): Promise<LoadC
 
   if (options.configPath !== undefined) {
     const configPath = path.resolve(cwd, options.configPath);
+    const snapshotRoot = content?.repositoryRoot ?? options.rootDir ?? cwd;
+    if (explicitConfigUsesSnapshot(content, snapshotRoot, configPath) && content !== undefined) {
+      const relative = repositoryRelativeIfInside(content.repositoryRoot, configPath);
+      if (relative === undefined || !(await content.exists(relative))) {
+        const snapshotLabel = content.revision ?? content.source;
+        throw new ConfigError(
+          `Config file not found in the ${snapshotLabel} snapshot: ${relative ?? configPath}`,
+          configPath,
+        );
+      }
+      const loaded = await loadConfigFile(configPath, content);
+      return { configPath, rootDir: path.dirname(configPath), config: loaded.config };
+    }
     if (!(await pathExists(configPath))) {
       throw new ConfigError(`Config file not found: ${configPath}`, configPath);
     }

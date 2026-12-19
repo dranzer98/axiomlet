@@ -8,9 +8,37 @@ import {
 
 const USING_RE = /^\s*using\s+(static\s+)?([\w.]+)\s*;/;
 
+function looksLikeTypeName(segment: string): boolean {
+  if (segment.length === 0) {
+    return false;
+  }
+  const first = segment[0] ?? "";
+  return first === first.toUpperCase() && first !== first.toLowerCase();
+}
+
+function uniqueCandidates(specifier: string, suffix: string): string[] {
+  const packagePath = packageSpecifierToPath(specifier);
+  const candidates: string[] = [];
+  const seen = new Set<string>();
+  for (const root of CSHARP_SOURCE_ROOTS) {
+    const candidate = joinUnderDir(root === "" ? "." : root, `${packagePath}${suffix}`);
+    if (candidate === undefined || seen.has(candidate)) {
+      continue;
+    }
+    seen.add(candidate);
+    candidates.push(candidate);
+  }
+  if (candidates.length === 0 && suffix.length > 0) {
+    candidates.push(`${packagePath}${suffix}`);
+  } else if (candidates.length === 0) {
+    candidates.push(packagePath);
+  }
+  return candidates;
+}
+
 /**
  * Candidate .cs paths for a type-like using under common source roots.
- * Namespace-only usings (single segment or no type-like final segment) have none.
+ * Single-segment usings such as `using Infra;` have no type-file candidates.
  */
 export function csharpUsingCandidates(specifier: string): string[] {
   const segments = specifier.split(".");
@@ -18,32 +46,31 @@ export function csharpUsingCandidates(specifier: string): string[] {
     return [];
   }
   const last = segments[segments.length - 1] ?? "";
-  const first = last[0] ?? "";
-  const looksLikeType =
-    last.length > 0 && first === first.toUpperCase() && first !== first.toLowerCase();
-  if (!looksLikeType) {
+  if (!looksLikeTypeName(last)) {
     return [];
   }
-  const packagePath = packageSpecifierToPath(specifier);
-  const candidates: string[] = [];
-  const seen = new Set<string>();
-  for (const root of CSHARP_SOURCE_ROOTS) {
-    const candidate = joinUnderDir(root === "" ? "." : root, `${packagePath}.cs`);
-    if (candidate === undefined || seen.has(candidate)) {
-      continue;
-    }
-    seen.add(candidate);
-    candidates.push(candidate);
-  }
-  if (candidates.length === 0) {
-    candidates.push(`${packagePath}.cs`);
-  }
-  return candidates;
+  return uniqueCandidates(specifier, ".cs");
+}
+
+/**
+ * File candidates for a namespace-only using, including single-segment names.
+ * `using Infra;` tries `Infra.cs` under common source roots.
+ */
+export function csharpNamespaceFileCandidates(specifier: string): string[] {
+  return uniqueCandidates(specifier, ".cs");
+}
+
+/**
+ * Directory candidates for a namespace-only using under common source roots.
+ * `using Infra;` tries `Infra`, `src/Infra`, and `src/main/csharp/Infra`.
+ */
+export function csharpNamespaceDirectoryCandidates(specifier: string): string[] {
+  return uniqueCandidates(specifier, "");
 }
 
 /**
  * Resolve a C# using directive to a likely .cs path under common source roots.
- * Namespace-only usings (single segment or no type-like final segment) stay unresolved.
+ * Namespace-only usings have no extract-time type path; snapshot lookup fills them in.
  */
 export function resolveCsharpUsing(specifier: string): string | undefined {
   return csharpUsingCandidates(specifier)[0];

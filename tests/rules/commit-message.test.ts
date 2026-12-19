@@ -14,7 +14,7 @@ describe("commit-message", () => {
     ).toThrow(/maxSubjectLength/);
   });
 
-  it("returns no findings without commit subjects", () => {
+  it("returns no findings without commit subjects when --base is set", () => {
     const findings = commitMessageRule.evaluate({
       repositoryRoot: "/repo",
       changeSet: { files: [], baseRef: "abc" },
@@ -25,6 +25,21 @@ describe("commit-message", () => {
       analysis: { files: [] },
     } satisfies RuleContext) as Finding[];
     expect(findings).toHaveLength(0);
+  });
+
+  it("emits a finding when --base is absent", () => {
+    const findings = commitMessageRule.evaluate({
+      repositoryRoot: "/repo",
+      changeSet: { files: [] },
+      options: commitMessageRule.validateOptions({
+        subjectPattern: "^feat:",
+      }),
+      severity: "error",
+      analysis: { files: [] },
+    } satisfies RuleContext) as Finding[];
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.filePath).toBe(COMMIT_MESSAGE_FINDING_PATH);
+    expect(findings[0]?.message).toMatch(/requires --base/);
   });
 
   it("flags subjects that fail pattern, length, or forbidden prefixes", () => {
