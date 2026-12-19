@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-19
+
 ### Fixed
 
 - GitHub Action: fail the check step with exit 2 when extra `args` cannot be parsed, instead of dropping the tokens and continuing.
@@ -24,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - CI packs the local build and runs both composite Action manifests against a fixture repository without publishing.
 - CI also runs a consumer-style Action check that installs the local tarball, writes SARIF, and asserts a forbidden-import finding. This does not install the published npm package.
+
+### Changed
+
+- Package version set to `0.4.2`; README, Action defaults, and CI/hook pin examples updated toward `0.4.2`.
 
 ## [0.4.1] - 2026-12-18
 
@@ -147,7 +153,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Plugin API v1 (local modules only).
 - JSON and SARIF reporters (human is the default CLI format). A GitHub annotations reporter was never shipped.
 
-[Unreleased]: https://github.com/dranzer98/axiomlet/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/dranzer98/axiomlet/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/dranzer98/axiomlet/releases/tag/v0.4.2
 [0.4.1]: https://github.com/dranzer98/axiomlet/releases/tag/v0.4.1
 [0.4.0]: https://github.com/dranzer98/axiomlet/releases/tag/v0.4.0
 [0.3.1]: https://github.com/dranzer98/axiomlet/releases/tag/v0.3.1
