@@ -52,7 +52,7 @@ git add -A && git commit -m "base"
 cp -R /path/to/examples/pilot-demo/cases/fail/. .
 git checkout -b demo/fail
 git add -A && git commit -m "source only"
-npx --yes axiomlet@0.3.2 check --base main
+npx --yes axiomlet@0.4.0 check --base main
 ```
 
 Failing output (real CLI; source added without its test):

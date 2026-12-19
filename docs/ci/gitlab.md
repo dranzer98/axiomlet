@@ -9,7 +9,7 @@ include:
   - local: path/to/axiomlet.gitlab-ci.yml   # or copy the job into your project
 
 variables:
-  AXIOMLET_VERSION: "0.3.2"
+  AXIOMLET_VERSION: "0.4.0"
 ```
 
 The job installs `axiomlet@${AXIOMLET_VERSION}`, fetches the MR target branch when present, runs `axiomlet check --base`, and stores `axiomlet.sarif` as an artifact.

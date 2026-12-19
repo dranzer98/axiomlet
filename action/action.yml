@@ -11,10 +11,10 @@ inputs:
       npm version or dist-tag of the axiomlet package to install (pin a release in CI).
       Ignored when package-spec is set.
     required: false
-    default: "0.3.2"
+    default: "0.4.0"
   package-spec:
     description: >-
-      Full npm install spec override (for example github:dranzer98/axiomlet#v0.3.2).
+      Full npm install spec override (for example github:dranzer98/axiomlet#v0.4.0).
       When set, version is ignored.
     required: false
     default: ""
