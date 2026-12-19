@@ -155,7 +155,7 @@ Import analysis ships for **TypeScript**, **JavaScript** (TSX/JSX), **Python**, 
 | `axiomlet init` | Scaffold `.axiomlet.yml` |
 | `axiomlet check` | Evaluate policies against Git changes |
 | `axiomlet check --staged` | Index snapshot only |
-| `axiomlet check --base <ref>` | Diff against a Git ref; policy comes from that trusted ref |
+| `axiomlet check --base <ref>` | Diff against a Git ref; policy, in-repo packs, plugins, and baselines come from that trusted ref |
 | `axiomlet check --format json\|sarif\|annotations\|markdown` | Machine / CI formats |
 | `axiomlet baseline update` | Snapshot findings into a baseline |
 | `axiomlet architecture` | Change-set import graph |

@@ -29,6 +29,8 @@ The Marketplace-listed metadata lives at the repository root [`action.yml`](../a
 
 Pin both the action ref (`@v0.4.0` or a commit SHA) and the `version` input so CI stays reproducible.
 
+Inputs are passed to bash through environment variables. Extra `args` are parsed with POSIX quoting and are not evaluated as shell source.
+
 ### Change selection (`base` / `staged`)
 
 - `staged: true` runs `axiomlet check --staged`.

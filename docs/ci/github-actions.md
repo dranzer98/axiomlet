@@ -1,6 +1,6 @@
 # GitHub Actions
 
-Marketplace listing uses the **repository-root** [`action.yml`](../../action.yml). The same manifest is kept under [`action/`](../../action/) for path-based pins. Until a release tag that includes root `action.yml` exists, prefer the path pin below (works on `v0.4.0`; root pin `uses: dranzer98/axiomlet@v0.4.0` also available).
+Marketplace listing uses the **repository-root** [`action.yml`](../../action.yml). The same manifest is kept under [`action/`](../../action/) for path-based pins. The published listing is `v0.4.0`. Root pin `uses: dranzer98/axiomlet@v0.4.0` and path pin `uses: dranzer98/axiomlet/action@v0.4.0` both work.
 
 ```yaml
 - uses: actions/checkout@v4
@@ -19,7 +19,9 @@ Marketplace listing uses the **repository-root** [`action.yml`](../../action.yml
 
 On `pull_request` / `pull_request_target` jobs you may omit `base`; the Action infers `origin/<pr-base>` from `GITHUB_BASE_REF` or `GITHUB_EVENT_PATH`. If inference is not possible, the Action fails instead of running a working-tree-only check (a clean checkout can otherwise pass with zero findings). Pass an explicit `base` on `push` and other non-PR events.
 
-`--base` loads `.axiomlet.yml` from the trusted base ref. Pass `policy-ref: HEAD` only when a job must evaluate candidate policy (for example a bootstrap PR that introduces the config file).
+`--base` loads `.axiomlet.yml`, in-repo pack YAML, in-repo plugin modules, and in-repo baselines from the trusted base ref. Candidate HEAD cannot weaken those files for the check that judges it. Package-name packs and plugins from `node_modules` fail closed on `--base` / `--staged` unless the CLI is invoked with `--allow-package-extensions`. Pass `policy-ref: HEAD` only when a job must evaluate candidate policy (for example a bootstrap PR that introduces the config file).
+
+Action inputs are passed to the shell through environment variables. Do not interpolate untrusted workflow context into a later `run:` step. Extra `args` are parsed with POSIX quoting and are never evaluated as shell source.
 
 Do not run a `push` job to the default branch with `base: origin/<default-branch>` (or `origin/${{ github.event.repository.default_branch }}`). After the push, `HEAD` is that branch tip, `main...HEAD` is empty, and `axiomlet check` reports 0 changed files and exits 0. The shipped example workflows are `pull_request`-only for this reason. If you need a default-branch push check, compare against a previous SHA such as `${{ github.event.before }}`, and fail or skip when that ref is missing or the range is empty. Do not treat a 0-file default-branch comparison as a passing policy check.
 
@@ -67,6 +69,6 @@ Full example (annotations, job summary, optional SARIF upload): [`examples/githu
 
 ## GitHub Marketplace listing
 
-Publishing the action to the Marketplace is a **manual** maintainer step (not done by CI in this repository). Full checklist: [marketplace.md](../marketplace.md).
+The Action is listed on the GitHub Marketplace as **Axiomlet Policy Check** at `v0.4.0`. Publishing or updating that listing remains a **manual** maintainer step (not done by CI in this repository). Full checklist: [marketplace.md](../marketplace.md).
 
-Until Marketplace publish completes, consumers can still reference the action from this repository by tag or SHA.
+Consumers can also reference the Action from this repository by tag or SHA.

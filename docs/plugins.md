@@ -2,6 +2,8 @@
 
 Axiomlet can load **local plugins** that contribute custom policy rules and language analyzers. Plugins keep the core engine deterministic and offline: modules are resolved from the filesystem only (repository-relative paths, absolute paths, or packages already installed under the repository's `node_modules`). Evaluation never fetches packages from the network.
 
+Working-tree checks import plugin modules from disk. `--staged` and `--base` checks copy in-repo plugin files from the policy snapshot into a temp directory and import that copy. If trust cannot be established, the check fails closed (exit `2`). It does not fall back to working-tree plugin code. Package-name plugins require `--allow-package-extensions` on `--staged` and `--base` checks.
+
 ## Configure
 
 ```yaml
