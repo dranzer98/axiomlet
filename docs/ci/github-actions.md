@@ -1,6 +1,6 @@
 # GitHub Actions
 
-Marketplace listing uses the **repository-root** [`action.yml`](../../action.yml). The same manifest is kept under [`action/`](../../action/) for path-based pins. The published listing is `v0.4.3`. Root pin `uses: dranzer98/axiomlet@v0.4.3` and path pin `uses: dranzer98/axiomlet/action@v0.4.3` both work.
+Marketplace listing uses the **repository-root** [`action.yml`](../../action.yml). The same manifest is kept under [`action/`](../../action/) for path-based pins. The published listing is `v1.0.0`. Root pin `uses: dranzer98/axiomlet@v1.0.0` and path pin `uses: dranzer98/axiomlet/action@v1.0.0` both work.
 
 ```yaml
 - uses: actions/checkout@v4
@@ -11,9 +11,9 @@ Marketplace listing uses the **repository-root** [`action.yml`](../../action.yml
   with:
     node-version: 22
 
-- uses: dranzer98/axiomlet/action@v0.4.3
+- uses: dranzer98/axiomlet/action@v1.0.0
   with:
-    version: "0.4.3"
+    version: "1.0.0"
     base: origin/main
 ```
 
@@ -30,10 +30,10 @@ After a Marketplace readiness tag that includes root `action.yml`, you can also 
 ## GitHub code scanning (SARIF)
 
 ```yaml
-- uses: dranzer98/axiomlet/action@v0.4.3
+- uses: dranzer98/axiomlet/action@v1.0.0
   id: axiomlet
   with:
-    version: "0.4.3"
+    version: "1.0.0"
     base: origin/${{ github.base_ref }}
     sarif-file: axiomlet.sarif
     fail-on-findings: "false"
@@ -57,19 +57,19 @@ The engine stays local-first: it only prints formats. The workflow posts them.
 
 ```yaml
 - name: Annotations
-  run: npx --yes axiomlet@0.4.3 check --base origin/main --format annotations
+  run: npx --yes axiomlet@1.0.0 check --base origin/main --format annotations
   continue-on-error: true
 
 - name: Job summary
   if: always()
-  run: npx --yes axiomlet@0.4.3 check --base origin/main --format markdown >> "$GITHUB_STEP_SUMMARY"
+  run: npx --yes axiomlet@1.0.0 check --base origin/main --format markdown >> "$GITHUB_STEP_SUMMARY"
 ```
 
 Full example (annotations, job summary, optional SARIF upload): [`examples/github-workflows/pr-reports.yml`](../../examples/github-workflows/pr-reports.yml). Details: [reporting.md](../reporting.md).
 
 ## GitHub Marketplace listing
 
-The Action is listed on the GitHub Marketplace as **Axiomlet Policy Check** at `v0.4.3`. Publishing or updating that listing remains a **manual** maintainer step (not done by CI in this repository). Full checklist: [marketplace.md](../marketplace.md).
+The Action is listed on the GitHub Marketplace as **Axiomlet Policy Check** at `v1.0.0`. Publishing or updating that listing remains a **manual** maintainer step (not done by CI in this repository). Full checklist: [marketplace.md](../marketplace.md).
 
 Consumers can also reference the Action from this repository by tag or SHA.
 

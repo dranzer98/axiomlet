@@ -1,6 +1,6 @@
 # Compatibility
 
-This page describes what Axiomlet treats as **stable** for consumers of the npm package, CLI, config, and Plugin API as of **0.4.3**. It is not a 1.0.0 guarantee. Pre-1.0 minors may still break, but breaking changes must appear in [CHANGELOG.md](../CHANGELOG.md).
+This page describes what Axiomlet treats as **stable** for consumers of the npm package, CLI, config, and Plugin API as of **1.0.0**. From 1.0.0 onward, breaking changes to documented surfaces require a major version and must appear in [CHANGELOG.md](../CHANGELOG.md).
 
 ## Versioning
 
@@ -8,11 +8,11 @@ Axiomlet follows [semantic versioning](https://semver.org/).
 
 | Surface | Current | Notes |
 | --- | --- | --- |
-| npm package | `0.4.3` | See [CHANGELOG.md](../CHANGELOG.md) |
+| npm package | `1.0.0` | See [CHANGELOG.md](../CHANGELOG.md) |
 | Config schema | `version: 1` | Only supported schema version |
 | Plugin API | `pluginApiVersion: 1` | Only supported plugin contract |
 
-From `0.2.0` onward, prefer **additive** changes in minor releases. Removals or incompatible renames of documented surfaces require a major once the package reaches `1.0.0`. Until then, breaking minors are allowed when called out clearly in the changelog.
+From `1.0.0` onward, prefer **additive** changes in minor releases. Removals or incompatible renames of documented surfaces require a major version and a changelog entry.
 
 ## Public package API
 
@@ -39,7 +39,7 @@ Consumers may rely on these categories remaining available under semver:
 - **Reporters:** `getReporter`, `REPORT_FORMATS`, ...
 - **CLI helpers:** `runCli`, `parseArgs`, exit code constants
 
-New exports may appear in minor releases. Removing or renaming a documented export is a breaking change (major at ≥1.0.0; changelog-noted minor before then).
+New exports may appear in minor releases. Removing or renaming a documented export is a breaking change and requires a major version.
 
 ### Constants
 

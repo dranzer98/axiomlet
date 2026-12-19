@@ -24,7 +24,7 @@ jobs:
           node-version: 22
 
       - name: Run Axiomlet
-        uses: dranzer98/axiomlet/action@v0.4.3
+        uses: dranzer98/axiomlet/action@v1.0.0
         with:
-          version: "0.4.3"
+          version: "1.0.0"
           base: origin/${{ github.event.pull_request.base.ref }}

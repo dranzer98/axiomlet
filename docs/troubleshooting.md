@@ -38,7 +38,7 @@ Practical issues seen with the current CLI and Action. Prefer precise config fix
 
 | Symptom | Likely cause | What to try |
 | --- | --- | --- |
-| Action / CLI version skew | Unpinned `latest` | Pin Action ref and `version: "0.4.3"` together. |
+| Action / CLI version skew | Unpinned `latest` | Pin Action ref and `version: "1.0.0"` together. |
 | Default-branch push passes with 0 files | `--base origin/<default-branch>` after the tip moved | Run on `pull_request`, or compare to a previous SHA. See [ci/github-actions.md](./ci/github-actions.md). The GitLab template uses `CI_COMMIT_BEFORE_SHA` and fails closed on an empty default-branch range. |
 | Annotations missing on PR | Format printed but workflow did not post | Use `--format annotations` in a step that runs on `pull_request` ([ci/github-actions.md](./ci/github-actions.md)). |
 | Baseline not quieting | Identity mismatch (message/path/line) | Refresh with `axiomlet baseline update`; renames do not inherit unrelated identities ([baselines.md](./baselines.md)). |
