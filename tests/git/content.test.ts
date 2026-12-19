@@ -2,8 +2,10 @@ import { unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  assertSafeGitRevision,
   contentSourceForChangeSet,
   createFileContentProvider,
+  createRevisionContentProvider,
   listSnapshotFilesMatchingGlobs,
   normalizeRepositoryRelativePath,
   readSnapshotBytes,
@@ -16,6 +18,28 @@ describe("FileContentProvider", () => {
     expect(contentSourceForChangeSet({ staged: true })).toBe("index");
     expect(contentSourceForChangeSet({ baseRef: "abc" })).toBe("head");
     expect(contentSourceForChangeSet({})).toBe("working-tree");
+  });
+
+  it("reads policy text from a named revision and rejects unsafe refs", async () => {
+    const { root } = await createTempRepo();
+    await writeRepoFile(root, ".axiomlet.yml", "version: 1\nrules: {}\n");
+    await commitAll(root, "base");
+    const baseSha = (await gitMutate(root, ["rev-parse", "HEAD"])).trim();
+
+    await writeRepoFile(root, ".axiomlet.yml", "version: 1\nrules:\n  protected-paths: false\n");
+    await commitAll(root, "candidate");
+
+    const trusted = createRevisionContentProvider(root, baseSha);
+    const read = await trusted.readText(".axiomlet.yml");
+    expect(read.ok).toBe(true);
+    if (read.ok) {
+      expect(read.content).toContain("rules: {}");
+      expect(read.content).not.toContain("protected-paths");
+    }
+
+    expect(() => assertSafeGitRevision("-evil")).toThrow(/option/);
+    expect(() => assertSafeGitRevision("HEAD:path")).toThrow(/:/);
+    expect(() => createRevisionContentProvider(root, "")).toThrow(/non-empty/);
   });
 
   it("rejects path escape attempts", () => {

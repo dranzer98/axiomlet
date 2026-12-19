@@ -18,7 +18,9 @@ Also: [hooks.md](../hooks.md) for pre-commit / husky.
 - Use `fetch-depth: 0` (GitHub) or `GIT_DEPTH: 0` (GitLab) so `--base` can resolve refs.
 - Prefer `--base` against the PR/MR target branch in CI; use `--staged` in pre-commit hooks.
 - The GitHub Action infers the PR base when `base` is omitted on pull_request events; otherwise it requires an explicit `base` (or `staged`) and will not silently run a working-tree-only check.
-- Blocking checks load `.axiomlet.yml` and verify generated-file stamps from the same snapshot as the change set, so on-disk edits outside that snapshot cannot silently weaken policy.
+- Blocking `--base` checks load `.axiomlet.yml` from the `--base` ref (trusted revision), so a PR cannot weaken the rules that judge it. Analysis and generated-file stamps still use candidate `HEAD`.
+- Use `--policy-ref HEAD` only when you intentionally want candidate policy (bootstrap or local preview). Use `--config <path>` when CI has already placed a trusted policy file on disk.
+- Fetch the base ref (`fetch-depth: 0`) so `--base` can read both the diff and the trusted policy tree.
 - Warnings do not fail the process by themselves; only **error** findings yield exit code `1`.
 - Exit `2` means configuration, usage, or execution error.
 

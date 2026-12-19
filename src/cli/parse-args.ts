@@ -13,6 +13,16 @@ export interface ParsedArgs {
     version: boolean;
     staged: boolean;
     base: string | undefined;
+    /**
+     * Explicit trusted Git revision for `.axiomlet.yml`.
+     * When unset, `--base` checks load policy from the `--base` ref.
+     */
+    policyRef: string | undefined;
+    /**
+     * Explicit root config path from `--config` / `--config=<path>`.
+     * `undefined` means the flag was not passed.
+     */
+    configPath: string | undefined;
     format: ReportFormat | undefined;
     severity: Severity | undefined;
     force: boolean;
@@ -95,6 +105,8 @@ export function parseArgs(argv: string[]): ParsedArgs {
     version: false,
     staged: false,
     base: undefined as string | undefined,
+    policyRef: undefined as string | undefined,
+    configPath: undefined as string | undefined,
     format: undefined as ReportFormat | undefined,
     severity: undefined as Severity | undefined,
     force: false,
@@ -138,6 +150,22 @@ export function parseArgs(argv: string[]): ParsedArgs {
       const { value, nextIndex } = takeValue(argv, i, "--base", unknownFlags);
       if (value !== undefined) {
         flags.base = value;
+      }
+      i = nextIndex;
+      continue;
+    }
+    if (arg === "--policy-ref" || arg.startsWith("--policy-ref=")) {
+      const { value, nextIndex } = takeValue(argv, i, "--policy-ref", unknownFlags);
+      if (value !== undefined) {
+        flags.policyRef = value;
+      }
+      i = nextIndex;
+      continue;
+    }
+    if (arg === "--config" || arg.startsWith("--config=")) {
+      const { value, nextIndex } = takeValue(argv, i, "--config", unknownFlags);
+      if (value !== undefined) {
+        flags.configPath = value;
       }
       i = nextIndex;
       continue;

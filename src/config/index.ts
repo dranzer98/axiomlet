@@ -22,6 +22,7 @@ export {
   loadConfigLayersForFile,
   nearestConfigKey,
 } from "./resolve-layers.js";
+export type { RootConfigOverride } from "./resolve-layers.js";
 export { partitionChangeSetByConfig } from "./partition.js";
 export type { ConfigPartition } from "./partition.js";
 export {

@@ -188,6 +188,8 @@ export {
   mergeChangedFiles,
   createFileContentProvider,
   createWorkingTreeContentProvider,
+  createRevisionContentProvider,
+  assertSafeGitRevision,
   contentSourceForChangeSet,
   normalizeRepositoryRelativePath,
   readSnapshotBytes,

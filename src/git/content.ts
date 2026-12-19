@@ -4,6 +4,7 @@
  * - staged checks read the index (`:path`)
  * - `--base` comparisons read `HEAD` (committed tip of the evaluated range)
  * - default / working-tree checks read the working tree
+ * - trusted policy can be read from an arbitrary Git revision (`<rev>:path`)
  *
  * Used for analysis bytes, companion existence, policy `.axiomlet.yml` loads,
  * and generated-file stamp hashing. Never mutates the repository. Paths are
@@ -17,7 +18,7 @@ import { matchAnyGlob } from "../shared/glob.js";
 import { listFilesMatchingGlobs } from "../shared/repo-files.js";
 import { GitError, runGit, runGitBytes } from "./exec.js";
 
-export type FileContentSource = "working-tree" | "index" | "head";
+export type FileContentSource = "working-tree" | "index" | "head" | "revision";
 
 export type FileContentFailureReason = "missing" | "binary" | "error";
 
@@ -44,6 +45,11 @@ export interface FileContentProvider {
   readonly source: FileContentSource;
   /** Absolute repository root. */
   readonly repositoryRoot: string;
+  /**
+   * Git revision when `source` is `revision` or `head`.
+   * `head` providers use `HEAD`. Working-tree and index providers omit this.
+   */
+  readonly revision?: string;
   /**
    * Read UTF-8 text for a repository-relative path from the selected snapshot.
    * Binary content yields `{ ok: false, reason: "binary" }`.
@@ -106,15 +112,45 @@ function looksBinary(buffer: Buffer): boolean {
   return sample.includes(0);
 }
 
+/**
+ * Reject revisions that could be parsed as git options or `rev:path` specs.
+ */
+export function assertSafeGitRevision(revision: string): void {
+  const trimmed = revision.trim();
+  if (trimmed.length === 0) {
+    throw new GitError("Git revision must be non-empty.", null, "");
+  }
+  if (trimmed.startsWith("-")) {
+    throw new GitError(`Refusing Git revision that looks like an option: "${revision}".`, null, "");
+  }
+  if (trimmed.includes(":")) {
+    throw new GitError(`Refusing Git revision containing ":": "${revision}".`, null, "");
+  }
+}
+
+function gitTreeish(source: Exclude<FileContentSource, "working-tree">, revision?: string): string {
+  if (source === "index") {
+    return "";
+  }
+  if (source === "head") {
+    return "HEAD";
+  }
+  if (revision === undefined || revision.trim().length === 0) {
+    throw new GitError("Revision content provider is missing a Git revision.", null, "");
+  }
+  return revision;
+}
+
 function gitObjectSpec(
   source: Exclude<FileContentSource, "working-tree">,
   relativePath: string,
+  revision?: string,
 ): string {
-  // Index stage 0 blob, or HEAD tree path. Args are passed without a shell.
+  // Index stage 0 blob, or `<rev>:path`. Args are passed without a shell.
   if (source === "index") {
     return `:0:${relativePath}`;
   }
-  return `HEAD:${relativePath}`;
+  return `${gitTreeish(source, revision)}:${relativePath}`;
 }
 
 async function pathStaysInsideRepository(
@@ -149,10 +185,11 @@ async function gitObjectExists(
   repositoryRoot: string,
   source: Exclude<FileContentSource, "working-tree">,
   relativePath: string,
+  revision?: string,
 ): Promise<boolean> {
   const result = await runGitBytes({
     cwd: repositoryRoot,
-    args: ["cat-file", "-e", gitObjectSpec(source, relativePath)],
+    args: ["cat-file", "-e", gitObjectSpec(source, relativePath, revision)],
     allowFailure: true,
     allowEmpty: true,
   });
@@ -208,10 +245,11 @@ async function readGitObjectText(
   repositoryRoot: string,
   source: Exclude<FileContentSource, "working-tree">,
   relativePath: string,
+  revision?: string,
 ): Promise<FileContentReadResult> {
   const result = await runGitBytes({
     cwd: repositoryRoot,
-    args: ["show", gitObjectSpec(source, relativePath)],
+    args: ["show", gitObjectSpec(source, relativePath, revision)],
     allowFailure: true,
     allowEmpty: true,
   });
@@ -248,10 +286,20 @@ async function readGitObjectText(
 class SnapshotFileContentProvider implements FileContentProvider {
   readonly source: FileContentSource;
   readonly repositoryRoot: string;
+  readonly revision?: string;
 
-  constructor(repositoryRoot: string, source: FileContentSource) {
+  constructor(repositoryRoot: string, source: FileContentSource, revision?: string) {
     this.repositoryRoot = path.resolve(repositoryRoot);
     this.source = source;
+    if (source === "head") {
+      this.revision = "HEAD";
+    } else if (source === "revision") {
+      if (revision === undefined) {
+        throw new GitError("Revision content provider requires a Git revision.", null, "");
+      }
+      assertSafeGitRevision(revision);
+      this.revision = revision;
+    }
   }
 
   async readText(repositoryRelativePath: string): Promise<FileContentReadResult> {
@@ -265,7 +313,7 @@ class SnapshotFileContentProvider implements FileContentProvider {
     if (this.source === "working-tree") {
       return readWorkingTreeText(this.repositoryRoot, relative);
     }
-    return readGitObjectText(this.repositoryRoot, this.source, relative);
+    return readGitObjectText(this.repositoryRoot, this.source, relative, this.revision);
   }
 
   async exists(repositoryRelativePath: string): Promise<boolean> {
@@ -279,7 +327,7 @@ class SnapshotFileContentProvider implements FileContentProvider {
     if (this.source === "working-tree") {
       return workingTreeExists(this.repositoryRoot, relative);
     }
-    return gitObjectExists(this.repositoryRoot, this.source, relative);
+    return gitObjectExists(this.repositoryRoot, this.source, relative, this.revision);
   }
 }
 
@@ -298,6 +346,16 @@ export function createFileContentProvider(
  */
 export function createWorkingTreeContentProvider(repositoryRoot: string): FileContentProvider {
   return new SnapshotFileContentProvider(repositoryRoot, "working-tree");
+}
+
+/**
+ * Read files from a named Git revision (`<rev>:path`). Used for trusted policy.
+ */
+export function createRevisionContentProvider(
+  repositoryRoot: string,
+  revision: string,
+): FileContentProvider {
+  return new SnapshotFileContentProvider(repositoryRoot, "revision", revision);
 }
 
 /**
@@ -333,7 +391,7 @@ export async function readSnapshotBytes(
   if (provider.source === "working-tree") {
     return readWorkingTreeBytes(provider.repositoryRoot, relative);
   }
-  return readGitObjectBytes(provider.repositoryRoot, provider.source, relative);
+  return readGitObjectBytes(provider.repositoryRoot, provider.source, relative, provider.revision);
 }
 
 async function readWorkingTreeBytes(
@@ -377,10 +435,11 @@ async function readGitObjectBytes(
   repositoryRoot: string,
   source: Exclude<FileContentSource, "working-tree">,
   relativePath: string,
+  revision?: string,
 ): Promise<FileContentBytesResult> {
   const result = await runGitBytes({
     cwd: repositoryRoot,
-    args: ["show", gitObjectSpec(source, relativePath)],
+    args: ["show", gitObjectSpec(source, relativePath, revision)],
     allowFailure: true,
     allowEmpty: true,
   });
@@ -433,9 +492,13 @@ export async function listSnapshotFiles(provider: FileContentProvider): Promise<
     });
     return parseNulSeparatedPaths(stdout).sort((a, b) => a.localeCompare(b));
   }
+  const treeish = provider.source === "head" ? "HEAD" : provider.revision;
+  if (treeish === undefined || treeish.length === 0) {
+    throw new GitError("Revision content provider is missing a Git revision.", null, "");
+  }
   const stdout = await runGit({
     cwd: provider.repositoryRoot,
-    args: ["ls-tree", "-r", "--name-only", "-z", "HEAD"],
+    args: ["ls-tree", "-r", "--name-only", "-z", treeish],
     allowEmpty: true,
   });
   return parseNulSeparatedPaths(stdout).sort((a, b) => a.localeCompare(b));

@@ -13,10 +13,12 @@ import {
   ConfigError,
   DEFAULT_CONFIG_FILENAME,
   loadConfig,
+  loadConfigFile,
   partitionChangeSetByConfig,
   applySelectedProfiles,
   applyMatchingConditionals,
   type AxiomletConfig,
+  type RootConfigOverride,
 } from "../config/index.js";
 import { compareFindings } from "../core/types.js";
 import {
@@ -57,6 +59,7 @@ import { EXIT_ERROR, EXIT_SUCCESS, EXIT_VIOLATIONS } from "./exit-codes.js";
 import { formatHelp, formatVersion } from "./help.js";
 import { PACKAGE_VERSION } from "./package-meta.js";
 import type { ParsedArgs } from "./parse-args.js";
+import { resolvePolicySource } from "./policy-source.js";
 import { STARTER_AXIOMLET_YML } from "./scaffold.js";
 
 export interface CommandResult {
@@ -208,6 +211,10 @@ interface EvaluationSuccess {
   ok: true;
   repositoryRoot: string;
   configPath: string;
+  /** Where root/nested policy was loaded from (revision, path, index, or working tree). */
+  policySourceLabel: string;
+  /** True when policy source is not the analysis snapshot. */
+  policySourceDistinct: boolean;
   /** Root (repository) config before nested merges. */
   config: AxiomletConfig;
   enabledRules: Array<{ rule: Rule; options: unknown; severity: Severity }>;
@@ -315,15 +322,55 @@ async function evaluateRepository(
     };
   }
 
-  // Policy and analysis both follow the selected snapshot (working tree / index / HEAD).
+  // Analysis, companions, and stamps follow the change-set snapshot.
+  // Policy for --base checks comes from a trusted revision (the --base ref by default).
   const content = createFileContentProvider({ repositoryRoot, changeSet });
+
+  let policySource;
+  try {
+    policySource = await resolvePolicySource({
+      repositoryRoot,
+      cwd,
+      changeSet,
+      analysisContent: content,
+      policyRef: args.flags.policyRef,
+      configPath: args.flags.configPath,
+    });
+  } catch (error) {
+    const message =
+      error instanceof GitError
+        ? error.message
+        : error instanceof Error
+          ? error.message
+          : String(error);
+    return {
+      exitCode: EXIT_ERROR,
+      stdout: "",
+      stderr: `${message}\n`,
+    };
+  }
 
   let configPath: string;
   let config: AxiomletConfig;
+  let rootOverride: RootConfigOverride | undefined;
   try {
-    const loaded = await loadConfig({ cwd, rootDir: repositoryRoot, content });
+    const loaded = await loadConfig({
+      cwd,
+      rootDir: repositoryRoot,
+      ...(policySource.configPath !== undefined
+        ? { configPath: policySource.configPath }
+        : { content: policySource.content }),
+    });
     configPath = loaded.configPath;
     config = loaded.config;
+    if (policySource.configPath !== undefined) {
+      const loadedFile = await loadConfigFile(policySource.configPath);
+      rootOverride = {
+        configPath: policySource.configPath,
+        config: loadedFile.config,
+        disabledRules: loadedFile.disabledRules,
+      };
+    }
   } catch (error) {
     if (error instanceof ConfigError) {
       return {
@@ -342,7 +389,13 @@ async function evaluateRepository(
 
   let partitions;
   try {
-    partitions = await partitionChangeSetByConfig(repositoryRoot, changeSet, undefined, content);
+    partitions = await partitionChangeSetByConfig(
+      repositoryRoot,
+      changeSet,
+      undefined,
+      policySource.content,
+      rootOverride,
+    );
   } catch (error) {
     if (error instanceof ConfigError) {
       return {
@@ -614,6 +667,8 @@ async function evaluateRepository(
     ok: true,
     repositoryRoot,
     configPath,
+    policySourceLabel: policySource.label,
+    policySourceDistinct: policySource.distinctFromAnalysis,
     config,
     enabledRules: rootEnabledRules,
     changeSet: {
@@ -812,6 +867,9 @@ export async function runCheck(
     format === "human"
       ? [
           `Loaded config: ${relativeConfig} (${evaluation.enabledRules.length} rule${evaluation.enabledRules.length === 1 ? "" : "s"} enabled)`,
+          ...(evaluation.policySourceDistinct
+            ? [`Policy source: ${evaluation.policySourceLabel}`]
+            : []),
           ...(evaluation.nestedConfigCount > 0
             ? [`Nested package configs: ${evaluation.nestedConfigCount}`]
             : []),

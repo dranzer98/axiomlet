@@ -23,7 +23,9 @@ Load config, detect Git changes, analyze, evaluate enabled rules, apply suppress
 | Option | Description |
 | --- | --- |
 | `--staged` | Use staged changes only |
-| `--base <ref>` | Compare against a Git ref (mutually exclusive with `--staged`). Diffs enable rename (`-M`) and copy (`-C`) detection. |
+| `--base <ref>` | Compare against a Git ref (mutually exclusive with `--staged`). Diffs enable rename (`-M`) and copy (`-C`) detection. Policy is loaded from this ref unless `--policy-ref` or `--config` overrides it. |
+| `--policy-ref <ref>` | Load root and nested `.axiomlet.yml` from this Git revision. Default for `--base` is the `--base` ref. |
+| `--config <path>` | Load the root policy file from this filesystem path (trusted path). Nested configs still follow `--policy-ref` / `--base` when those are set. |
 | `--format human\|json\|sarif\|annotations\|markdown` | Output format (default: `human`) |
 | `--severity <level>` | Minimum severity to report: `error`, `warning`, or `info` (default: `info`) |
 | `--baseline [path]` | Exclude findings listed in a baseline file (default / config path when omitted) |
@@ -85,6 +87,8 @@ axiomlet init
 axiomlet check
 axiomlet check --staged
 axiomlet check --base main
+axiomlet check --base origin/main --policy-ref HEAD
+axiomlet check --base origin/main --config /trusted/.axiomlet.yml
 axiomlet check --format json --severity warning
 axiomlet check --format sarif
 axiomlet architecture

@@ -20,6 +20,9 @@ Commands:
 Options:
   --staged             Check staged changes only (check / architecture / baseline update)
   --base <ref>         Compare against a Git ref (check / architecture / baseline update)
+  --policy-ref <ref>   Load .axiomlet.yml from this Git revision
+                       (default for --base: the --base ref)
+  --config <path>      Load the root policy file from this path
   --format <human|json|sarif|annotations|markdown>
                        Output format for check (default: human); architecture supports human|json
   --severity <level>    Minimum severity to report: error|warning|info
@@ -52,6 +55,8 @@ Examples:
   axiomlet check --update-baseline
   axiomlet baseline update --output .axiomlet-baseline.json
   axiomlet check --base main --severity warning
+  axiomlet check --base origin/main --policy-ref HEAD
+  axiomlet check --base origin/main --config /trusted/.axiomlet.yml
 `;
 }
 

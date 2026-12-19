@@ -35,6 +35,8 @@ npx axiomlet check --staged
 npx axiomlet check --base origin/main
 ```
 
+`--base` loads `.axiomlet.yml` from `origin/main`, not from the candidate branch tip. See [cli.md](./cli.md).
+
 Exit codes: `0` no error findings, `1` error-severity violations, `2` config/usage/execution error. Details: [cli.md](./cli.md).
 
 ## Five-minute example

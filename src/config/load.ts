@@ -65,10 +65,15 @@ export interface LoadConfigOptions {
   /** Override config filename (tests). */
   filename?: string;
   /**
-   * When set, load `.axiomlet.yml` from this snapshot (index / HEAD / working tree)
-   * instead of always reading the working-tree file on disk.
+   * When set, load `.axiomlet.yml` from this snapshot (index / HEAD / revision /
+   * working tree) instead of always reading the working-tree file on disk.
    */
   content?: FileContentProvider;
+  /**
+   * Explicit root config file path. When set, discovery is skipped and this
+   * file is read from disk (trusted path). Nested configs still use `content`.
+   */
+  configPath?: string;
 }
 
 /**
@@ -80,6 +85,15 @@ export async function loadConfig(options: LoadConfigOptions = {}): Promise<LoadC
   const cwd = path.resolve(options.cwd ?? process.cwd());
   const filename = options.filename ?? DEFAULT_CONFIG_FILENAME;
   const content = options.content;
+
+  if (options.configPath !== undefined) {
+    const configPath = path.resolve(cwd, options.configPath);
+    if (!(await pathExists(configPath))) {
+      throw new ConfigError(`Config file not found: ${configPath}`, configPath);
+    }
+    const loaded = await loadConfigFile(configPath);
+    return { configPath, rootDir: path.dirname(configPath), config: loaded.config };
+  }
 
   let rootDir: string | undefined;
 
@@ -100,8 +114,12 @@ export async function loadConfig(options: LoadConfigOptions = {}): Promise<LoadC
   }
 
   if (rootDir === undefined) {
+    const snapshotHint =
+      content !== undefined && content.source !== "working-tree"
+        ? ` Looked in the ${content.revision ?? content.source} snapshot.`
+        : "";
     throw new ConfigError(
-      `No ${filename} found. Run \`axiomlet init\` to scaffold one at the repository root, or create ${filename} manually (see docs/configuration.md).`,
+      `No ${filename} found.${snapshotHint} Run \`axiomlet init\` to scaffold one at the repository root, or create ${filename} manually (see docs/configuration.md).`,
     );
   }
 

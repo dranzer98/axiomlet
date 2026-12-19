@@ -178,7 +178,7 @@ rules:
     expect(working.exitCode).toBe(0);
   });
 
-  it("base check uses HEAD policy, not a weakened working-tree config", async () => {
+  it("base check uses base-ref policy, not a weakened working-tree config", async () => {
     const { root } = await createTempRepo();
     await writeRepoFile(root, "src/app.ts", "export const app = 1;\n");
     await writeConfig(
@@ -198,7 +198,7 @@ rules:
     await writeRepoFile(root, "src/app.ts", 'import "lodash";\nexport const app = 2;\n');
     await commitAll(root, "feature");
 
-    // Dirty WT weakens policy; --base must still evaluate HEAD policy.
+    // Dirty WT weakens policy; --base must still evaluate trusted base-ref policy.
     await writeConfig(root, "version: 1\nrules: {}\n");
 
     const result = await runCli(["check", "--base", baseSha, "--format", "json"], {
