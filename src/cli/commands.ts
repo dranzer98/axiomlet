@@ -14,6 +14,7 @@ import {
   DEFAULT_CONFIG_FILENAME,
   loadConfig,
   loadConfigFile,
+  explicitConfigUsesSnapshot,
   partitionChangeSetByConfig,
   applySelectedProfiles,
   applyMatchingConditionals,
@@ -361,13 +362,24 @@ async function evaluateRepository(
       cwd,
       rootDir: repositoryRoot,
       ...(policySource.configPath !== undefined
-        ? { configPath: policySource.configPath }
+        ? {
+            configPath: policySource.configPath,
+            content: policySource.content,
+          }
         : { content: policySource.content }),
     });
     configPath = loaded.configPath;
     config = loaded.config;
     if (policySource.configPath !== undefined) {
-      const loadedFile = await loadConfigFile(policySource.configPath);
+      const fromSnapshot = explicitConfigUsesSnapshot(
+        policySource.content,
+        repositoryRoot,
+        policySource.configPath,
+      );
+      const loadedFile = await loadConfigFile(
+        policySource.configPath,
+        fromSnapshot ? policySource.content : undefined,
+      );
       rootOverride = {
         configPath: policySource.configPath,
         config: loadedFile.config,

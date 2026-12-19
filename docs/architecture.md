@@ -49,7 +49,7 @@ CLI (init / check / rules / architecture / baseline)
 - Content-reading rules (`api-documentation`, `config-consistency`, `env-consistency`, `package-boundaries` discovery)
 - TypeScript/JavaScript tsconfig path maps (`compilerOptions.paths`, in-repo relative `extends`, and local `node_modules` package `extends`)
 
-Policy text is loaded separately. Default checks use the working tree. `--staged` checks use the index. `--base` checks load root and nested `.axiomlet.yml` from the `--base` ref (or `--policy-ref` / `--config`). In-repo pack YAML, plugin modules, and baselines follow that same policy snapshot. See [concepts.md](./concepts.md).
+Policy text is loaded separately. Default checks use the working tree. `--staged` checks use the index. `--base` checks load root and nested `.axiomlet.yml` from the `--base` ref (or `--policy-ref`). An in-repo `--config` file follows that same trusted snapshot on `--staged` and `--base`. Working-tree `--config` still reads disk. In-repo pack YAML, plugin modules, and baselines follow the policy snapshot. See [concepts.md](./concepts.md).
 
 ## Non-goals of this layout
 

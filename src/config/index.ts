@@ -11,7 +11,7 @@ export { DEFAULT_CONFIG_FILENAME, SUPPORTED_CONFIG_VERSION } from "./defaults.js
 export { validateRawConfig } from "./validate.js";
 export { normalizeConfig, normalizeConfigWithDisables } from "./normalize.js";
 export type { NormalizedConfigWithDisables } from "./normalize.js";
-export { loadConfig, findConfigDirectory } from "./load.js";
+export { loadConfig, findConfigDirectory, explicitConfigUsesSnapshot } from "./load.js";
 export type { LoadConfigOptions } from "./load.js";
 export { loadConfigFile, parseConfigFileText } from "./load-file.js";
 export type { LoadedConfigFile } from "./load-file.js";

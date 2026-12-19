@@ -96,4 +96,39 @@ describe("loadConfig", () => {
     const workingConfig = await loadConfig({ cwd: root, rootDir: root, content: working });
     expect(workingConfig.config.rules["protected-paths"]).toBeUndefined();
   });
+
+  it("loads an in-repo --config file from the staged snapshot instead of disk", async () => {
+    const { root } = await createTempRepo();
+    await writeRepoFile(root, "policy.yml", "version: 1\nrules: {}\n");
+    await commitAll(root, "base");
+
+    await writeRepoFile(
+      root,
+      "policy.yml",
+      [
+        "version: 1",
+        "rules:",
+        "  protected-paths:",
+        "    severity: error",
+        "    options:",
+        "      paths:",
+        "        - src/generated/**",
+        "",
+      ].join("\n"),
+    );
+    await gitMutate(root, ["add", "policy.yml"]);
+    await writeRepoFile(root, "policy.yml", "version: 1\nrules: {}\n");
+
+    const staged = createFileContentProvider({
+      repositoryRoot: root,
+      changeSet: { staged: true },
+    });
+    const loaded = await loadConfig({
+      cwd: root,
+      rootDir: root,
+      configPath: "policy.yml",
+      content: staged,
+    });
+    expect(loaded.config.rules["protected-paths"]?.severity).toBe("error");
+  });
 });

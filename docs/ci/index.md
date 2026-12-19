@@ -22,7 +22,7 @@ Also: [hooks.md](../hooks.md) for pre-commit / husky.
 - The GitHub Action infers the PR base when `base` is omitted on pull_request events; otherwise it requires an explicit `base` (or `staged`) and will not silently run a working-tree-only check.
 - Blocking `--base` checks load `.axiomlet.yml`, in-repo packs, in-repo plugins, and in-repo baselines from the `--base` ref (trusted revision), so a PR cannot weaken the rules that judge it. Analysis and generated-file stamps still use candidate `HEAD`.
 - The GitHub Action does not interpolate inputs into shell source. Pass Action inputs through the documented `with:` keys. Extra `args` use POSIX quoting, not shell evaluation. Unparseable extra `args` fail the check step with exit 2.
-- Use `--policy-ref HEAD` only when you intentionally want candidate policy (bootstrap or local preview). Use `--config <path>` when CI has already placed a trusted policy file on disk.
+- Use `--policy-ref HEAD` only when you intentionally want candidate policy (bootstrap or local preview). Use `--config <path>` for an explicit root policy file. On `--staged` and `--base`, an in-repo `--config` path is read from the trusted snapshot. A path outside the repository still reads from disk.
 - Fetch the base ref (`fetch-depth: 0`) so `--base` can read both the diff and the trusted policy tree.
 - Warnings do not fail the process by themselves; only **error** findings yield exit code `1`.
 - Exit `2` means configuration, usage, or execution error.

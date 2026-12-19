@@ -47,7 +47,7 @@ Supported today for **import extraction** and import-aware rules (`architecture-
 
 - `using` and `using static` namespace/type directives
 - Type-like usings (final segment capitalized) map to `.cs` paths under common source roots, preferring the first candidate that exists in the analysis snapshot
-- Namespace-only usings such as `using Infra;` stay unresolved. They are recorded as specifiers without a `resolvedPath`, so import-graph rules cannot treat them as a file edge.
+- Namespace-only usings such as `using Infra;` resolve when the namespace maps to project source: a matching `.cs` file or a `.cs` file under the namespace directory (`Infra/`, `src/Infra/`, `src/main/csharp/Infra/`). Import-graph rules can then see that edge. BCL usings stay unresolved unless matching source exists in the snapshot. This is not a full C# compiler.
 
 ### Rust (level 1 syntax-aware; level 2 optional Cargo)
 
@@ -66,7 +66,7 @@ Supported today for **import extraction** and import-aware rules (`architecture-
 - **Level 2 (optional, offline):** angle includes resolve via `languages.cpp.includePaths` and/or `-I` / `-isystem` / `-iquote` directories from `compile_commands.json`. Entries match by exact or suffix path (not basename alone). Set `languages.cpp.compileCommands` to an explicit repo-relative path, or place `compile_commands.json` at the repository root for auto-discovery. Missing/invalid configured databases produce warning diagnostics.
 - **Not** full preprocessor correctness, modules, or libclang/LLVM-backed compile graphs. libclang is not invoked. Offline only; no mandatory compiler toolchain.
 
-Filesystem / Git rules (`protected-paths`, `required-tests`, `required-files`, `required-migrations`, `file-scope`, `ownership`, `naming-conventions`, `changelog-required`, `documentation-required`) apply to **any** changed path, regardless of language. Import-graph rules (`architecture-boundaries`, `package-boundaries`, `dependency-allowlist`, `no-forbidden-imports`, `no-circular-dependencies`) use analyzer resolution. `commit-message` inspects commit subjects for `--base` ranges rather than file contents.
+Filesystem / Git rules (`protected-paths`, `required-tests`, `required-files`, `required-migrations`, `file-scope`, `ownership`, `naming-conventions`, `changelog-required`, `documentation-required`) apply to **any** changed path, regardless of language. Import-graph rules (`architecture-boundaries`, `package-boundaries`, `dependency-allowlist`, `no-forbidden-imports`, `no-circular-dependencies`) use analyzer resolution. `commit-message` inspects commit subjects for `--base` ranges rather than file contents. When the rule is enabled without `--base`, the check emits an explicit finding that `--base` is required.
 
 ## Not yet supported
 

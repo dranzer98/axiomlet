@@ -55,7 +55,7 @@ The policy engine stays language-agnostic; analyzers are pluggable. See [support
 
 Deleted seeds are skipped for content analysis. Missing or binary reads become structured failures or analyzer diagnostics.
 
-`--base` checks load root and nested `.axiomlet.yml` from the trusted revision (the `--base` ref by default). In-repo pack YAML, in-repo plugin modules, and in-repo baseline files also load from that trusted revision. A pull request cannot weaken the rules that judge it by editing those files on candidate `HEAD`. Override with `--policy-ref <rev>` (for example `HEAD` to preview candidate policy) or `--config <path>` for an explicit trusted file. Package-name packs and plugins are not Git objects; `--base` and `--staged` fail closed unless `--allow-package-extensions` is set. `generated-files` stamp verification still uses the analysis snapshot. Local `axiomlet check` keeps working-tree policy, packs, and plugins so day-to-day edits stay immediate. `--staged` reads policy, packs, plugins, and baselines from the index.
+`--base` checks load root and nested `.axiomlet.yml` from the trusted revision (the `--base` ref by default). In-repo pack YAML, in-repo plugin modules, and in-repo baseline files also load from that trusted revision. A pull request cannot weaken the rules that judge it by editing those files on candidate `HEAD`. Override with `--policy-ref <rev>` (for example `HEAD` to preview candidate policy) or `--config <path>` for an explicit root file. On `--staged` and `--base`, an in-repo `--config` path is read from the same trusted snapshot. Package-name packs and plugins are not Git objects; `--base` and `--staged` fail closed unless `--allow-package-extensions` is set. `generated-files` stamp verification still uses the analysis snapshot. Local `axiomlet check` keeps working-tree policy, packs, and plugins so day-to-day edits stay immediate. `--staged` reads policy, packs, plugins, and baselines from the index.
 
 ## How a check works
 
@@ -100,10 +100,8 @@ Exit codes for `axiomlet check`:
 ## Remaining limits
 
 - rustc is not invoked. libclang is not invoked.
-- C# namespace-only usings such as `using Infra;` stay unresolved.
-- `commit-message` reports nothing without `--base`.
 - tsconfig files that resolve outside the repository are skipped.
-- `--config` reads the named root file from disk.
 - Absolute pack or plugin paths remain allowed on working-tree checks.
+- `--config` paths outside the repository still read from disk on every mode.
 
 See [troubleshooting.md](./troubleshooting.md) for operator notes on these limits.

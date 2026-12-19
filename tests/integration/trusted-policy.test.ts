@@ -148,6 +148,92 @@ describe("trusted policy revision", () => {
     expect(bootstrap.exitCode).toBe(0);
   });
 
+  it("candidate-tree edits to an in-repo --config file cannot weaken a --base check", async () => {
+    const { root } = await createTempRepo();
+    await writeRepoFile(root, "src/app.ts", "export const app = 1;\n");
+    await writeRepoFile(root, "policy.yml", STRICT_POLICY);
+    await writeRepoFile(root, ".axiomlet.yml", WEAK_POLICY);
+    await commitAll(root, "base");
+    const baseSha = (await gitMutate(root, ["rev-parse", "HEAD"])).trim();
+
+    await writeRepoFile(root, "src/app.ts", 'import "lodash";\nexport const app = 2;\n');
+    await writeRepoFile(root, "policy.yml", WEAK_POLICY);
+    await commitAll(root, "weaken --config file and add forbidden import");
+
+    const result = await runCli(
+      ["check", "--base", baseSha, "--config", "policy.yml", "--format", "json"],
+      { cwd: root },
+    );
+    expect(result.exitCode).toBe(1);
+    const json = JSON.parse(result.stdout) as {
+      findings: Array<{ ruleId: string }>;
+    };
+    expect(json.findings.some((f) => f.ruleId === "no-forbidden-imports")).toBe(true);
+  });
+
+  it("candidate-tree edits to an in-repo --config file cannot weaken a --staged check", async () => {
+    const { root } = await createTempRepo();
+    await writeRepoFile(root, "src/app.ts", "export const app = 1;\n");
+    await writeRepoFile(root, "policy.yml", STRICT_POLICY);
+    await writeRepoFile(root, ".axiomlet.yml", STRICT_POLICY);
+    await commitAll(root, "base");
+
+    await writeRepoFile(root, "src/app.ts", 'import "lodash";\nexport const app = 2;\n');
+    await gitMutate(root, ["add", "src/app.ts"]);
+    await writeRepoFile(root, "policy.yml", WEAK_POLICY);
+
+    const result = await runCli(
+      ["check", "--staged", "--config", "policy.yml", "--format", "json"],
+      {
+        cwd: root,
+      },
+    );
+    expect(result.exitCode).toBe(1);
+    const json = JSON.parse(result.stdout) as {
+      findings: Array<{ ruleId: string }>;
+    };
+    expect(json.findings.some((f) => f.ruleId === "no-forbidden-imports")).toBe(true);
+  });
+
+  it("fails closed when an in-repo --config file is missing from the --base snapshot", async () => {
+    const { root } = await createTempRepo();
+    await writeRepoFile(root, "src/app.ts", "export const app = 1;\n");
+    await writeRepoFile(root, ".axiomlet.yml", STRICT_POLICY);
+    await commitAll(root, "base without policy.yml");
+    const baseSha = (await gitMutate(root, ["rev-parse", "HEAD"])).trim();
+
+    await writeRepoFile(root, "policy.yml", WEAK_POLICY);
+    await writeRepoFile(root, "src/app.ts", 'import "lodash";\nexport const app = 2;\n');
+    await commitAll(root, "introduce candidate --config file");
+
+    const result = await runCli(["check", "--base", baseSha, "--config", "policy.yml"], {
+      cwd: root,
+    });
+    expect(result.exitCode).toBe(EXIT_ERROR);
+    expect(result.stderr).toMatch(/not found in the .* snapshot/);
+  });
+
+  it("working-tree --config still reads the named file from disk", async () => {
+    const { root } = await createTempRepo();
+    await writeRepoFile(root, "src/app.ts", "export const app = 1;\n");
+    await writeRepoFile(root, ".axiomlet.yml", WEAK_POLICY);
+    await writeRepoFile(root, "policy.yml", STRICT_POLICY);
+    await commitAll(root, "base");
+
+    await writeRepoFile(root, "src/app.ts", 'import "lodash";\nexport const app = 2;\n');
+    await writeRepoFile(root, "policy.yml", WEAK_POLICY);
+    const weakened = await runCli(["check", "--config", "policy.yml", "--format", "json"], {
+      cwd: root,
+    });
+    expect(weakened.exitCode).toBe(0);
+
+    await writeRepoFile(root, "policy.yml", STRICT_POLICY);
+    const strict = await runCli(["check", "--config", "policy.yml", "--format", "json"], {
+      cwd: root,
+    });
+    expect(strict.exitCode).toBe(1);
+  });
+
   it("rejects an unknown --policy-ref", async () => {
     const { root, baseSha } = await seedStrictRepo();
     const result = await runCli(["check", "--base", baseSha, "--policy-ref", "no-such-ref"], {

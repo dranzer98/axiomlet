@@ -443,6 +443,35 @@ describe("axiomlet check integration", () => {
     expect(result.stdout).toMatch(/WIP/);
   });
 
+  it("reports commit-message when --base is absent", async () => {
+    const { root } = await createTempRepo();
+    await writeFile(
+      path.join(root, ".axiomlet.yml"),
+      [
+        "version: 1",
+        "rules:",
+        "  commit-message:",
+        "    severity: error",
+        "    options:",
+        "      subjectPattern: '^(feat|fix): .+'",
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+    await commitAll(root, "feat: config");
+    await writeRepoFile(root, "src/app.ts", "export {}\n");
+
+    const working = await runCli(["check"], { cwd: root });
+    expect(working.exitCode).toBe(EXIT_VIOLATIONS);
+    expect(working.stdout).toMatch(/commit-message/);
+    expect(working.stdout).toMatch(/requires --base/);
+
+    await gitMutate(root, ["add", "src/app.ts"]);
+    const staged = await runCli(["check", "--staged"], { cwd: root });
+    expect(staged.exitCode).toBe(EXIT_VIOLATIONS);
+    expect(staged.stdout).toMatch(/requires --base/);
+  });
+
   it("baselines known findings and still fails on new ones", async () => {
     const { root } = await createTempRepo();
     await writeFile(

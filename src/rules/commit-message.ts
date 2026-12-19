@@ -69,6 +69,19 @@ export const commitMessageRule: Rule = {
 
   evaluate(context: RuleContext): Finding[] {
     const options = context.options as CommitMessageOptions;
+    if (context.changeSet.baseRef === undefined) {
+      return [
+        {
+          ruleId: this.id,
+          severity: context.severity,
+          filePath: COMMIT_MESSAGE_FINDING_PATH,
+          message:
+            "Rule commit-message requires --base so commit subjects can be inspected. Working-tree and --staged checks do not load commit subjects.",
+          suggestion:
+            "Re-run with --base <ref>, or disable commit-message for checks without --base.",
+        },
+      ];
+    }
     const subjects = context.commitSubjects ?? [];
     if (subjects.length === 0) {
       return [];
