@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Proposed `0.4.1` (package version is still `0.4.0` until a release is approved).
+## [0.4.1] - 2026-12-18
 
 ### Fixed
 
@@ -21,6 +21,10 @@ Proposed `0.4.1` (package version is still `0.4.0` until a release is approved).
 ### Added
 
 - `--allow-package-extensions` opt-in so `--staged` / `--base` checks can load package-name packs and plugins from local `node_modules`. Default is fail closed.
+
+### Changed
+
+- Package version set to `0.4.1`; README, Action defaults, and CI/hook pin examples updated toward `0.4.1`.
 
 ## [0.4.0] - 2026-12-18
 
@@ -125,7 +129,8 @@ Proposed `0.4.1` (package version is still `0.4.0` until a release is approved).
 - Plugin API v1 (local modules only).
 - JSON and SARIF reporters (human is the default CLI format). A GitHub annotations reporter was never shipped.
 
-[Unreleased]: https://github.com/dranzer98/axiomlet/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/dranzer98/axiomlet/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/dranzer98/axiomlet/releases/tag/v0.4.1
 [0.4.0]: https://github.com/dranzer98/axiomlet/releases/tag/v0.4.0
 [0.3.1]: https://github.com/dranzer98/axiomlet/releases/tag/v0.3.1
 [0.3.0]: https://github.com/dranzer98/axiomlet/releases/tag/v0.3.0

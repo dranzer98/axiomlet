@@ -25,7 +25,7 @@ describe("GitHub Action manifest", () => {
     expect(manifest.branding.icon).toBe("check-square");
     expect(manifest.branding.color).toBe("blue");
     expect(manifest.runs.using).toBe("composite");
-    expect(manifest.inputs["version"]?.default).toBe("0.4.0");
+    expect(manifest.inputs["version"]?.default).toBe("0.4.1");
     expect(manifest.inputs["sarif-file"]).toBeDefined();
     expect(manifest.inputs["fail-on-findings"]?.default).toBe("true");
     expect(manifest.inputs["base"]?.default).toBe("");
@@ -56,7 +56,7 @@ describe("pre-commit hook definitions", () => {
     const staged = hooks.find((hook) => hook.id === "axiomlet");
     const push = hooks.find((hook) => hook.id === "axiomlet-pre-push");
     expect(staged?.entry).toContain("check --staged");
-    expect(staged?.additional_dependencies?.[0]).toBe("axiomlet@0.4.0");
+    expect(staged?.additional_dependencies?.[0]).toBe("axiomlet@0.4.1");
     expect(push?.entry).toBe("axiomlet check");
     expect(push?.stages).toContain("pre-push");
   });
