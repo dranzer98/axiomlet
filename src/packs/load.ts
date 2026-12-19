@@ -5,7 +5,7 @@ import { ConfigError } from "../config/errors.js";
 import { normalizeConfig } from "../config/normalize.js";
 import type { AxiomletConfig } from "../config/types.js";
 import { isInsideRepository, toRepositoryRelativePath } from "../shared/confine-path.js";
-import { resolvePackPath, type ResolvePackOptions } from "./resolve.js";
+import { isPackagePackSpecifier, resolvePackPath, type ResolvePackOptions } from "./resolve.js";
 import type { LoadedPack } from "./types.js";
 import { validateRawPack } from "./validate.js";
 
@@ -52,9 +52,16 @@ export interface LoadPackOptions extends ResolvePackOptions {
   repositoryRoot: string;
 }
 
-async function readPackText(packPath: string, options: LoadPackOptions): Promise<string> {
+async function readPackText(
+  packPath: string,
+  options: LoadPackOptions,
+  fromPackage: boolean,
+): Promise<string> {
   const content = options.content;
+  // Package-name packs are not Git objects. After --allow-package-extensions,
+  // read their YAML from disk even on --staged / --base checks.
   if (
+    !fromPackage &&
     content !== undefined &&
     content.source !== "working-tree" &&
     isInsideRepository(options.repositoryRoot, packPath)
@@ -86,7 +93,7 @@ export async function loadPack(specifier: string, options: LoadPackOptions): Pro
       : {}),
   });
 
-  const text = await readPackText(packPath, options);
+  const text = await readPackText(packPath, options, isPackagePackSpecifier(specifier));
 
   let raw: unknown;
   try {
