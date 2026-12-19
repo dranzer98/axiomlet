@@ -1,14 +1,16 @@
 # Example consumer workflow for Axiomlet (SARIF / code scanning).
 # For PR annotations + job summary, see pr-reports.yml.
 # Copy into your repository as .github/workflows/policy.yml and adjust pins.
+#
+# pull_request only. A push to main with --base origin/main compares the
+# tip to itself (0 changed files) and exits 0 without evaluating the
+# merged commits. If you also run on push, pass a previous SHA such as
+# ${{ github.event.before }}, never origin/${{ github.event.repository.default_branch }}.
 
 name: Policy
 
 on:
   pull_request:
-  push:
-    branches:
-      - main
 
 jobs:
   axiomlet:
@@ -26,13 +28,14 @@ jobs:
           node-version: 22
 
       # Root pin: uses: dranzer98/axiomlet@v0.3.1. Path pin:
-      # uses: dranzer98/axiomlet@vX.Y.Z
+      # uses: dranzer98/axiomlet/action@v0.3.1
+      # On pull_request jobs, base may be omitted; the Action infers origin/<pr-base>.
       - name: Run Axiomlet
         id: axiomlet
         uses: dranzer98/axiomlet/action@v0.3.1
         with:
           version: "0.3.1"
-          base: origin/${{ github.event.pull_request.base.ref || github.event.repository.default_branch }}
+          base: origin/${{ github.event.pull_request.base.ref }}
           sarif-file: axiomlet.sarif
           fail-on-findings: "false"
 

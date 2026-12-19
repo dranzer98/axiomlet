@@ -1,6 +1,8 @@
 # Example: pull-request annotations + Actions job summary.
 # Copy into your repository as .github/workflows/policy.yml (or a companion workflow).
 # The engine stays local-first; this workflow only posts what Axiomlet prints.
+# pull_request only: do not add a main-branch push with --base origin/<default-branch>
+# (that range is empty after the tip moves and the job can exit 0 on 0 files).
 
 name: Policy reports
 

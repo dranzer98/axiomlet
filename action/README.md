@@ -37,7 +37,7 @@ Pin both the action ref (`@v0.3.1` or a commit SHA) and the `version` input so C
 - When both are omitted, the Action infers the PR base from `GITHUB_BASE_REF` or `GITHUB_EVENT_PATH` (`pull_request.base.ref`) and passes `origin/<ref>`.
 - If a base cannot be inferred (for example a `push` job with no `base` input), the Action **fails** with a clear error. It does not fall back to a working-tree-only check, because a clean CI checkout can pass with zero findings without evaluating the PR diff.
 
-Prefer an explicit `base` on non-PR workflows. Keep `fetch-depth: 0` so the inferred or explicit ref resolves.
+Prefer an explicit `base` on non-PR workflows. Do not pass `origin/<default-branch>` on a `push` to that same branch: after the tip moves, the range is empty and the check can pass with 0 files. Example workflows: [`examples/github-workflows/`](../examples/github-workflows/). Keep `fetch-depth: 0` so the inferred or explicit ref resolves.
 
 ## SARIF upload
 
