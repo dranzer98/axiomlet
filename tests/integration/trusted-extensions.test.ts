@@ -473,6 +473,83 @@ rules:
     expect(result.stderr).toMatch(/allow-package-extensions|cannot be loaded from a Git snapshot/i);
   });
 
+  it("--staged loads a package-name pack from disk with --allow-package-extensions", async () => {
+    const { root } = await createTempRepo();
+    await writeFile(
+      path.join(root, "package.json"),
+      `${JSON.stringify({ name: "fixture", private: true, type: "module" }, null, 2)}\n`,
+      "utf8",
+    );
+    await writeFile(path.join(root, ".gitignore"), "node_modules/\n", "utf8");
+    await mkdir(path.join(root, "node_modules", "axiomlet-pack-fixture"), { recursive: true });
+    await writeFile(
+      path.join(root, "node_modules/axiomlet-pack-fixture/package.json"),
+      `${JSON.stringify({ name: "axiomlet-pack-fixture", version: "1.0.0" }, null, 2)}\n`,
+      "utf8",
+    );
+    await writeFile(
+      path.join(root, "node_modules/axiomlet-pack-fixture/axiomlet.pack.yml"),
+      STRICT_PACK,
+      "utf8",
+    );
+    await writeFile(
+      path.join(root, ".axiomlet.yml"),
+      "version: 1\npacks:\n  - axiomlet-pack-fixture\nrules: {}\n",
+      "utf8",
+    );
+    await writeRepoFile(root, "src/app.ts", "export const app = 1;\n");
+    await commitAll(root, "package-name pack");
+    await writeRepoFile(root, "src/app.ts", 'import "lodash";\nexport const app = 2;\n');
+    await gitMutate(root, ["add", "src/app.ts"]);
+
+    const result = await runCli(
+      ["check", "--staged", "--allow-package-extensions", "--format", "json"],
+      { cwd: root },
+    );
+    expect(result.exitCode).toBe(1);
+    const json = JSON.parse(result.stdout) as { findings: Array<{ ruleId: string }> };
+    expect(json.findings.some((finding) => finding.ruleId === "no-forbidden-imports")).toBe(true);
+  });
+
+  it("--base loads a package-name pack from disk with --allow-package-extensions", async () => {
+    const { root } = await createTempRepo();
+    await writeFile(
+      path.join(root, "package.json"),
+      `${JSON.stringify({ name: "fixture", private: true, type: "module" }, null, 2)}\n`,
+      "utf8",
+    );
+    await writeFile(path.join(root, ".gitignore"), "node_modules/\n", "utf8");
+    await mkdir(path.join(root, "node_modules", "axiomlet-pack-fixture"), { recursive: true });
+    await writeFile(
+      path.join(root, "node_modules/axiomlet-pack-fixture/package.json"),
+      `${JSON.stringify({ name: "axiomlet-pack-fixture", version: "1.0.0" }, null, 2)}\n`,
+      "utf8",
+    );
+    await writeFile(
+      path.join(root, "node_modules/axiomlet-pack-fixture/axiomlet.pack.yml"),
+      STRICT_PACK,
+      "utf8",
+    );
+    await writeFile(
+      path.join(root, ".axiomlet.yml"),
+      "version: 1\npacks:\n  - axiomlet-pack-fixture\nrules: {}\n",
+      "utf8",
+    );
+    await writeRepoFile(root, "src/app.ts", "export const app = 1;\n");
+    await commitAll(root, "package-name pack");
+    const baseSha = (await gitMutate(root, ["rev-parse", "HEAD"])).trim();
+    await writeRepoFile(root, "src/app.ts", 'import "lodash";\nexport const app = 2;\n');
+    await commitAll(root, "candidate change");
+
+    const result = await runCli(
+      ["check", "--base", baseSha, "--allow-package-extensions", "--format", "json"],
+      { cwd: root },
+    );
+    expect(result.exitCode).toBe(1);
+    const json = JSON.parse(result.stdout) as { findings: Array<{ ruleId: string }> };
+    expect(json.findings.some((finding) => finding.ruleId === "no-forbidden-imports")).toBe(true);
+  });
+
   it("--base fails closed for a package-name plugin without --allow-package-extensions", async () => {
     const { root } = await createTempRepo();
     await writeFile(
