@@ -19,6 +19,8 @@ Plugins load from the filesystem only (repo-relative path, absolute path, or a p
 
 Builtin rule and analyzer ids cannot be redefined.
 
+These examples read file text from `context.content` (rules) or `request.content` (analyzers) when the CLI supplies a snapshot provider. They do not read candidate working-tree files during `--staged` or `--base` checks. Plugin authors who inspect files themselves should do the same. The Plugin API version stays `1`.
+
 ## Try the rule plugin
 
 ```yaml

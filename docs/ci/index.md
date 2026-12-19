@@ -18,6 +18,7 @@ Also: [hooks.md](../hooks.md) for pre-commit / husky.
 - Use `fetch-depth: 0` (GitHub) or `GIT_DEPTH: 0` (GitLab) so `--base` can resolve refs.
 - Prefer `--base` against the PR/MR target branch in CI; use `--staged` in pre-commit hooks.
 - GitHub example workflows under [`examples/github-workflows/`](../../examples/github-workflows/) run on `pull_request` only. A `push` to the default branch with `--base origin/<default-branch>` compares the tip to itself, reports 0 files, and exits 0.
+- The GitLab template compares merge requests to the target branch and default-branch pipelines to `CI_COMMIT_BEFORE_SHA`. It fails closed when that previous SHA is missing or the default-branch range is empty. See [gitlab.md](./gitlab.md).
 - The GitHub Action infers the PR base when `base` is omitted on pull_request events; otherwise it requires an explicit `base` (or `staged`) and will not silently run a working-tree-only check.
 - Blocking `--base` checks load `.axiomlet.yml`, in-repo packs, in-repo plugins, and in-repo baselines from the `--base` ref (trusted revision), so a PR cannot weaken the rules that judge it. Analysis and generated-file stamps still use candidate `HEAD`.
 - The GitHub Action does not interpolate inputs into shell source. Pass Action inputs through the documented `with:` keys. Extra `args` use POSIX quoting, not shell evaluation. Unparseable extra `args` fail the check step with exit 2.
@@ -34,4 +35,4 @@ Also: [hooks.md](../hooks.md) for pre-commit / husky.
 
 ## This repository's CI
 
-Axiomlet's own GitHub Actions workflow (`.github/workflows/ci.yml`) runs typecheck, lint, format check, tests, build, and a CLI binary smoke (`--version` / `--help`). A follow-up job packs the local build and runs both composite Action manifests (`./` and `./action`) against a fixture repository, installing that tarball through `package-spec`. It does not publish to npm or the Marketplace.
+Axiomlet's own GitHub Actions workflow (`.github/workflows/ci.yml`) runs typecheck, lint, format check, tests, build, and a CLI binary smoke (`--version` / `--help`). A follow-up job packs the local build and runs both composite Action manifests (`./` and `./action`) against a fixture repository, installing that tarball through `package-spec`. The same job also runs a consumer-style Action check: local tarball install, SARIF output, `fail-on-findings: false`, and an assertion that a forbidden import produces exit code 1. That check does not install the published npm package and does not publish to npm or the Marketplace.

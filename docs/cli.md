@@ -26,7 +26,7 @@ Load config, detect Git changes, analyze, evaluate enabled rules, apply suppress
 | `--base <ref>` | Compare against a Git ref (mutually exclusive with `--staged`). Diffs enable rename (`-M`) and copy (`-C`) detection. Policy, in-repo packs, plugins, and baselines are loaded from this ref unless `--policy-ref` or `--config` overrides the root policy file. |
 | `--policy-ref <ref>` | Load root and nested `.axiomlet.yml` from this Git revision. Default for `--base` is the `--base` ref. In-repo packs, plugins, and baselines follow the same revision. |
 | `--allow-package-extensions` | On `--staged` / `--base`, allow package-name packs and plugins from local `node_modules`. Default is fail closed. |
-| `--config <path>` | Load the root policy file from this filesystem path (trusted path). Nested configs still follow `--policy-ref` / `--base` when those are set. |
+| `--config <path>` | Load the root policy file from this filesystem path (trusted path). The named file is always read from disk, including on `--staged` and `--base`. Nested configs still follow `--policy-ref` / `--base` when those are set. |
 | `--format human\|json\|sarif\|annotations\|markdown` | Output format (default: `human`) |
 | `--severity <level>` | Minimum severity to report: `error`, `warning`, or `info` (default: `info`) |
 | `--baseline [path]` | Exclude findings listed in a baseline file (default / config path when omitted) |

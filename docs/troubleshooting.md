@@ -30,16 +30,29 @@ Practical issues seen with the current CLI and Action. Prefer precise config fix
 | --- | --- | --- |
 | Rust level-2 edges missing under `--staged` / `--base` | Snapshot materialize failed, Cargo is missing, or `languages.rust.cargoMetadata` is false | Read the analyzer warning; see [supported-languages.md](./supported-languages.md). |
 | C++ angle include unresolved | No matching `compile_commands` entry or `includePaths` | Exact/suffix path match only (not basename). Configure `languages.cpp`. |
-| TS path alias missing on `--staged` / `--base` after a package `extends` | Local `node_modules` is missing the package tsconfig, or the resolved file sits outside the repository | Install the package locally, vendor the base tsconfig, or set `languages.typescript.tsconfig` to an in-repo file. |
+| TS path alias missing on `--staged` / `--base` after a package `extends` | Local `node_modules` is missing the package tsconfig, or the resolved file sits outside the repository | Install the package locally, vendor the base tsconfig, or set `languages.typescript.tsconfig` to an in-repo file. Tsconfig files outside the repository are skipped. |
+| C# architecture edge missing for `using Infra;` | Namespace-only usings stay unresolved | Use a type-like using such as `using Infra.Db;`, or accept that namespace-only usings are not file edges. |
+| `commit-message` never fires locally | The rule inspects `--base` ranges only | Run `axiomlet check --base <ref>`. Working-tree and `--staged` checks produce no commit-message findings. |
 
 ## CI
 
 | Symptom | Likely cause | What to try |
 | --- | --- | --- |
 | Action / CLI version skew | Unpinned `latest` | Pin Action ref and `version: "0.4.1"` together. |
-| Default-branch push passes with 0 files | `--base origin/<default-branch>` after the tip moved | Run on `pull_request`, or compare to a previous SHA. See [ci/github-actions.md](./ci/github-actions.md). |
+| Default-branch push passes with 0 files | `--base origin/<default-branch>` after the tip moved | Run on `pull_request`, or compare to a previous SHA. See [ci/github-actions.md](./ci/github-actions.md). The GitLab template uses `CI_COMMIT_BEFORE_SHA` and fails closed on an empty default-branch range. |
 | Annotations missing on PR | Format printed but workflow did not post | Use `--format annotations` in a step that runs on `pull_request` ([ci/github-actions.md](./ci/github-actions.md)). |
 | Baseline not quieting | Identity mismatch (message/path/line) | Refresh with `axiomlet baseline update`; renames do not inherit unrelated identities ([baselines.md](./baselines.md)). |
+
+## Remaining limits
+
+These behaviors are current and intentional. They are not bugs to work around with a silent pass.
+
+- Full rustc resolution and libclang/LLVM compile graphs are out of scope. Rust may run offline `cargo metadata`. C/C++ may read `compile_commands.json` include paths. See [supported-languages.md](./supported-languages.md).
+- C# namespace-only usings such as `using Infra;` stay unresolved.
+- `commit-message` reports nothing without `--base`.
+- tsconfig `extends` files that resolve outside the repository are skipped.
+- `--config <path>` always reads the named root policy file from disk, including on `--staged` and `--base`.
+- Absolute pack and plugin paths remain allowed on working-tree checks. `--staged` and `--base` reject absolute paths outside the repository.
 
 ## Debugging tips
 

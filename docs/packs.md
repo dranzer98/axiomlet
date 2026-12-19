@@ -4,6 +4,8 @@ Policy packs share reusable rule sets and related config fragments across reposi
 
 `--base` checks load the `packs` list and in-repo pack YAML from the trusted revision. `--staged` checks load in-repo pack YAML from the index. Working-tree checks still read pack files from disk. Package-name packs resolve from local `node_modules` on working-tree checks; `--base` and `--staged` fail closed unless `--allow-package-extensions` is set.
 
+Absolute pack paths remain allowed on working-tree checks so an operator can load YAML from outside the repository. `--staged` and `--base` reject absolute paths that sit outside the repository, because those files are not Git objects in the trusted snapshot.
+
 ## Configure
 
 ```yaml

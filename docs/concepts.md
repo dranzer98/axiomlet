@@ -96,3 +96,14 @@ Exit codes for `axiomlet check`:
 - Not a substitute for your unit/integration test suite (companions check presence/inclusion, not adequacy)
 - Not full compiler / rustc / libclang resolution (see analyzer limits)
 - Not a multi-language linter beyond the shipped analyzers ([supported-languages.md](./supported-languages.md))
+
+## Remaining limits
+
+- rustc is not invoked. libclang is not invoked.
+- C# namespace-only usings such as `using Infra;` stay unresolved.
+- `commit-message` reports nothing without `--base`.
+- tsconfig files that resolve outside the repository are skipped.
+- `--config` reads the named root file from disk.
+- Absolute pack or plugin paths remain allowed on working-tree checks.
+
+See [troubleshooting.md](./troubleshooting.md) for operator notes on these limits.

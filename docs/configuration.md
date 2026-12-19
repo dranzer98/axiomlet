@@ -8,7 +8,7 @@ During `check`, analysis bytes still follow the change-set snapshot: working tre
 - `--staged` reads policy from the Git index.
 - `--base <ref>` reads policy from that trusted revision (not from candidate `HEAD`). A PR cannot dilute the rules that judge it. In-repo packs, plugins, and baselines follow that revision.
 - `--policy-ref <rev>` loads policy from an explicit Git revision (use `HEAD` when you need to preview candidate policy on a `--base` range).
-- `--config <path>` loads the root policy file from an explicit path on disk. Nested package configs still follow the trusted revision when `--base` or `--policy-ref` is set.
+- `--config <path>` loads the root policy file from an explicit path on disk. That read is not snapshot-aware: `--staged` and `--base` still take the named root file from the filesystem. Nested package configs still follow the trusted revision when `--base` or `--policy-ref` is set.
 
 Unstaged edits to `.axiomlet.yml` do not affect `--staged` checks. Dirty working-tree policy also does not affect `--base` checks. If the trusted revision has no `.axiomlet.yml`, `--base` fails closed (exit `2`). Land policy on the target branch first, or pass `--policy-ref HEAD` for a bootstrap PR that introduces Axiomlet.
 

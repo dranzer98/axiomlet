@@ -186,7 +186,12 @@ Exit codes for `check`: `0` no error findings, `1` error-severity violations, `2
 - Does not replace compilers, linters, secret scanners, or AI review tools
 - Does not call network APIs from the core engine; plugins and packs are offline-only
 - Does not auto-fix source
-- Some advanced resolution (full rustc, libclang) is out of scope or partial; see language docs
+- Full rustc and libclang resolution are out of scope; see [docs/supported-languages.md](./docs/supported-languages.md)
+- C# namespace-only usings such as `using Infra;` stay unresolved
+- `commit-message` reports nothing without `--base`
+- tsconfig files outside the repository are skipped
+- `--config` reads the named root file from disk
+- Absolute pack or plugin paths remain allowed on working-tree checks
 
 ## Development
 

@@ -118,3 +118,51 @@ jobs:
           package-spec: ${{ github.workspace }}/axiomlet-0.4.1.tgz
           working-directory: ${{ runner.temp }}/axiomlet-action-smoke
           base: HEAD~1
+
+      - name: Create consumer-style failing fixture
+        run: |
+          set -euo pipefail
+          FIXTURE="${RUNNER_TEMP}/axiomlet-action-consumer"
+          mkdir -p "${FIXTURE}/src"
+          git -C "${FIXTURE}" init -b main
+          git -C "${FIXTURE}" config user.name "Axiomlet CI"
+          git -C "${FIXTURE}" config user.email "ci@axiomlet.local"
+          git -C "${FIXTURE}" config commit.gpgsign false
+          cat > "${FIXTURE}/.axiomlet.yml" <<'EOF'
+          version: 1
+          rules:
+            no-forbidden-imports:
+              severity: error
+              options:
+                forbidden:
+                  - lodash
+          EOF
+          printf 'export const app = 1;\n' > "${FIXTURE}/src/app.ts"
+          git -C "${FIXTURE}" add -A
+          git -C "${FIXTURE}" commit -m "base"
+          printf 'import lodash from "lodash";\nexport const app = lodash;\n' > "${FIXTURE}/src/app.ts"
+          git -C "${FIXTURE}" add -A
+          git -C "${FIXTURE}" commit -m "forbidden import"
+
+      - name: Run consumer-style Action against local tarball
+        id: consumer
+        uses: ./
+        with:
+          package-spec: ${{ github.workspace }}/axiomlet-0.4.1.tgz
+          working-directory: ${{ runner.temp }}/axiomlet-action-consumer
+          base: HEAD~1
+          sarif-file: axiomlet.sarif
+          fail-on-findings: "false"
+
+      - name: Assert consumer-style Action reported findings
+        working-directory: ${{ runner.temp }}/axiomlet-action-consumer
+        env:
+          AXIOMLET_EXIT_CODE: ${{ steps.consumer.outputs.exit-code }}
+        run: |
+          set -euo pipefail
+          test "${AXIOMLET_EXIT_CODE}" = "1"
+          test -f axiomlet.sarif
+          grep -q "no-forbidden-imports" axiomlet.sarif
+          # This job installs the packed local tarball. It does not install the
+          # published npm package.
+          axiomlet --version

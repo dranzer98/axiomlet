@@ -20,7 +20,7 @@ Supported today for **import extraction** and import-aware rules (`architecture-
 ### TypeScript / JavaScript
 
 - Relative and package imports as written in source
-- TypeScript/JavaScript path aliases from nearest (or configured) `tsconfig.json` / `jsconfig.json` `compilerOptions.paths`. `--staged` and `--base` read those files from the analysis snapshot (index or `HEAD`), including in-repo relative `extends`. Package `extends` targets resolve from local `node_modules` JSON on disk (read-only; package code is not executed).
+- TypeScript/JavaScript path aliases from nearest (or configured) `tsconfig.json` / `jsconfig.json` `compilerOptions.paths`. `--staged` and `--base` read those files from the analysis snapshot (index or `HEAD`), including in-repo relative `extends`. Package `extends` targets resolve from local `node_modules` JSON on disk (read-only; package code is not executed). A tsconfig `extends` target that resolves outside the repository is skipped. Path maps from that outside file are not applied.
 - Re-exports (`export ... from`) including indirect dependencies through barrel files
 - Literal dynamic loads: `import("...")` and `require("...")` (non-literal specifiers are ignored)
 - Type-only imports (`import type`, `export type`, and all-inline `type` bindings), marked so rules can ignore them by default
@@ -47,6 +47,7 @@ Supported today for **import extraction** and import-aware rules (`architecture-
 
 - `using` and `using static` namespace/type directives
 - Type-like usings (final segment capitalized) map to `.cs` paths under common source roots, preferring the first candidate that exists in the analysis snapshot
+- Namespace-only usings such as `using Infra;` stay unresolved. They are recorded as specifiers without a `resolvedPath`, so import-graph rules cannot treat them as a file edge.
 
 ### Rust (level 1 syntax-aware; level 2 optional Cargo)
 
@@ -56,14 +57,14 @@ Supported today for **import extraction** and import-aware rules (`architecture-
 - Path-module candidates: `mod foo;` maps to `foo.rs` / `foo/mod.rs` (existence checked via the snapshot)
 - Items gated by `#[cfg(...)]` are skipped conservatively
 - **Level 2 (optional, offline):** when Cargo is on `PATH`, Axiomlet may run `cargo metadata --no-deps --offline` to map workspace/package names to lib roots and resolve `crate::...` / path-dep `use other_crate::...` edges. Disable with `languages.rust.cargoMetadata: false`. Working-tree checks run Cargo in the repository. `--staged` / `--base` checks materialize the analysis snapshot into a temp directory and run Cargo there, so dirty working-tree crates are ignored. If Cargo is missing, metadata fails, or the snapshot cannot be materialized, analysis falls back to level 1 and emits a warning diagnostic.
-- **Not** full rustc resolution, Cargo registry downloads, macro-generated modules, or edition-accurate rename resolution. Never downloads crates.
+- **Not** full rustc resolution, Cargo registry downloads, macro-generated modules, or edition-accurate rename resolution. Never downloads crates. rustc is not invoked.
 
 ### C / C++ (level 1 syntax-aware; level 2 compile database)
 
 - Quoted and angle `#include` / `#include_next` outside limited `#if 0` disabled regions
 - Quoted includes resolve next to the source file when that path exists; configured include directories are searched afterward
 - **Level 2 (optional, offline):** angle includes resolve via `languages.cpp.includePaths` and/or `-I` / `-isystem` / `-iquote` directories from `compile_commands.json`. Entries match by exact or suffix path (not basename alone). Set `languages.cpp.compileCommands` to an explicit repo-relative path, or place `compile_commands.json` at the repository root for auto-discovery. Missing/invalid configured databases produce warning diagnostics.
-- **Not** full preprocessor correctness, modules, or libclang/LLVM-backed compile graphs. Offline only; no mandatory compiler toolchain.
+- **Not** full preprocessor correctness, modules, or libclang/LLVM-backed compile graphs. libclang is not invoked. Offline only; no mandatory compiler toolchain.
 
 Filesystem / Git rules (`protected-paths`, `required-tests`, `required-files`, `required-migrations`, `file-scope`, `ownership`, `naming-conventions`, `changelog-required`, `documentation-required`) apply to **any** changed path, regardless of language. Import-graph rules (`architecture-boundaries`, `package-boundaries`, `dependency-allowlist`, `no-forbidden-imports`, `no-circular-dependencies`) use analyzer resolution. `commit-message` inspects commit subjects for `--base` ranges rather than file contents.
 
