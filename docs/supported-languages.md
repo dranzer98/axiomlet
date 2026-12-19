@@ -20,7 +20,7 @@ Supported today for **import extraction** and import-aware rules (`architecture-
 ### TypeScript / JavaScript
 
 - Relative and package imports as written in source
-- TypeScript/JavaScript path aliases from nearest (or configured) `tsconfig.json` / `jsconfig.json` `compilerOptions.paths`. `--staged` and `--base` read those files from the analysis snapshot (index or `HEAD`), including in-repo relative `extends`. Package `extends` targets from `node_modules` are not Git snapshot objects and are skipped on those modes.
+- TypeScript/JavaScript path aliases from nearest (or configured) `tsconfig.json` / `jsconfig.json` `compilerOptions.paths`. `--staged` and `--base` read those files from the analysis snapshot (index or `HEAD`), including in-repo relative `extends`. Package `extends` targets resolve from local `node_modules` JSON on disk (read-only; package code is not executed).
 - Re-exports (`export ... from`) including indirect dependencies through barrel files
 - Literal dynamic loads: `import("...")` and `require("...")` (non-literal specifiers are ignored)
 - Type-only imports (`import type`, `export type`, and all-inline `type` bindings), marked so rules can ignore them by default
@@ -36,17 +36,17 @@ Supported today for **import extraction** and import-aware rules (`architecture-
 ### Go
 
 - Single-line `import "..."` and parenthesized import blocks
-- Relative `./` / `../` import paths resolve when present; other import paths stay as package specifiers
+- Relative `./` / `../` import paths resolve when present; a package directory maps to a concrete `.go` file in that directory so layer globs such as `src/infra/**` match. Other import paths stay as package specifiers
 
 ### Java
 
 - `import` and `import static` (including `.*` wildcards)
-- Non-wildcard type imports map to `.java` paths under common source roots (`src/main/java`, `src`, ...)
+- Non-wildcard type imports map to `.java` paths under common source roots (`src/main/java`, `src`, ...), preferring the first candidate that exists in the analysis snapshot
 
 ### C#
 
 - `using` and `using static` namespace/type directives
-- Type-like usings (final segment capitalized) map to `.cs` paths under common source roots
+- Type-like usings (final segment capitalized) map to `.cs` paths under common source roots, preferring the first candidate that exists in the analysis snapshot
 
 ### Rust (level 1 syntax-aware; level 2 optional Cargo)
 
@@ -55,7 +55,7 @@ Supported today for **import extraction** and import-aware rules (`architecture-
 - Legacy `extern crate`
 - Path-module candidates: `mod foo;` maps to `foo.rs` / `foo/mod.rs` (existence checked via the snapshot)
 - Items gated by `#[cfg(...)]` are skipped conservatively
-- **Level 2 (optional, offline):** when Cargo is on `PATH` and the content snapshot is the **working tree**, Axiomlet may run `cargo metadata --no-deps --offline` to map workspace/package names to lib roots and resolve `crate::...` / path-dep `use other_crate::...` edges. Disable with `languages.rust.cargoMetadata: false`. For `--staged` / `--base` snapshots, level 2 is skipped (Cargo only sees the working tree). If Cargo is missing or offline metadata fails, analysis falls back to level 1 and emits a warning diagnostic.
+- **Level 2 (optional, offline):** when Cargo is on `PATH`, Axiomlet may run `cargo metadata --no-deps --offline` to map workspace/package names to lib roots and resolve `crate::...` / path-dep `use other_crate::...` edges. Disable with `languages.rust.cargoMetadata: false`. Working-tree checks run Cargo in the repository. `--staged` / `--base` checks materialize the analysis snapshot into a temp directory and run Cargo there, so dirty working-tree crates are ignored. If Cargo is missing, metadata fails, or the snapshot cannot be materialized, analysis falls back to level 1 and emits a warning diagnostic.
 - **Not** full rustc resolution, Cargo registry downloads, macro-generated modules, or edition-accurate rename resolution. Never downloads crates.
 
 ### C / C++ (level 1 syntax-aware; level 2 compile database)

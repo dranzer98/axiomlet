@@ -15,6 +15,7 @@ export {
   listSnapshotFiles,
   listSnapshotFilesMatchingGlobs,
 } from "./content.js";
+export { materializeSnapshotToTemp } from "./materialize-snapshot.js";
 export type {
   FileContentProvider,
   FileContentSource,

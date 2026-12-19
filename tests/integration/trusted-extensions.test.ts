@@ -565,4 +565,53 @@ rules:
       /allow-package-extensions|cannot be trusted from a Git snapshot/i,
     );
   });
+
+  it("loads a root-level plugin that imports a snapshot sibling on --staged", async () => {
+    const { root } = await createTempRepo();
+    await writeFile(
+      path.join(root, "helper.mjs"),
+      'export function hit() { return "root sibling"; }\n',
+      "utf8",
+    );
+    await writeFile(
+      path.join(root, "plugin.mjs"),
+      `import { hit } from "./helper.mjs";
+export const axiomletPlugin = {
+  pluginApiVersion: 1,
+  rules: [{
+    id: "example/root-sibling",
+    description: "root sibling",
+    defaultSeverity: "error",
+    validateOptions() { return {}; },
+    evaluate(context) {
+      return context.changeSet.files
+        .filter((file) => file.kind !== "deleted")
+        .map((file) => ({
+          ruleId: "example/root-sibling",
+          severity: context.severity,
+          filePath: file.path,
+          message: hit(),
+        }));
+    },
+  }],
+};
+`,
+      "utf8",
+    );
+    await writeFile(
+      path.join(root, ".axiomlet.yml"),
+      "version: 1\nplugins:\n  - ./plugin.mjs\nrules:\n  example/root-sibling:\n    severity: error\n",
+      "utf8",
+    );
+    await writeRepoFile(root, "src/app.ts", "export const app = 1;\n");
+    await commitAll(root, "base");
+    await writeRepoFile(root, "src/app.ts", "export const app = 2;\n");
+    await gitMutate(root, ["add", "src/app.ts"]);
+    await writeFile(path.join(root, "helper.mjs"), 'export function hit() { return "dirty"; }\n');
+
+    const result = await runCli(["check", "--staged"], { cwd: root });
+    expect(result.exitCode).toBe(1);
+    expect(result.stdout).toContain("root sibling");
+    expect(result.stdout).not.toContain("dirty");
+  });
 });

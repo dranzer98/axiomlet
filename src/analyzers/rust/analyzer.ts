@@ -1,5 +1,6 @@
 import type { FileContentProvider } from "../../git/content.js";
 import { createWorkingTreeContentProvider } from "../../git/content.js";
+import { materializeSnapshotToTemp } from "../../git/materialize-snapshot.js";
 import { RUST_EXTENSIONS } from "../detect-language.js";
 import type {
   AnalyzeRequest,
@@ -159,12 +160,6 @@ async function loadOptionalCargoMetadata(
     return { diagnostics: [] };
   }
 
-  // cargo metadata always reads the working tree. For staged/base snapshots, stay
-  // on level-1 syntax resolution so index/HEAD analysis is not polluted by WT crates.
-  if (content.source !== "working-tree") {
-    return { diagnostics: [] };
-  }
-
   const manifestDir = await findCargoManifestDir({
     repositoryRoot,
     filePaths,
@@ -181,8 +176,28 @@ async function loadOptionalCargoMetadata(
     return { diagnostics: [] };
   }
 
+  // cargo metadata always reads a filesystem tree. Working-tree checks use the
+  // repository root. Snapshot checks materialize index/HEAD bytes so dirty
+  // working-tree crates cannot change crate-root resolution.
+  let metadataRoot = repositoryRoot;
+  if (content.source !== "working-tree") {
+    try {
+      metadataRoot = await materializeSnapshotToTemp(content);
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      return {
+        diagnostics: [
+          {
+            message: `Cargo metadata unavailable (snapshot materialize failed: ${detail}); using level-1 syntax-aware resolution only.`,
+            severity: "warning",
+          },
+        ],
+      };
+    }
+  }
+
   const loaded: CargoMetadataLoadResult = await loadCargoMetadata({
-    repositoryRoot,
+    repositoryRoot: metadataRoot,
     manifestDir,
     ...(options.cargoMetadataRunner !== undefined ? { runner: options.cargoMetadataRunner } : {}),
   });

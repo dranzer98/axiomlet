@@ -1,2 +1,2 @@
 export { javaAnalyzer, JavaAnalyzer } from "./analyzer.js";
-export { extractJavaImports, resolveJavaImport } from "./extract.js";
+export { extractJavaImports, javaImportCandidates, resolveJavaImport } from "./extract.js";

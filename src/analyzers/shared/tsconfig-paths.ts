@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import path from "node:path";
 import ts from "typescript";
 import {
@@ -343,6 +345,47 @@ function extendsSpecifiers(config: unknown): string[] {
   return [];
 }
 
+function isNodeModulesPath(repositoryRelativePath: string): boolean {
+  return repositoryRelativePath.replaceAll("\\", "/").split("/").includes("node_modules");
+}
+
+function resolvePackageExtends(
+  repositoryRoot: string,
+  configRelativePath: string,
+  specifier: string,
+): string | undefined {
+  const require = createRequire(path.join(repositoryRoot, configRelativePath));
+  const attempts = [specifier];
+  if (!specifier.toLowerCase().endsWith(".json")) {
+    attempts.push(`${specifier}.json`, `${specifier}/tsconfig.json`);
+  }
+  for (const attempt of attempts) {
+    try {
+      const resolved = require.resolve(attempt);
+      const relative = path.relative(repositoryRoot, resolved).replaceAll("\\", "/");
+      if (relative.startsWith("..") || path.isAbsolute(relative)) {
+        return undefined;
+      }
+      return relative;
+    } catch {
+      // try next candidate
+    }
+  }
+  return undefined;
+}
+
+function resolveExtendsTarget(
+  repositoryRoot: string,
+  configRelativePath: string,
+  specifier: string,
+): string | undefined {
+  const relative = resolveRelativeExtends(repositoryRoot, configRelativePath, specifier);
+  if (relative !== undefined) {
+    return relative;
+  }
+  return resolvePackageExtends(repositoryRoot, configRelativePath, specifier);
+}
+
 function resolveRelativeExtends(
   repositoryRoot: string,
   configRelativePath: string,
@@ -350,7 +393,6 @@ function resolveRelativeExtends(
 ): string | undefined {
   const trimmed = specifier.trim().replaceAll("\\", "/");
   if (!(trimmed.startsWith("./") || trimmed.startsWith("../"))) {
-    // Package extends (for example `@tsconfig/node20`) are not Git snapshot objects.
     return undefined;
   }
   const configDir = path.posix.dirname(configRelativePath.replaceAll("\\", "/"));
@@ -397,17 +439,29 @@ async function loadSnapshotTsconfigs(
     if (relative === undefined) {
       break;
     }
+    let text: string | undefined;
     const read = await content.readText(relative);
-    if (!read.ok) {
+    if (read.ok) {
+      text = read.content;
+    } else if (isNodeModulesPath(relative)) {
+      // Package tsconfig files are usually gitignored. Read JSON from local
+      // node_modules only; never execute package code.
+      try {
+        text = await readFile(path.join(content.repositoryRoot, relative), "utf8");
+      } catch {
+        text = undefined;
+      }
+    }
+    if (text === undefined) {
       continue;
     }
-    files.set(relative, read.content);
-    const parsed = ts.parseConfigFileTextToJson(relative, read.content);
+    files.set(relative, text);
+    const parsed = ts.parseConfigFileTextToJson(relative, text);
     if (parsed.config === undefined) {
       continue;
     }
     for (const specifier of extendsSpecifiers(parsed.config)) {
-      const resolved = resolveRelativeExtends(content.repositoryRoot, relative, specifier);
+      const resolved = resolveExtendsTarget(content.repositoryRoot, relative, specifier);
       if (resolved !== undefined) {
         enqueue(resolved);
       }
